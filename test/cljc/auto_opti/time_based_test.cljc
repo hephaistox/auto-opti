@@ -80,7 +80,7 @@
              (sut/to-bucket-aggregate 40))))
   (is (nil? (sut/validate-aggregates [#::sut{:start-bucket 0
                                              :step 10}])))
-  (is some? (sut/validate-aggregates [#::sut{:step 10}]))
+  (is (some? (sut/validate-aggregates [#::sut{:step 10}])))
   (is (= [nil nil 0 0 0 0 0 1 1 1 1 1 nil nil]
          (let [agg (-> [#::sut{:start-bucket 10
                                :end-bucket 20
