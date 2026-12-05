@@ -29,7 +29,8 @@
                          "test/clj"
                          "-e"
                          ":benchmark"]}}
- :deps {com.github.hephaistox/auto-core {:git/sha "c170d425edcae7730253994382bf3960ed5e247f"}
+ :deps {com.github.hephaistox/auto-core {:git/sha "c170d425edcae7730253994382bf3960ed5e247f"
+                                         :hephaistox/dir "../auto_core"}
         com.hypirion/clj-xchart {:mvn/version "0.2.0"}
         criterium/criterium {:mvn/version "0.4.6"}
         kixi/stats {:mvn/version "0.5.8"}
