@@ -10,6 +10,7 @@
    [auto-opti.maths       :as opt-maths]
    [auto-opti.tb.protocol :as opt-tb]))
 
+#_{:clj-kondo/ignore [:missing-protocol-method]}
 (defrecord Additive [deltas]
   opt-tb/TbVar
     (measure [_this date data] (Additive. (update deltas date #(if (nil? %) data (+ data %)))))

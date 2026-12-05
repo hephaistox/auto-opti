@@ -27,6 +27,7 @@
   [stateless-prng]
   ((juxt test-jump test-seed is-stateless-test) stateless-prng))
 
+#_{:clj-kondo/ignore [:missing-protocol-method]}
 (defrecord PRNGStatelessSTUB [vals]
   sut/PRNGStateless
     (jump [_]

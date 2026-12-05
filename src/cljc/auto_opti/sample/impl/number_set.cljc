@@ -12,7 +12,7 @@
 
   Execution time mean : 86.310310 µs, std-dev 546.868164 ns."
   [coll]
-  (when-let [n (count coll)] (when (pos? n) (/ (reduce + 0 coll) n))))
+  (let [n (count coll)] (when (pos? n) (/ (reduce + 0 coll) n))))
 
 (defn variance
   "Variance of a collection `coll`.
