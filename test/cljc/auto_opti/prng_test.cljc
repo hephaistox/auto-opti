@@ -29,11 +29,15 @@
         "Returns the same sequence of doubles")))
 
 (deftest prng-pair
-  (is (= [[56 59] [89.0 74.0]]
+  (is (= [[56 59] [99.00727474603568 44.32935272914683]]
          (let [prng* (-> {}
                          sut/prng)]
            (vector (sut/as-int-pair prng* 10 100) (sut/as-double-pair prng* 10.0 100.0))))
-      "Return pairs"))
+      "Return pairs")
+  (is (every? #(and (double? %) (<= 10.0 % 100.0) (< % 100.0))
+              (-> (sut/prng {})
+                  (sut/as-double-pair 10.0 100.0)))
+      "A double pair is made of doubles in `[min; max[`"))
 
 (deftest prng-set
   (is (= [[56 59 89] [44.32935272914683 47.020137246995276 99.99216829772887]]

@@ -107,8 +107,8 @@
   "Returns a pair of random doubles between `[min-double; max-double[`."
   [prng min-double max-double]
   (when (and min-double max-double)
-    (let [rnd1 (as-int prng min-double max-double)
-          rnd2 (as-int prng min-double max-double)]
+    (let [rnd1 (as-double prng min-double max-double)
+          rnd2 (as-double prng min-double max-double)]
       [rnd1 rnd2])))
 
 (defn as-doubles
