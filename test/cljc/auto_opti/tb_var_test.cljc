@@ -81,7 +81,7 @@
              (sut/to-bucket-aggregate 40))))
   (is (nil? (sut/validate-aggregates [#::opti{:start-bucket 0
                                               :step 10}])))
-  (is some? (sut/validate-aggregates [#::opti{:step 10}]))
+  (is (some? (sut/validate-aggregates [#::opti{:step 10}])))
   (is (= [nil nil 0 0 0 0 0 1 1 1 1 1 nil nil]
          (let [agg (-> [#::opti{:start-bucket 10
                                 :end-bucket 20
