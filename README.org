@@ -86,6 +86,6 @@ Copyright © 2020-2024 Anthony Caumond, Mateusz Mazurczak
 - Translation
 
 * LICENCE
-See license information in [[LICENSE.md][Attribution-NonCommercial 4.0 International]]
+See the license in [[LICENSE.md]].
 
 Copyright © 2020-2024 Hephaistox
