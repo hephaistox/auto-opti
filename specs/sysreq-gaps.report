@@ -1,0 +1,165 @@
+# System Requirements Report — 2026-12-08
+
+Rapport de couverture de specs/auto_opti.sysreq.
+Base : branche specy (commit 0d024a8), code, tests, exemples docs/examples, wiki docs/wiki, document de conception
+d'Automaton et issues #25 à #38. Chaque source commence par le critère d'acceptation ou la contrainte de
+specs/auto_opti.prd (#13) que l'exigence réalise, puis cite le code, les tests, le wiki ou les issues.
+
+## Coverage
+Rattachement au PRD (specs/auto_opti.prd) : 155/155 exigences (100 %).
+  - 150 rattachées à un critère d'acceptation (AC-NNN-NN), dont 11 citent aussi une contrainte (3 d'entre elles
+    citent la contrainte en premier : REQ-PRN-008, REQ-EVA-005, REQ-GAM-001) ;
+  - 5 rattachées seulement à des contraintes : REQ-NFR-002 (« Mêmes résultats sur la JVM et en JavaScript »),
+    REQ-NFR-004 (« Code de domaine en cljc » et la précédente), REQ-NFR-006 (« Générateurs non cryptographiques »),
+    REQ-NFR-011 (« Chaîne configurée par cartes de paramètres et registres »), REQ-NFR-012 (« Bibliothèque
+    d'optimisation dédiée, flexibilité avant vitesse ») ;
+  - 15 citent en plus une question ouverte du PRD.
+PRD : 13 fonctionnalités, 29 histoires, 103 critères d'acceptation ; 103/103 critères réalisés par au moins une
+  exigence, aucun critère cité absent du PRD. 15 contraintes, 10 questions ouvertes.
+Contrôle : awk '/^ *REQ-[A-Z]+-[0-9]+ "/{r=$1; getline; while($0 !~ /^ *source "/){getline};
+  if($0 !~ /source "(AC-[0-9]{3}-[0-9]{2}|Constraint: )/) print "NON RATTACHEE", r}' specs/auto_opti.sysreq
+  (aucune sortie), puis comparaison des AC cités dans le .sysreq et définis dans le .prd (comm) ;
+  specy validate specs/auto_opti.prd et specy validate specs/auto_opti.sysreq : OK.
+Espaces de noms publics couverts : 13/13 (prng, proba-dist, sample, maths, maths.gamma, maths.weighted-sum, crit-comp,
+  eval, eval.montecarlo, rep, tb-var, routings, iterative.descent), plus les implémentations JVM (src/clj) et JS
+  (src/cljs) des générateurs.
+Fonctions publiques sans exigence propre : sample/n, maths/square, square-*, abs-*, HALF_PI, SQRT_2_PI, LANCZOS_G,
+  D-0x1p-53 (enveloppes ou constantes sans comportement à spécifier) ; make-generators et next-int-fn-uniformity-efficient
+  des générateurs JVM (servent au benchmark et aux tests de qualité, pas à l'API).
+Tests sans exigence : aucun test de comportement ; les tests d'outillage (rotl, remainder-unsigned, mix,
+  long->unit-float:alt) relèvent de REQ-PRN-022.
+Issues reprises comme exigences « à construire » : #25, #26, #27, #28, #29, #30, #31, #33, #37 (26 exigences).
+Issue #38 : corrigée par le commit 1bf0342 (REQ-PRN-014) mais encore ouverte sur GitHub.
+Hors périmètre, sans exigence : #32 (générateur de scénarios), #36 (programmation linéaire), projets Automaton à part.
+
+## Requirement Quality
+Total requirements: 155 (fonctionnelles : 138, non fonctionnelles : 17)
+Par contexte : PRN 24, LOI 21, ECH 7, MAT 11, CRI 13, EVA 11, REP 8, VTB 22, GAM 6, OPT 5, GRA 5, EXE 5, NFR 17
+With source traceability: 155/155 (100 %)
+With rationale (::): 155/155 (100 %)
+Rationale marquée « déduite » : 20 (REQ-PRN-003, 006, 013, 024, REQ-LOI-005, 010, 011, 014, 018, 020, 021,
+  REQ-ECH-002, REQ-CRI-005, 007, 010, REQ-VTB-020, 022, REQ-NFR-010, 016, 017)
+Exigences « à construire », sans code : 26 (REQ-CRI-011 à 013, REQ-EVA-009 à 011, REQ-REP-004 à 008, REQ-GAM-006,
+  REQ-OPT-002 à 005, REQ-GRA-001 à 005, REQ-EXE-001 à 005)
+Priorités : must 90, should 52, could 13
+Dépendances (depends-on) : 66, toutes résolues. Conflits : aucun.
+UNCLEAR markers: 0 (les points incertains sont listés ci-dessous)
+
+## Points incertains
+### REQ-NFR-010 — Rapidité des générateurs JVM
+Seuils repris du benchmark (^:benchmark, exclu des tests ordinaires) : 10,1 ns pour le brut et le double, mais
+14,4 µs pour l'entier, soit un écart de trois ordres de grandeur qui est une coquille — décision du 2026-12-10 :
+lire 14,4 ns. À corriger dans REQ-NFR-010 (auto_opti.sysreq) et sa source (référence à la question « Seuil du
+benchmark des entiers », désormais fermée) lors de la relecture du .sysreq.
+### REQ-PRN-006, REQ-LOI-005, REQ-CRI-010 — Nom inconnu dans un registre
+Générateurs, lois et comparateurs rendent nil ; évaluations et représentations rendent {:error :not-found ...}.
+Convention à trancher.
+### REQ-LOI-014 — Saut du générateur à chaque tirage normal
+rand-normal fait sauter (2^64 pas) le générateur partagé entre les deux doubles de Box-Muller. Décision du 2026-12-10 :
+« ni réserve ni saut » — chaque tirage normal consomme deux uniformes et jette la seconde (AC-005-02) ; corrige l'écart
+E-10. À reprendre au .sysreq : REQ-LOI-014 et sa source renvoient encore à la question « Saut du générateur dans la loi
+normale », désormais fermée.
+### REQ-GAM-003 — Générateur des durées
+La docstring de routings/start dit que toutes les lois utilisent le générateur du modèle ; le code ne le fait que pour
+la loi de choix de gamme (écart E-08). L'exigence décrit l'existant sans préciser le générateur des durées.
+### REQ-NFR-017 — Licence
+CC BY-NC 4.0 déclarée dans LICENSE.md et pom.xml (écart E-23). À confirmer.
+
+## Potential Gaps
+- Écarts entre le code et les exigences : 24 relevés (E-01 à E-24), à reporter dans specs/ecarts.md.
+- eval/eval-map ne vérifie pas la représentation contre le ::opti/rep-type que déclare l'évaluation : rep/valid-rep
+  n'est appelée nulle part. Pas d'exigence écrite (le code ne le fait pas) ; à rattacher à l'annuaire typé (#29).
+- src/cljc/auto_opti/prng/impl/test_suites.cljc est une aide de test (clojure.test) livrée dans les sources de la
+  bibliothèque.
+- proba-dist n'expose pas summary, iqr ni critical-value (namespace {:no-doc true}) : REQ-LOI-020 et 021 en could.
+- Les exemples docs/examples ne tournent qu'en Clojure (JVM) ; rien ne vérifie les exemples du wiki docs/wiki.
+- Critère encadré (meilleure solution, borne, écart), cité par l'issue #30 pour la programmation linéaire : non repris,
+  la PL étant hors périmètre. Décision du 2026-12-10 : retenu comme type de critère optionnel (valeur + borne + gap),
+  capturé en AC-010-05 ; la borne peut venir d'une relaxation, d'un plus court chemin ou d'une méthode exacte/bornée.
+  Question fermée. À reprendre au .sysreq lors de sa relecture.
+
+## Questions ouvertes
+- Exécution distribuée (#34, file Postgres et workers) : projet d'accueil non décidé, aucune exigence écrite.
+- Artefact d'expérience (#35, blob EDN adressé par son contenu, racine des adresses) : projet d'accueil non décidé,
+  aucune exigence écrite ; REQ-GRA-002 cite l'artefact comme racine des adresses.
+- Graine par défaut fixe (REQ-PRN-003) : décision du 2026-12-10 — on la garde comme racine reproductible de la
+  dérivation par adresse, avec un avertissement à l'usage (AC-001-02). À nettoyer lors de la relecture du .sysreq :
+  retirer de REQ-PRN-003 et REQ-NFR-007 le renvoi à la question « Graine par défaut fixe », désormais fermée.
+
+## Écarts relevés
+E-01 Générateur portable non sûr entre threads — src/cljc/auto_opti/prng/stateful_wrapper.cljc:PrngStatefulImpl
+  (rnd-int, rnd-double : lecture puis swap! non atomiques). 8 threads × 20 000 tirages : 113 591 valeurs distinctes
+  contre 159 986 en séquentiel. La docstring de prng.stateful affirme le contraire. Exigence : REQ-NFR-008.
+E-02 Lois de kixi-stats non reproductibles — src/cljc/auto_opti/proba_dist/impl/kixi_stats.cljc:Kixi draw ignore le
+  générateur : 16 lois du registre tirent avec le hasard de kixi (poisson λ=10, même graine, trois constructions :
+  10, 8, 16). Exigences : REQ-NFR-005, REQ-NFR-002, REQ-LOI-003.
+E-03 Weibull aux paramètres inversés — src/cljc/auto_opti/proba_dist/registry.cljc:registry :weibull appelle
+  (make-weibull shape scale), la fonction attend [scale shape] ; shape 1, scale 10 donne une moyenne de 0,95 au lieu de
+  10. Le test factory ne vérifie que float?. Exigences : REQ-LOI-001, REQ-LOI-007.
+E-04 Générateur built-in faux — src/cljc/auto_opti/prng/impl/built_in.cljc:Builtin : rnd-int et rnd-double rendent
+  a + un double de [0 ; 1[ (ni entier, ni étendue [a ; b[) ; jump rend une suite paresseuse au lieu du générateur,
+  d'où une exception de la loi normale tirée avec built-in. Le test d'uniformité built-in passe à vide. L'exemple
+  « My-PRNG » du wiki prng.org recopie l'erreur. Exigences : REQ-PRN-011, 012, 019, 024.
+E-05 Variable additive contiguë au-delà de la capacité — src/cljc/auto_opti/tb_var/impl/storage_strategy/contiguous.cljc:
+  update-date n'étend pas le tableau : (tb-var-additive-contiguous 0 5) puis une mesure au seau 12 lève
+  IndexOutOfBoundsException (assoc-date, utilisée par la variable à dernière valeur, étend bien). Exigences :
+  REQ-VTB-011, REQ-VTB-012.
+E-06 Valeur par défaut d'une variable agrégée — src/cljc/auto_opti/tb_var/impl/var_aggregated.cljc:TbVarAggregated
+  default appelle (opt-tb-protocol/TimeBased tb-var) au lieu de (opt-tb-protocol/default tb-var) et rend nil.
+  Exigence : REQ-VTB-022.
+E-07 Monte-Carlo biaisé — src/cljc/auto_opti/eval/montecarlo.cljc:eval compte les points de `iterations` itérations
+  mais divise par iterations+1 (et tire un point de plus, ignoré). Le test « iterator call » montre une estimation
+  intermédiaire de 3,08 pour une valeur rendue de 4×77/101 ≈ 3,05. Exigence : REQ-EVA-006.
+E-08 Durées des gammes hors du générateur du modèle — src/cljc/auto_opti/routings.cljc:start : la docstring dit que
+  toutes les lois utilisent `prng`, mais les durées sont construites sans lui, chacune avec un générateur neuf à la
+  graine par défaut (toutes les durées rejouent la même suite). Exigences : REQ-GAM-003, REQ-LOI-003.
+E-09 Gammes présentées comme job shop — src/cljc/auto_opti/routings.cljc (docstring « Jobshop data ») et
+  docs/examples/routings.org (« models jobshop data »). Exigence : REQ-GAM-001 (issue #25).
+E-10 Saut à chaque tirage normal — src/cljc/auto_opti/proba_dist/impl/normal.cljc:rand-normal fait sauter le
+  générateur partagé (2^64 pas, 128 avances) à chaque tirage : coût, flux des autres lois du même générateur modifié.
+  Exigences : REQ-LOI-014, REQ-LOI-003.
+E-11 Docstrings et messages de la loi normale — src/cljc/auto_opti/proba_dist/impl/normal.cljc:make « Generates an
+  exponential distribution » ; test/cljc/auto_opti/proba_dist/impl/normal_test.cljc : « Draw returns an integer »,
+  « median of exponential ». Exigence : REQ-LOI-014.
+E-12 Maximum de la loi uniforme entière — src/cljc/auto_opti/proba_dist/impl/uniform_integer.cljc:UniformInteger
+  maximum rend b, que le tirage exclut ; le test « maximum » de uniform_integer_test.cljc fige 12 pour [3 ; 12[ ;
+  quantile rend un non-entier et traite p<0 au lieu de p=0. Exigence : REQ-LOI-013.
+E-13 Exponentielle entière non inscrite — src/cljc/auto_opti/proba_dist/impl/exponential_integer.cljc est codée et
+  testée mais absente du registre (CLAUDE.md la compte parmi les variantes entières). Exigence : REQ-LOI-007.
+E-14 Schémas de paramètres des comparateurs — src/cljc/auto_opti/crit_comp.cljc:default-registry : :params-schema
+  nomme :order, :weights, :crit-names sans qualification alors que les fonctions lisent ::opti/order, ::opti/weights,
+  ::opti/crit-names ; ces schémas ne sont appliqués nulle part. Exigence : REQ-CRI-009.
+E-15 Comparateur strict et composantes absentes — src/cljc/auto_opti/crit_comp.cljc:default-registry :strict : une
+  composante absente compte comme une égalité ({:a 1} contre {:a 1} sur [:a :b] → :equal) ; la non-comparabilité se
+  dit :nc pour :smaller/:bigger et :crit-nc pour :strict. Exigences : REQ-CRI-002, REQ-CRI-008.
+E-16 Tests qui ne testent pas leur sujet — test/cljc/auto_opti/prng_test.cljc:duplicate et reset construisent un
+  nouveau générateur au lieu d'appeler duplicate et reset : le générateur portable n'est pas testé sur ces deux
+  opérations par l'API publique. Exigences : REQ-PRN-016, REQ-PRN-017.
+E-17 Wiki dérivé du code — docs/wiki/prng.org et proba_dist.org utilisent des clés ::opti-prng/... ou non qualifiées,
+  ignorées par le code, et des RESULTS périmés ; prng.org promet une « génération uniforme des paires » par une
+  implémentation dédiée, alors que as-int-pair tire deux valeurs successives ; eval.org lit ::opti/eval au lieu de
+  ::opti/eval-fn. Exigences : REQ-PRN-014, REQ-NFR-013, REQ-NFR-011.
+E-18 Plus petit entier commun faux — src/cljc/auto_opti/maths.cljc:interop-min-integer vaut -2^31 - 1
+  (-2 147 483 649), hors des entiers 32 bits. Exigence : REQ-MAT-002.
+E-19 Constantes et docstrings non portables — src/cljc/auto_opti/maths.cljc:infinity-integer, infinity-long et leurs
+  négatifs valent Integer/Long MAX_VALUE en Clojure et ±Infinity en ClojureScript ; docstrings de cos, sin, tan, atan
+  « x multiple de PI » (l'argument est en radians). Exigences : REQ-NFR-002, REQ-MAT-001.
+E-20 Médiane d'une collection vide — src/cljc/auto_opti/sample.cljc:median lève une exception alors que average,
+  variance et midrange rendent nil. Exigence : REQ-ECH-004.
+E-21 Exponentielle aux bords — src/cljc/auto_opti/proba_dist/impl/exponential.cljc:Exponential draw : un tirage de 0,0
+  donne +∞, un taux nul une division par zéro, sans garde. Exigence : REQ-LOI-016.
+E-22 Dépendances inutilisées — deps.edn : criterium et clj-xchart sont des dépendances d'exécution, utilisées
+  seulement par les tests et des blocs comment. Exigence : REQ-NFR-016.
+E-23 Licence — LICENSE.md et pom.xml : CC BY-NC 4.0, licence non conçue pour du logiciel ; le lien vers la version
+  française pointe sur BY-NC-SA ; auto-core est en EPL-2.0. Exigence : REQ-NFR-017.
+E-24 Documentation du dépôt dérivée — CLAUDE.md : « src/cljc seul sur :paths » (src/clj y est aussi), variantes
+  entières citées dont une non inscrite (E-13) ; docs/examples/README.org : « kixi/stats (JVM-only) » alors que
+  kixi-stats est cljc ; messages de tests trompeurs (xoro_common_jvm_test « should be 456795 » pour une assertion à
+  456912 ; montecarlo_test « radius should be a string », « seed can be skipped »). Exigences : REQ-NFR-004,
+  REQ-NFR-013.
+
+## Vérification hors tests automatiques
+- REQ-NFR-003, 006, 007, 009 : relecture des docstrings.
+- REQ-NFR-010 : benchmark lancé à la main (-i :benchmark), dépendant de la machine.
+- REQ-NFR-012, 016, 017 : relecture de deps.edn, LICENSE.md, pom.xml.
+- REQ-NFR-008 : aucun test de concurrence aujourd'hui ; à ajouter avec la correction d'E-01.

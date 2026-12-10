@@ -1,0 +1,656 @@
+// Architecture d'auto-opti, déduite du code de la branche specy (2026-12-08).
+// auto-opti n'est pas un service : c'est une bibliothèque chargée par les projets Hephaistox (deps.edn, :git/sha),
+// dans leur processus — JVM pour les traitements et les tests, JavaScript dans le navigateur et sous Node.js. Ses
+// composants s'appellent par fonction ; les technologies (xoroshiro128, kixi.stats, auto-core) sont atteintes par des
+// espaces de noms dédiés.
+// Trois conteneurs : le noyau portable (src/cljc), utilisable sur toutes les plateformes ; les implémentations JVM
+// (src/clj, générateurs rapides xoroshiro128+ et xoshiro256+) ; l'implémentation JS (src/cljs, générateur rapide
+// xoroshiro128+ sur des mots de 32 bits). Le noyau choisit l'implémentation par conditionnelle de lecture
+// (#?(:clj …) / #?(:cljs …)) dans le registre des générateurs.
+// Mécanisme commun : chaque brique expose un registre par défaut (map d'un mot-clé vers une fonction de construction)
+// et un constructeur qui prend une map de paramètres aux clés qualifiées :auto-opti/… ; l'utilisateur passe son
+// propre registre pour l'enrichir.
+// Convention de données : une chaîne ne sert qu'à l'affichage ; les noms (générateur, loi, évaluation, type de
+// représentation, comparaison, machine, gamme) sont des mots-clés, notés string faute de type mot-clé dans Specy.
+// Convention d'erreur (règle générale, tout outil) : une entrée mal configurée — nom inconnu dans un registre,
+// paramètres hors domaine — ne construit rien et renvoie nil, sans lever d'exception ; elle journalise un
+// avertissement (journal cljc d'auto-core) et le traitement se poursuit.
+// Hors périmètre, décidé : vraies évaluations, simulation (auto-sim), générateur de scénarios, programmation linéaire.
+// routings = gammes génériques, pas un job shop.
+// Non modélisés, projet d'accueil non décidé : exécution distribuée, artefact d'expérience (Automaton-conception-fr.md).
+// NOTE: aucun satisfies — auto_opti.sysreq est écrit en parallèle ; les liens restent à poser quand il existera.
+
+architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète et de simulation, identiques en Clojure et en ClojureScript" {
+  requirements-source "auto_opti.sysreq"
+
+  // ===========================================================================
+  // Niveau 1 — contexte
+  // ===========================================================================
+  // source: docs/examples/*.org, bb.edn (tâches repl, examples)
+  person Developpeur :: "Développeur d'une bibliothèque Automaton ou d'une application Hephaistox ; assemble une chaîne d'optimisation au REPL ou dans son code"
+
+  // Projets consommateurs, vérifiés par grep auto-opti.
+  // source: ../auto_sim/deps.edn, ../auto_sim/src/cljc/auto_sim/ui/time_picker.cljc, ../auto_sim/test/demo/cljc/auto_sim/*.cljc
+  // NOTE: auto-sim — main (0b0fb5a) ne dépend pas d'auto-opti ; la branche simplify (60d0a42) épingle fbcce94 ;
+  //       la branche locale wip pointe :local/root "../auto_opti". Les démos requièrent auto-opti.distribution, espace
+  //       de noms qui n'existe plus (renommé auto-opti.proba-dist).
+  externalSystem AutoSim :: "auto-sim, moteur de simulation : arrondit avec maths/ceil ; ses démos tirent des lois avec un générateur auto-opti" {
+    consumes FonctionsMathematiques
+    consumes GenerationAleatoire
+    consumes LoisDeProbabilite
+  }
+  // source: ../auto_js/deps.edn, ../auto_js/src/cljc/auto_js/sim/{js,activity}.cljc, ../auto_js/src/cljc/auto_js/rendering/printer.cljc
+  // NOTE: auto-js — main (21a2a38) épingle ddd4c4e, commit qu'aucune branche d'auto-opti ne contient plus ; la branche
+  //       js2 épingle 12dc1ad (branches comp-for-js-pb et well, absent de origin/main). Le code requiert auto-opti.dstb,
+  //       auto-opti.tb et auto-opti.prng/xoroshiro128, absents du code actuel.
+  externalSystem AutoJs :: "auto-js, simulation de job shop en JavaScript : générateur, lois, gammes, statistiques et variables temporelles" {
+    consumes GenerationAleatoire
+    consumes LoisDeProbabilite
+    consumes Gammes
+    consumes Statistiques
+    consumes VariablesTemporelles
+  }
+  // Code d'assemblage du développeur : il fournit les fonctions que les registres et les évaluations appellent.
+  // source: src/cljc/auto_opti/eval.cljc (registry « que les utilisateurs enrichissent »), docs/wiki/design_decisions.org (décision 1)
+  externalSystem ChaineDOptimisation :: "Code qui assemble les briques (projet consommateur, REPL, exemples) ; enrichit les registres et passe ses fonctions" {
+    provides ContratDIterateur
+    provides ContratDEvaluation
+    provides ContratDeComparaison
+    provides ProtocoleDeLoi
+    provides ProtocoleDeVariableTemporelle
+    consumes GenerationAleatoire
+    consumes LoisDeProbabilite
+    consumes Statistiques
+    consumes ComparaisonDeCriteres
+    consumes Evaluations
+    consumes TypesDeRepresentation
+    consumes VariablesTemporelles
+    consumes Gammes
+  }
+  // source: deps.edn (com.github.hephaistox/auto-core :git/sha c170d425)
+  externalSystem AutoCore :: "auto-core : validation Malli (auto-core.schema) et maps triées (auto-core.data.map)" {
+    provides ValidationDesDonnees
+    provides StructuresDeDonnees
+  }
+  // source: deps.edn (metosin/malli n'y est pas déclarée)
+  // NOTE: Malli n'est requise par aucun espace de noms d'auto-opti ; les schémas sont des données, validées par
+  //       auto-core.schema, qui apporte malli 0.20.0 en dépendance transitive.
+  externalSystem Malli :: "Bibliothèque de schémas ; atteinte seulement à travers auto-core"
+  // source: deps.edn (thedavidmeister/xoroshiro128 1.1.3)
+  externalSystem Xoroshiro128 :: "Bibliothèque cljc xoroshiro128+ (thedavidmeister), sur cljc-long pour les entiers 64 bits en JavaScript" {
+    provides XoroshiroPortable
+  }
+  // source: deps.edn (kixi/stats 0.5.8)
+  externalSystem KixiStats :: "kixi.stats : lois de probabilité supplémentaires (bêta, gamma, Poisson…), avec leur propre tirage" {
+    provides DistributionsKixi
+  }
+  // source: deps.edn (criterium/criterium 0.4.6), test/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj
+  externalSystem Criterium :: "Mesure de performance sur la JVM ; requise par un test seulement" {
+    provides MesureDePerformance
+  }
+  // source: deps.edn (com.hypirion/clj-xchart 0.2.0)
+  // NOTE: clj-xchart n'apparaît que dans des blocs (comment …) des tests : aucun connecteur.
+  externalSystem CljXchart :: "Graphiques sur la JVM ; déclarée dans :deps, inutilisée"
+  // source: .github/workflows/deploy_clojar.yml
+  externalSystem Clojars :: "Dépôt Maven de bibliothèques Clojure" {
+    provides PublicationDeBibliotheque
+  }
+
+  system AutoOpti :: "Bibliothèque cljc de briques d'optimisation : générateurs pseudo-aléatoires, lois de probabilité, statistiques, comparaison de critères, évaluations, représentations, variables temporelles, gammes" {
+
+    // -------------------------------------------------------------------------
+    // Types
+    // -------------------------------------------------------------------------
+    // source: src/cljc/auto_opti/prng.cljc
+    typedef ValeurEdn = string             // toute valeur Clojure, transmise telle quelle (fonction comprise)
+    typedef Schema = ValeurEdn             // schéma Malli, sous forme de donnée
+    typedef Fonction = ValeurEdn           // fonction Clojure passée en valeur
+    typedef Nom = string                   // mot-clé (Specy n'a pas de type mot-clé)
+    typedef Graine = uuid                  // :auto-opti/seed — uuid, ou chaîne lisible comme uuid
+    typedef Generateur = ValeurEdn         // instance du protocole PRNG
+    typedef Loi = ValeurEdn                // instance du protocole Distribution
+    typedef VariableTemporelle = ValeurEdn // instance du protocole TimeBased
+    typedef Agregateur = ValeurEdn         // vecteur d'éléments d'agrégation (tb-var/impl/aggregator_item)
+    typedef Seau = long                    // « bucket » : entier naturel, temps interne de la simulation
+
+    // source: src/cljc/auto_opti/crit_comp.cljc (valeurs rendues par les comparateurs)
+    enum ResultatDeComparaison {
+      egal = 1                             // :equal
+      meilleur = 2                         // :better
+      pire = 3                             // :worst
+      nonComparable = 4                    // :nc, un des critères est nil
+      critereNonComparable = 5             // :crit-nc, critères contradictoires (comparaison stricte)
+    }
+
+    // source: src/cljc/auto_opti/prng.cljc (fonction prng)
+    struct ParametresDeGenerateur :: "Map :auto-opti/… passée à prng" {
+      1: optional Nom nomDuGenerateur      // :auto-opti/prng-name, :xoroshiro128 par défaut
+      2: optional Graine graine            // :auto-opti/seed, uuid fixe par défaut : même suite à chaque appel
+      3: optional map<Nom, Fonction> registre // :auto-opti/registry, prng-registry par défaut
+    }
+
+    // source: src/cljc/auto_opti/proba_dist.cljc (fonction distribution)
+    struct ParametresDeLoi :: "Map :auto-opti/… passée à distribution ; les paramètres propres à chaque loi sont des clés de la même map" {
+      1: optional Nom nomDeLaLoi           // :auto-opti/dstb-name, :uniform par défaut
+      2: optional Generateur generateur    // :auto-opti/prng ; sinon construit avec nomDuGenerateur et graine
+      3: optional Nom nomDuGenerateur
+      4: optional Graine graine
+      5: optional map<Nom, Fonction> registre
+      6: optional map<Nom, ValeurEdn> parametres // :auto-opti/a, b, location, scale, rate, category-probabilities…
+    }
+
+    // source: src/cljc/auto_opti/eval.cljc (registry-schema, map fermée)
+    struct EntreeDEvaluation :: "Valeur du registre des évaluations" {
+      1: required string doc               // :auto-opti/doc
+      2: required Nom typeDeRepresentation // :auto-opti/rep-type
+      3: required Fonction validerParametres // :auto-opti/valid-pars, contrat ContratDEvaluation.validerParametres
+      4: required Fonction evaluer         // :auto-opti/eval-fn, contrat ContratDEvaluation.evaluer
+    }
+
+    // source: src/cljc/auto_opti/crit_comp.cljc (registry-schema, map fermée)
+    struct EntreeDeComparaison :: "Valeur du registre des comparaisons de critères" {
+      1: required string doc
+      2: required Schema schemaDesParametres
+      3: required Fonction fabrique        // :f, reçoit les paramètres et rend un comparateur (ContratDeComparaison)
+    }
+
+    // source: src/cljc/auto_opti/crit_comp.cljc (crit-comp-fn)
+    struct ParametresDeComparaison {
+      1: required Nom nomDeLaComparaison   // :auto-opti/crit-comp-name : :hierarchise, :weighted-sum, :smaller, :bigger, :strict
+      2: optional map<Nom, Fonction> registre
+      3: optional list<ValeurEdn> ordre    // :auto-opti/order (hiérarchie), éléments portant :auto-opti/crit-name
+      4: optional map<Nom, double> poids   // :auto-opti/weights (somme pondérée)
+      5: optional list<Nom> nomsDesCriteres // :auto-opti/crit-names (comparaison stricte)
+    }
+
+    // source: src/cljc/auto_opti/eval/montecarlo.cljc (argument de iterator-fn)
+    struct EtatDIteration :: "Ce que l'évaluation montecarlo-pi passe à iterator-fn à chaque itération" {
+      1: required long nbIn
+      2: required long it
+      3: optional double critereIntermediaire
+      4: required long iterations
+    }
+
+    // source: src/cljc/auto_opti/tb_var/impl/aggregate.cljc (schema, map fermée)
+    struct Agregat :: "Groupe homogène de seaux agrégés en un seau agrégé" {
+      1: required Seau seauDeDebut         // :auto-opti/start-bucket, ≥ 0
+      2: optional Seau seauDeFin           // :auto-opti/end-bucket, exclu ; par défaut le début de l'agrégat suivant
+      3: optional long pas                 // :auto-opti/step, > 0, 1 par défaut
+    }
+
+    // source: src/cljc/auto_opti/routings.cljc
+    struct OperationDeGamme {
+      1: required Nom machine              // :m
+      2: required ValeurEdn dureeOperatoire // :pt, nombre ou ParametresDeLoi, remplacé par une Loi au démarrage
+    }
+
+    // source: src/cljc/auto_opti/routings.cljc
+    struct Gamme {
+      1: required list<OperationDeGamme> operations
+      2: optional double probabilite       // :probability, 1 par défaut
+    }
+
+    // source: src/cljc/auto_opti/routings.cljc
+    struct ModeleDeGammes {
+      1: required map<Nom, Gamme> gammes   // :auto-opti/routes
+      2: optional Loi loiDesGammes         // :auto-opti/route-dstb, posée par start
+    }
+
+    // source: src/cljc/auto_opti/eval.cljc (eval-map)
+    union ResultatDeConstruction :: "Ce que rend eval-map" {
+      1: Fonction evaluation               // eval-fn partiellement appliquée, attend la représentation
+      2: map<Nom, ValeurEdn> erreurs       // erreurs de valid-pars, ou {:error :not-found :kw …}
+    }
+
+    // source: src/cljc/auto_opti/prng.cljc (->uuid)
+    exception GraineInvalide :: "ex-info levée quand :auto-opti/seed n'est ni un uuid ni une chaîne lisible comme uuid" {
+      1: required ValeurEdn seed
+      2: required Schema schema
+    }
+
+    // source: src/cljc/auto_opti/prng/impl/built_in.cljc
+    exception NonImplemente :: "ex-info du générateur :built-in pour duplicate, reset et uuid-seed" {
+      1: required string message
+    }
+
+    // -------------------------------------------------------------------------
+    // Interfaces publiques du noyau portable
+    // -------------------------------------------------------------------------
+    // source: src/cljc/auto_opti/prng.cljc
+    interface GenerationAleatoire :: "auto-opti.prng : construction d'un générateur par registre, puis tirages" {
+      safe registre() returns map<Nom, Fonction>
+        :: "prng-registry : :xoroshiro128 et :built-in partout ; :xoroshiro128-jvm, :xoroshiro256-jvm sur la JVM ; :xoroshiro128-js en JavaScript"
+      creer(1: required ParametresDeGenerateur parametres) returns Generateur throws (GraineInvalide)
+        :: "prng ; nil si le nom est absent du registre"
+      dupliquer(1: required Generateur generateur) returns Generateur :: "duplicate, repart de la graine"
+      sauter(1: required Generateur generateur) returns Generateur :: "jump"
+      safe graine(1: required Generateur generateur) returns Graine :: "uuid-seed"
+      reinitialiser(1: required Generateur generateur) returns Generateur :: "reset"
+      entier(1: required Generateur generateur, 2: required long min, 3: required long max) returns long
+        :: "as-int, dans [min; max[ ; avance l'état"
+      paireDEntiers(1: required Generateur generateur, 2: required long min, 3: required long max) returns list<long>
+      entiers(1: required Generateur generateur, 2: required long n, 3: required long min, 4: required long max) returns list<long>
+      reel(1: required Generateur generateur, 2: required double min, 3: required double max) returns double
+      paireDeReels(1: required Generateur generateur, 2: required double min, 3: required double max) returns list<double>
+      reels(1: required Generateur generateur, 2: required long n, 3: required double min, 4: required double max) returns list<double>
+    }
+
+    // source: src/cljc/auto_opti/prng/stateful.cljc (defprotocol PRNG)
+    interface GenerateurAvecEtat :: "Protocole PRNG : chaque tirage avance l'état ; sûreté entre fils selon l'implémentation" {
+      dupliquer(1: required Generateur generateur) returns Generateur throws (NonImplemente) :: "duplicate"
+      sauter(1: required Generateur generateur) returns Generateur :: "jump"
+      safe graine(1: required Generateur generateur) returns Graine throws (NonImplemente) :: "uuid-seed"
+      reinitialiser(1: required Generateur generateur) returns Generateur throws (NonImplemente) :: "reset"
+      tirerEntier(1: required Generateur generateur, 2: required long a, 3: required long b) returns long :: "rnd-int"
+      tirerReel(1: required Generateur generateur, 2: required double a, 3: required double b) returns double :: "rnd-double"
+    }
+
+    // source: src/cljc/auto_opti/prng/stateless.cljc (defprotocol PRNGStateless)
+    interface GenerateurSansEtat :: "Protocole PRNGStateless : valeurs immuables, enveloppées par stateful-wrapper (un atome) pour donner un PRNG" {
+      safe sauter(1: required ValeurEdn generateur) returns ValeurEdn :: "jump"
+      safe graine(1: required ValeurEdn generateur) returns Graine :: "uuid-seed"
+      safe suivant(1: required ValeurEdn generateur) returns ValeurEdn :: "next"
+      safe lireEntier(1: required ValeurEdn generateur, 2: required long a, 3: required long b) returns long :: "peek-int"
+      safe lireReel(1: required ValeurEdn generateur, 2: required double a, 3: required double b) returns double :: "peek-double"
+    }
+
+    // source: src/cljc/auto_opti/proba_dist.cljc
+    interface LoisDeProbabilite :: "auto-opti.proba-dist : construction d'une loi par registre, adossée à un générateur" {
+      safe registre() returns map<Nom, Fonction>
+        :: "distribution-registry : 23 lois ; uniform, uniform-int, normal, normal-integer, exponential, categorical maison, les autres via kixi.stats"
+      creer(1: required ParametresDeLoi parametres) returns Loi
+        :: "distribution ; un nombre est rendu tel quel ; nil si la loi est absente ou ses paramètres invalides"
+      tirer(1: required Loi loi) returns ValeurEdn :: "draw"
+      tirages(1: required Loi loi, 2: required long n) returns list<ValeurEdn> :: "draws"
+      safe minimum(1: required Loi loi) returns double
+      safe maximum(1: required Loi loi) returns double
+      safe quantile(1: required Loi loi, 2: required double p) returns double
+      safe mediane(1: required Loi loi) returns double
+      safe cumulative(1: required Loi loi, 2: required double x) returns double
+      resoudre(1: required ValeurEdn loiOuNombre) returns ValeurEdn :: "resolve : tire une loi, rend un nombre tel quel"
+    }
+
+    // source: src/cljc/auto_opti/proba_dist/distribution_protocol.cljc (defprotocol Distribution)
+    interface ProtocoleDeLoi :: "Protocole Distribution, à implémenter pour ajouter une loi au registre" {
+      tirer(1: required Loi loi) returns ValeurEdn :: "draw"
+      safe mediane(1: required Loi loi) returns double :: "median"
+      safe cumulative(1: required Loi loi, 2: required double p) returns double :: "cumulative"
+      safe minimum(1: required Loi loi) returns double
+      safe maximum(1: required Loi loi) returns double
+      safe quantile(1: required Loi loi, 2: required double x) returns double
+    }
+
+    // source: src/cljc/auto_opti/sample.cljc
+    interface Statistiques :: "auto-opti.sample : statistiques sur une collection" {
+      safe moyenne(1: required list<double> echantillon) returns double :: "average"
+      safe variance(1: required list<double> echantillon) returns double
+      safe ecartType(1: required list<double> echantillon) returns double :: "standard-deviation"
+      safe mediane(1: required list<double> echantillon) returns double
+      safe milieu(1: required list<double> echantillon) returns double :: "midrange, midrange-double, midrange-long"
+      safe effectif(1: required list<double> echantillon) returns long :: "n"
+      safe erf(1: required double x) returns double
+      safe frequences(1: required list<double> echantillon, 2: required double intervalle) returns map<double, long> :: "freq"
+    }
+
+    // source: src/cljc/auto_opti/maths.cljc, src/cljc/auto_opti/maths/gamma.cljc, src/cljc/auto_opti/maths/weighted_sum.cljc
+    interface FonctionsMathematiques :: "auto-opti.maths : mêmes résultats en clj et cljs ; constantes PI, infinis, NaN, bornes entières" {
+      safe arrondiSuperieur(1: required double x) returns double :: "ceil ; aussi floor, abs, mod, sqrt, pow, root, log, exp, cos, sin, tan, atan, clamp…"
+      safe approximativementEgal(1: required double x, 2: required double y, 3: optional double epsilon) returns boolean :: "approx="
+      safe longVersReelUnitaire(1: required long l) returns double :: "long->unit-double, délégué à xoroshiro128.core/long->unit-float"
+      safe fonctionAffineParIntervalle(1: required double a, 2: required double b, 3: optional double x1, 4: optional double x2, 5: required double x) returns double :: "interval-affine-fn"
+      safe proportion(1: required list<ValeurEdn> collection, 2: required Fonction predicat) returns double
+      safe valeurPolynomiale(1: required double x, 2: required list<double> coefficients) returns double :: "polynomial-value"
+      safe gamma(1: required double x) returns double :: "maths.gamma : gamma, log-gamma, beta, ibeta, erf, erfc, erfcinv…"
+      safe sommePonderee(1: required map<Nom, double> poids, 2: required map<Nom, double> criteres) returns double :: "maths.weighted-sum"
+    }
+
+    // source: src/cljc/auto_opti/crit_comp.cljc
+    interface ComparaisonDeCriteres :: "auto-opti.crit-comp : construit un comparateur de critères de deux solutions" {
+      safe registre() returns map<Nom, EntreeDeComparaison> :: "default-registry : :hierarchise, :weighted-sum, :smaller, :bigger, :strict"
+      safe comparateur(1: required ParametresDeComparaison parametres) returns Fonction :: "crit-comp-fn ; nil si le nom est absent"
+    }
+
+    // source: src/cljc/auto_opti/crit_comp.cljc (fonctions rendues par :f)
+    interface ContratDeComparaison :: "Contrat d'un comparateur : (fn [crit1 crit2])" {
+      safe comparer(1: required ValeurEdn critere1, 2: required ValeurEdn critere2) returns ResultatDeComparaison
+    }
+
+    // source: src/cljc/auto_opti/eval.cljc
+    interface Evaluations :: "auto-opti.eval : registre d'évaluations et construction d'une évaluation prête à recevoir une représentation" {
+      safe registre() returns map<Nom, EntreeDEvaluation> :: "registry : :montecarlo-pi seulement, pour test et démonstration"
+      safe construire(1: required Nom nom, 2: optional map<Nom, EntreeDEvaluation> registre, 3: required ValeurEdn parametres, 4: required Fonction iterateur, 5: required ValeurEdn modele) returns ResultatDeConstruction
+        :: "eval-map"
+    }
+
+    // source: src/cljc/auto_opti/eval/montecarlo.cljc (eval, valid-pars)
+    interface ContratDEvaluation :: "Contrat d'une entrée du registre des évaluations" {
+      evaluer(1: required ValeurEdn parametres, 2: required Fonction iterateur, 3: required ValeurEdn modele, 4: required ValeurEdn representation) returns ValeurEdn
+        :: "eval-fn [params iterator-fn model rep] : transforme une représentation en solution"
+      safe validerParametres(1: required ValeurEdn parametres, 2: required Fonction iterateur, 3: required ValeurEdn modele) returns map<Nom, ValeurEdn>
+        :: "valid-pars [params iterator-fn model] : nil si valide"
+    }
+
+    // source: src/cljc/auto_opti/eval/montecarlo.cljc (appel de iterator-fn)
+    interface ContratDIterateur :: "Contrat de iterator-fn, fourni par l'appelant de l'évaluation" {
+      oneway notifier(1: required EtatDIteration etat) returns void
+    }
+
+    // source: src/cljc/auto_opti/rep.cljc
+    interface TypesDeRepresentation :: "auto-opti.rep : registre des types de représentation vers leur schéma Malli" {
+      safe registre() returns map<Nom, Schema> :: "registry : :seed seulement"
+      safe verifier(1: required Nom typeDeRepresentation, 2: required ValeurEdn representation, 3: optional map<Nom, Schema> registre) returns map<Nom, ValeurEdn>
+        :: "valid-rep : nil si valide, {:rep erreurs} ou {:error :not-found}"
+    }
+
+    // source: src/cljc/auto_opti/tb_var.cljc
+    interface VariablesTemporelles :: "auto-opti.tb-var : variables par seau de temps, immuables" {
+      safe additiveParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-additive-deltas"
+      safe additiveContigue(1: optional ValeurEdn valeurParDefaut, 2: optional long taille) returns VariableTemporelle :: "tb-var-additive-contiguous"
+      safe derniereParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-latest-deltas"
+      safe derniereContigue(1: required ValeurEdn valeurParDefaut, 2: optional long taille) returns VariableTemporelle :: "tb-var-latest-contiguous"
+      safe valeurParDefaut(1: required VariableTemporelle variable) returns ValeurEdn :: "default"
+      safe mesure(1: required VariableTemporelle variable, 2: required Seau seau) returns ValeurEdn :: "get-measure"
+      safe mesures(1: required VariableTemporelle variable, 2: required list<Seau> seaux) returns list<ValeurEdn> :: "get-measures"
+      safe mesurer(1: required VariableTemporelle variable, 2: required Seau seau, 3: required ValeurEdn donnee) returns VariableTemporelle :: "measure, rend une nouvelle variable"
+      safe agregateur(1: required list<Agregat> agregats) returns Agregateur :: "aggregator"
+      safe validerAgregats(1: required list<Agregat> agregats) returns map<Nom, ValeurEdn> :: "validate-aggregates : nil si valide"
+      safe versSeauAgrege(1: required Agregateur agregateur, 2: required Seau seau) returns Seau :: "to-bucket-aggregate"
+      safe versSeaux(1: required Agregateur agregateur, 2: required Seau seauAgrege) returns list<Seau> :: "to-bucket, intervalle [début; fin["
+      safe versSeauxAgreges(1: required Agregateur agregateur, 2: required list<Seau> seaux) returns list<Seau> :: "to-bucket-aggregates"
+      safe agregee(1: required Agregateur agregateur, 2: required VariableTemporelle variable) returns VariableTemporelle :: "tb-var-aggregated"
+    }
+
+    // source: src/cljc/auto_opti/tb_var/protocol.cljc (defprotocol TimeBased)
+    interface ProtocoleDeVariableTemporelle :: "Protocole TimeBased, à implémenter pour une nouvelle sémantique de variable" {
+      safe valeurParDefaut(1: required VariableTemporelle variable) returns ValeurEdn :: "default"
+      safe mesure(1: required VariableTemporelle variable, 2: required Seau seau) returns ValeurEdn :: "get-measure"
+      safe mesures(1: required VariableTemporelle variable, 2: required list<Seau> seaux) returns list<ValeurEdn> :: "get-measures"
+      safe mesurer(1: required VariableTemporelle variable, 2: required Seau seau, 3: required ValeurEdn donnee) returns VariableTemporelle :: "measure"
+    }
+
+    // source: src/cljc/auto_opti/routings.cljc
+    interface Gammes :: "auto-opti.routings : gammes génériques, chacune une suite d'opérations (machine, durée)" {
+      safe machines(1: required ModeleDeGammes modele) returns list<Nom>
+      demarrer(1: required ModeleDeGammes modele, 2: required Generateur generateur) returns ModeleDeGammes
+        :: "start : durées changées en lois, loi catégorielle des gammes sur le générateur"
+      choisirGamme(1: required ModeleDeGammes modele) returns Nom :: "pick-route-id"
+    }
+
+    // source: src/cljc/auto_opti/prng/impl/test_suites.cljc
+    interface SuitesDeQualite :: "Batteries de tests clojure.test communes aux générateurs" {
+      lancerTestsDeQualite(1: required Fonction fabrique, 2: required Graine graine1, 3: required Graine graine2) returns void :: "run-quality-tests"
+      lancerTestsDuProtocole(1: required Fonction fabrique, 2: required Graine graine1, 3: required Graine graine2) returns void :: "run-prng-protocol-tests"
+      safe uniformite(1: required list<long> echantillon, 2: required double cvMaximum) returns map<Nom, ValeurEdn> :: "dstb-uniformity"
+    }
+
+    // -------------------------------------------------------------------------
+    // Interfaces des systèmes extérieurs
+    // -------------------------------------------------------------------------
+    // source: src/cljc/auto_opti/rep.cljc, eval/montecarlo.cljc, tb_var/impl/aggregates.cljc
+    interface ValidationDesDonnees :: "auto-core.schema" {
+      safe validerEtExpliquer(1: required Schema schema, 2: required ValeurEdn donnee) returns map<string, list<string>>
+        :: "validate-data-humanize : nil si conforme"
+    }
+    // source: src/cljc/auto_opti/tb_var/impl/storage_strategy/deltas.cljc
+    interface StructuresDeDonnees :: "auto-core.data.map" {
+      safe cleOuPrecedente(1: required ValeurEdn mapTriee, 2: required ValeurEdn cle) returns ValeurEdn :: "get-key-or-before"
+      safe cleOuSuivante(1: required ValeurEdn mapTriee, 2: required ValeurEdn cle) returns ValeurEdn :: "get-key-or-after"
+    }
+    // source: src/cljc/auto_opti/prng/impl/xoroshiro128.cljc, src/cljc/auto_opti/maths.cljc
+    interface XoroshiroPortable :: "xoroshiro128.core" {
+      safe creer(1: required uuid graine) returns ValeurEdn :: "xoroshiro128+ sur uuid->seed128"
+      safe suivant(1: required ValeurEdn etat) returns ValeurEdn :: "next"
+      safe sauter(1: required ValeurEdn etat) returns ValeurEdn :: "jump"
+      safe valeur(1: required ValeurEdn etat) returns long :: "value"
+      safe versReelUnitaire(1: required long l) returns double :: "long->unit-float"
+    }
+    // source: src/cljc/auto_opti/proba_dist/impl/kixi_stats.cljc
+    interface DistributionsKixi :: "kixi.stats.distribution" {
+      safe creerLoi(1: required Nom nom, 2: required map<Nom, ValeurEdn> parametres) returns ValeurEdn
+      tirer(1: required long n, 2: required ValeurEdn loi) returns list<ValeurEdn> :: "sample, sans générateur ni graine d'auto-opti"
+      safe mediane(1: required ValeurEdn loi) returns double
+      safe cdf(1: required ValeurEdn loi, 2: required double x) returns double
+      safe quantile(1: required ValeurEdn loi, 2: required double p) returns double
+      safe minimum(1: required ValeurEdn loi) returns double
+      safe maximum(1: required ValeurEdn loi) returns double
+    }
+    // source: test/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj
+    interface MesureDePerformance :: "criterium.core" {
+      mesurer(1: required Fonction expression) returns ValeurEdn
+    }
+    // source: .github/workflows/deploy_clojar.yml
+    interface PublicationDeBibliotheque {
+      publier(1: required string version) returns void
+    }
+
+    // -------------------------------------------------------------------------
+    // Conteneurs
+    // -------------------------------------------------------------------------
+    // source: deps.edn (:paths ["src/cljc" "src/clj"]), src/cljc/auto_opti
+    container NoyauPortable :: "Code cljc d'auto-opti ; chargé par tout projet, sur toute plateforme"
+        technology "Clojure (JVM) et ClojureScript (navigateur, Node.js) ; xoroshiro128, kixi.stats, auto-core" {
+
+      // source: src/cljc/auto_opti/prng.cljc
+      component Generateurs :: "API et registre des générateurs ; contrôle la graine ; graine par défaut fixe" {
+        provides GenerationAleatoire
+        requires GenerateurAvecEtat
+      }
+      // source: src/cljc/auto_opti/prng/impl/xoroshiro128.cljc, prng/stateful_wrapper.cljc, prng/stateless.cljc, prng/impl/built_in.cljc
+      component GenerateursPortables :: "xoroshiro128+ portable, mêmes tirages en clj et cljs, rendu avec état par un atome ; générateur :built-in de la plateforme" {
+        provides GenerateurAvecEtat
+        provides GenerateurSansEtat
+        requires XoroshiroPortable
+        requires FonctionsMathematiques
+      }
+      // source: src/cljc/auto_opti/proba_dist.cljc, proba_dist/registry.cljc, proba_dist/impl/{factory,uniform,uniform_integer,normal,exponential,category}.cljc
+      component Lois :: "API, registre et lois maison (uniforme, uniforme entière, normale, normale entière, exponentielle, catégorielle)" {
+        provides LoisDeProbabilite
+        provides ProtocoleDeLoi
+        requires GenerationAleatoire
+        requires GenerateurAvecEtat
+        requires FonctionsMathematiques
+        requires ProtocoleDeLoi
+      }
+      // source: src/cljc/auto_opti/proba_dist/impl/kixi_stats.cljc
+      component AdaptateurKixi :: "Proxy des lois de kixi.stats derrière le protocole Distribution ; ignore le générateur reçu" {
+        provides ProtocoleDeLoi
+        requires DistributionsKixi
+      }
+      // source: src/cljc/auto_opti/sample.cljc
+      component Echantillons :: "Moyenne, variance, écart type, médiane, fréquences" {
+        provides Statistiques
+        requires FonctionsMathematiques
+      }
+      // source: src/cljc/auto_opti/maths.cljc, maths/gamma.cljc, maths/weighted_sum.cljc
+      component Mathematiques :: "Fonctions et constantes portables, fonctions gamma et bêta, somme pondérée" {
+        provides FonctionsMathematiques
+        requires XoroshiroPortable
+      }
+      // source: src/cljc/auto_opti/crit_comp.cljc
+      component ComparateurDeCriteres :: "Registre de comparaisons : hiérarchie, somme pondérée, plus petit, plus grand, stricte" {
+        provides ComparaisonDeCriteres
+        provides ContratDeComparaison
+        requires FonctionsMathematiques
+      }
+      // source: src/cljc/auto_opti/eval.cljc, eval/montecarlo.cljc
+      component Evaluateur :: "Registre d'évaluations ; seule entrée : montecarlo-pi, de démonstration" {
+        provides Evaluations
+        provides ContratDEvaluation
+        requires ContratDIterateur
+        requires LoisDeProbabilite
+        requires ValidationDesDonnees
+      }
+      // source: src/cljc/auto_opti/rep.cljc
+      // NOTE: aucun appel depuis eval : le lien entre :auto-opti/rep-type d'une évaluation et ce registre est une
+      //       convention (déduite), pas un appel.
+      component Representations :: "Registre des types de représentation vers leur schéma" {
+        provides TypesDeRepresentation
+        requires ValidationDesDonnees
+      }
+      // source: src/cljc/auto_opti/tb_var.cljc, tb_var/protocol.cljc, tb_var/impl/*.cljc
+      component VariablesParSeau :: "Variables additives, dernière valeur et agrégées ; stockage par deltas (map triée) ou contigu (vecteur)" {
+        provides VariablesTemporelles
+        provides ProtocoleDeVariableTemporelle
+        requires ValidationDesDonnees
+        requires StructuresDeDonnees
+      }
+      // source: src/cljc/auto_opti/routings.cljc
+      component GammesGeneriques :: "Gammes : machines, durées en lois, choix d'une gamme selon les probabilités" {
+        provides Gammes
+        requires LoisDeProbabilite
+      }
+      // source: src/cljc/auto_opti/prng/impl/test_suites.cljc
+      // NOTE: code de test (clojure.test) livré dans src : appelé seulement par les tests.
+      component SuitesDeTestsDesGenerateurs :: "Batteries de tests des générateurs, dans les sources livrées" {
+        provides SuitesDeQualite
+        requires GenerateurAvecEtat
+        requires Statistiques
+      }
+      // source: src/cljc/auto_opti/iterative/descent.cljc
+      // NOTE: espace de noms mort : stochastic lève une ex-info, la boucle est dans un (comment …) ; seul un test le requiert.
+      component DescenteIterative :: "Descente stochastique : esquisse inachevée, hors API (:no-doc)"
+    }
+
+    // source: deps.edn (:paths contient src/clj), src/clj/auto_opti/prng/impl
+    container ImplementationsJvm :: "Code clj d'auto-opti : générateurs rapides sur long-array mutable, non sûrs entre fils"
+        technology "Clojure (JVM)" {
+      // source: src/clj/auto_opti/prng/impl/xoroshiro128_jvm.clj, xoroshiro256_jvm.clj, xoro_common_jvm.clj
+      // NOTE: make-generators (map de fonctions next-int, next-double…) ne sert qu'aux tests (advanced_tests, *_jvm_test).
+      component GenerateursJvm :: ":xoroshiro128-jvm et :xoroshiro256-jvm, conformes bit à bit à la référence C" {
+        provides GenerateurAvecEtat
+      }
+    }
+
+    // source: src/cljs/auto_opti/prng/impl/xoroshiro128_js.cljs, shadow-cljs.edn, deps.edn (alias :cljs-deps)
+    // UNCLEAR: src/cljs n'est pas dans :paths de deps.edn (seulement dans l'alias :cljs-deps du dépôt) : un projet qui
+    //          compile auto-opti.prng en ClojureScript depuis un :git/sha ne trouve pas auto-opti.prng.impl.xoroshiro128-js.
+    container ImplementationJs :: "Code cljs d'auto-opti : générateur rapide sur mots de 32 bits, non sûr, flux propre à JavaScript"
+        technology "ClojureScript (navigateur, Node.js)" {
+      // source: src/cljs/auto_opti/prng/impl/xoroshiro128_js.cljs
+      component GenerateurJs :: ":xoroshiro128-js, cœur conforme à la référence C, amorçage propre à JavaScript" {
+        provides GenerateurAvecEtat
+      }
+    }
+
+    // source: .github/workflows/commit_validation.yml, .github/workflows/deploy_clojar.yml, bb.edn
+    container ChaineCI :: "Workflows GitHub Actions du dépôt d'auto-opti ; fichiers copiés d'auto-build (ext_src.edn)"
+        technology "GitHub Actions, Ubuntu, Java 21, Node.js" {
+      // source: .github/workflows/commit_validation.yml
+      component ValidationDesCommits :: "Sur chaque push : lint, format vérifié, tests Clojure puis ClojureScript sous Node.js (bb gha)" {
+        requires SuitesDeQualite
+        requires GenerationAleatoire
+        requires LoisDeProbabilite
+        requires VariablesTemporelles
+        requires MesureDePerformance
+      }
+      // source: .github/workflows/deploy_clojar.yml
+      component PublicationClojars :: "Sur chaque étiquette : publication sur Clojars" {
+        requires PublicationDeBibliotheque
+      }
+    }
+
+    // =========================================================================
+    // Connecteurs
+    // =========================================================================
+    // source: docs/examples/*.org (bb examples)
+    connect Developpeur -> ChaineDOptimisation over "REPL, exemples org, code du projet" sync
+    connect ChaineDOptimisation -> Generateurs.GenerationAleatoire over "Appel de fonction" sync
+    connect ChaineDOptimisation -> Lois.LoisDeProbabilite over "Appel de fonction" sync
+    connect ChaineDOptimisation -> Echantillons.Statistiques over "Appel de fonction" sync
+    connect ChaineDOptimisation -> ComparateurDeCriteres.ComparaisonDeCriteres over "Appel de fonction" sync
+    connect ChaineDOptimisation -> Evaluateur.Evaluations over "Appel de fonction" sync
+    connect ChaineDOptimisation -> Representations.TypesDeRepresentation over "Appel de fonction" sync
+    connect ChaineDOptimisation -> VariablesParSeau.VariablesTemporelles over "Appel de fonction" sync
+    connect ChaineDOptimisation -> GammesGeneriques.Gammes over "Appel de fonction" sync
+
+    // source: ../auto_sim/src/cljc/auto_sim/ui/time_picker.cljc, ../auto_sim/test/demo/cljc/auto_sim/demo_*.cljc
+    connect AutoSim -> Mathematiques.FonctionsMathematiques over "Appel de fonction" sync
+    connect AutoSim -> Generateurs.GenerationAleatoire over "Appel de fonction (démos)" sync
+    connect AutoSim -> Lois.LoisDeProbabilite over "Appel de fonction (démos, ancien nom auto-opti.distribution)" sync
+    // source: ../auto_js/src/cljc/auto_js/sim/{js,activity}.cljc, ../auto_js/src/cljc/auto_js/rendering/printer.cljc
+    connect AutoJs -> Generateurs.GenerationAleatoire over "Appel de fonction" sync
+    connect AutoJs -> Lois.LoisDeProbabilite over "Appel de fonction (ancien nom auto-opti.dstb)" sync
+    connect AutoJs -> GammesGeneriques.Gammes over "Appel de fonction" sync
+    connect AutoJs -> Echantillons.Statistiques over "Appel de fonction" sync
+    connect AutoJs -> VariablesParSeau.VariablesTemporelles over "Appel de fonction (ancien nom auto-opti.tb)" sync
+
+    // source: src/cljc/auto_opti/prng.cljc (prng-registry, conditionnelles de lecture)
+    connect Generateurs.GenerateurAvecEtat -> GenerateursPortables.GenerateurAvecEtat over "Registre :xoroshiro128, :built-in" sync
+    connect Generateurs.GenerateurAvecEtat -> GenerateursJvm.GenerateurAvecEtat over "Registre :xoroshiro128-jvm, :xoroshiro256-jvm, #?(:clj)" sync
+    connect Generateurs.GenerateurAvecEtat -> GenerateurJs.GenerateurAvecEtat over "Registre :xoroshiro128-js, #?(:cljs)" sync
+    // source: src/cljc/auto_opti/prng/impl/xoroshiro128.cljc
+    connect GenerateursPortables.XoroshiroPortable -> Xoroshiro128.XoroshiroPortable over "Appel de fonction" sync
+    connect GenerateursPortables.FonctionsMathematiques -> Mathematiques.FonctionsMathematiques over "Appel de fonction" sync
+    // source: src/cljc/auto_opti/maths.cljc (long->unit-double)
+    connect Mathematiques.XoroshiroPortable -> Xoroshiro128.XoroshiroPortable over "Appel de fonction" sync
+
+    // source: src/cljc/auto_opti/proba_dist.cljc, proba_dist/impl/normal.cljc (prng, jump)
+    connect Lois.GenerationAleatoire -> Generateurs.GenerationAleatoire over "Appel de fonction" sync
+    // source: src/cljc/auto_opti/proba_dist/impl/{uniform,normal,exponential,category}.cljc (rnd-int, rnd-double)
+    connect Lois.GenerateurAvecEtat -> GenerateursPortables.GenerateurAvecEtat over "Protocole PRNG" sync
+    connect Lois.FonctionsMathematiques -> Mathematiques.FonctionsMathematiques over "Appel de fonction" sync
+    // source: src/cljc/auto_opti/proba_dist/registry.cljc
+    connect Lois.ProtocoleDeLoi -> AdaptateurKixi.ProtocoleDeLoi over "Registre : 17 lois kixi.stats" sync
+    connect AdaptateurKixi.DistributionsKixi -> KixiStats.DistributionsKixi over "Appel de fonction" sync
+
+    connect Echantillons.FonctionsMathematiques -> Mathematiques.FonctionsMathematiques over "Appel de fonction" sync
+    // source: src/cljc/auto_opti/crit_comp.cljc (:weighted-sum)
+    connect ComparateurDeCriteres.FonctionsMathematiques -> Mathematiques.FonctionsMathematiques over "Appel de fonction" sync
+
+    // source: src/cljc/auto_opti/eval.cljc (eval-map), eval/montecarlo.cljc
+    // NOTE: eval-map appelle l'entrée :montecarlo-pi du registre par défaut (fournie par Evaluateur lui-même) ou une
+    //       entrée du registre passé par l'appelant (ChaineDOptimisation) ; la variable agrégée de VariablesParSeau
+    //       enveloppe de même toute variable TimeBased.
+    connect Evaluateur.ContratDIterateur -> ChaineDOptimisation.ContratDIterateur over "Fonction passée en argument (iterator-fn)" sync
+    connect Evaluateur.LoisDeProbabilite -> Lois.LoisDeProbabilite over "Appel de fonction" sync
+    connect Evaluateur.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
+    connect Representations.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
+
+    // source: src/cljc/auto_opti/tb_var/impl/{var_aggregated,aggregates}.cljc, storage_strategy/deltas.cljc
+    connect VariablesParSeau.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
+    connect VariablesParSeau.StructuresDeDonnees -> AutoCore.StructuresDeDonnees over "Appel de fonction" sync
+
+    // source: src/cljc/auto_opti/routings.cljc
+    connect GammesGeneriques.LoisDeProbabilite -> Lois.LoisDeProbabilite over "Appel de fonction" sync
+
+    // source: src/cljc/auto_opti/prng/impl/test_suites.cljc
+    connect SuitesDeTestsDesGenerateurs.GenerateurAvecEtat -> GenerateursJvm.GenerateurAvecEtat over "Protocole PRNG (tests)" sync
+    connect SuitesDeTestsDesGenerateurs.Statistiques -> Echantillons.Statistiques over "Appel de fonction" sync
+
+    // source: test/clj, test/cljc, test/cljs
+    connect ValidationDesCommits.SuitesDeQualite -> SuitesDeTestsDesGenerateurs.SuitesDeQualite over "Tests Clojure et ClojureScript" sync
+    connect ValidationDesCommits.GenerationAleatoire -> Generateurs.GenerationAleatoire over "Tests Clojure et ClojureScript" sync
+    connect ValidationDesCommits.LoisDeProbabilite -> Lois.LoisDeProbabilite over "Tests Clojure et ClojureScript" sync
+    connect ValidationDesCommits.VariablesTemporelles -> VariablesParSeau.VariablesTemporelles over "Tests Clojure et ClojureScript" sync
+    connect ValidationDesCommits.MesureDePerformance -> Criterium.MesureDePerformance over "Chargement du test xoroshiro128-jvm" sync
+    connect PublicationClojars.PublicationDeBibliotheque -> Clojars.PublicationDeBibliotheque over "clojars-publish-action" sync
+
+    // =========================================================================
+    // Déploiement
+    // =========================================================================
+    // source: deps.edn (:paths), bb.edn (clj-test, repl)
+    environment jvm :: "Projet consommateur, REPL et tests Clojure" {
+      deploy NoyauPortable
+      deploy ImplementationsJvm
+    }
+    // source: shadow-cljs.edn (:browser-test)
+    environment navigateur :: "Partie navigateur d'un projet ; tests dans le navigateur" {
+      deploy NoyauPortable
+      deploy ImplementationJs
+    }
+    // source: shadow-cljs.edn (:ltest, :node-test)
+    environment nodeJs :: "Tests ClojureScript sous Node.js" {
+      deploy NoyauPortable
+      deploy ImplementationJs
+    }
+    // source: .github/workflows/commit_validation.yml
+    environment integrationContinue {
+      node runnerGitHub :: "ubuntu-latest, versions d'outils fixées dans le workflow" {
+        deploy ChaineCI
+        deploy NoyauPortable
+        deploy ImplementationsJvm
+        deploy ImplementationJs
+      }
+    }
+  }
+}
