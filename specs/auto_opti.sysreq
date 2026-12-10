@@ -1110,7 +1110,7 @@ requirements "Graines par adresse" scoped-to Graines {
 
   REQ-GRA-002 "Adresse déterministe" : ubiquitous
     depends-on REQ-GRA-001
-    source "AC-025-02 ; question « Projet d'accueil de l'exécution d'expériences » ; issue #31"
+    source "AC-025-02 ; issue #31"
     :: "À construire (issue #31) : des résultats indépendants de l'ordre et de la machine d'exécution"
     "auto-opti doit construire l'adresse d'une tâche comme le chemin de numéros depuis la racine (artefact
      d'expérience, scénario, run d'optimisation, réplication), sans jamais tirer ces numéros de l'ordre des threads."
@@ -1147,7 +1147,7 @@ requirements "Exécution et traces" scoped-to Execution {
   prd-source "auto_opti.prd"
 
   REQ-EXE-001 "Parallélisme local sur pool fixe" : optional
-    source "AC-026-01 ; question « Projet d'accueil de l'exécution d'expériences » ; issue #33 ; hephaistox.wiki/design/Automaton-conception-fr.md (Parallélisme)"
+    source "AC-026-01 ; issue #33 ; hephaistox.wiki/design/Automaton-conception-fr.md (Parallélisme)"
     :: "À construire (issue #33) : utiliser tous les cœurs en se méfiant des limites de pmap"
     "Là où l'utilisateur active le parallélisme local, auto-opti doit paralléliser un seul niveau choisi (scénarios,
      runs ou réplications) sur un pool fixe de threads de la JVM."
@@ -1161,7 +1161,7 @@ requirements "Exécution et traces" scoped-to Execution {
     priority should
 
   REQ-EXE-003 "Événements de début et de fin" : event-driven
-    source "AC-027-01 ; question « Projet d'accueil de l'exécution d'expériences » ; issue #37 ; hephaistox.wiki/design/Automaton-conception-fr.md (Débogage et visualisation)"
+    source "AC-027-01 ; issue #37 ; hephaistox.wiki/design/Automaton-conception-fr.md (Débogage et visualisation)"
     :: "À construire (issue #37) : voir les étapes d'un run comme des spans"
     "Quand une brique commence ou termine son travail, auto-opti doit émettre un évènement de début ou de fin qui porte
      son adresse, à faible coût quand les traces sont légères."

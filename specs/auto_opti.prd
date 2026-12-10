@@ -727,12 +727,13 @@ product "auto-opti" {
               règles et des fonctions que je fournis, sans changer les résultats." {
         acceptance-criteria {
           AC-026-01 "La parallélisation prend une liste de tâches et une règle de degré (combien lancer en même temps) ; dès qu'une tâche rend un résultat, la suivante démarre, pour tenir le degré voulu"
-          AC-026-02 "Le mécanisme d'exécution d'une tâche est une fonction passée en paramètre (thread, pool, threads virtuels, autre serveur, autre application…) ; auto-opti ne connaît pas le support, il orchestre seulement"
+          AC-026-02 "Le support d'exécution d'une tâche est un port (au sens hexagonal) aux verbes « lancer une instance avec ses données, interroger son état, l'arrêter, récupérer son résultat » — le même que l'exécution soit locale ou distante ; auto-opti orchestre et reste agnostique du support, chaque implémentation étant un adaptateur que l'appelant peut fournir ou remplacer"
           AC-026-03 "La détection de vivacité (heartbeat : savoir si une tâche est encore en cours ou arrêtée) est une fonction passée en paramètre, car elle dépend de la plateforme et du support d'exécution"
           AC-026-04 "Le suivi par délai est optionnel et progressif : sans entier de délai, pas de rejeu — on lance et on attend la fin, sans visibilité ; avec un délai, l'appelant a forcément fourni la fonction de vivacité, et au-delà du délai on interroge la tâche (heartbeat) et, si elle est arrêtée, on la tue puis on rejoue la même valeur (même adresse → même résultat)"
           AC-026-05 "Une expérience rend exactement les mêmes résultats en séquentiel et en parallèle, quelle que soit la stratégie — la reproductibilité tient des graines par adresse, pas de l'ordre d'exécution"
           AC-026-06 "L'exécution existe en deux versions distinctes du même algorithme, bâties à l'assemblage et rendant le même résultat : la version normale (l'algo nu, sans aucun code de trace ni test — vitesse maximale, indispensable au job shop) et la version debug (le même algo qui enregistre les traces). Ce ne sont pas un if ni une sonde injectés dans un code unique, mais bien deux exécutables"
           AC-026-07 "En version debug, chaque brique trace un évènement début/fin portant son adresse, léger pendant le run (via tap>) et complet en rejeu ; une adresse rejouée isolément reproduit la trace à l'identique (#37)"
+          AC-026-08 "auto-opti fournit deux adaptateurs de ce port : local, sur un pool de threads plateforme (≈ un par cœur) pour le calcul ; distant, par un client REST vers des services de calcul sur d'autres serveurs (p. ex. lancer des calculs lourds comme des programmations linéaires), l'attente des réponses se gérant en asynchrone Clojure (core.async / promesses) ; l'appelant peut en brancher d'autres"
         }
       }
     }
@@ -1093,18 +1094,6 @@ product "auto-opti" {
   // ---------------------------------------------------------------------------
   // Registre des décisions — questions ouvertes
   // ---------------------------------------------------------------------------
-
-  open-question "Projet d'accueil de l'exécution d'expériences" {
-    question "L'exécution distribuée (#34) et l'artefact d'expérience (#35) vivent-ils dans auto-opti ou dans un projet
-              d'exécution d'expériences à part — et, par voisinage, le parallélisme local (#33) et les traces (#37) ?"
-    context "Décision du 2026-12-08 sur #34 et #35 : intention confirmée, projet d'accueil à décider. L'artefact
-             d'expérience est la racine des adresses des graines (REQ-GRA-002). Aucune exigence n'est écrite pour #34
-             et #35 ; celles de #33 et #37 sont dans auto-opti en attendant."
-    owner "Anthony Caumond"
-    deadline 2027-01-31
-    status open
-    blocks "FEAT-011", "FEAT-012"
-  }
 
   open-question "Mise en conformité des fichiers de licence" {
     question "Quand et comment remplacer les licences déclarées dans le dépôt par la double licence AGPL-3.0 et
