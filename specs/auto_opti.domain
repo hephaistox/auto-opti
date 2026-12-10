@@ -22,20 +22,22 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   // Algorithmes d'optimisation : métaheuristiques et exploration de paramètres, enchaînés par la Transformation
   // récursive (FEAT-010, FEAT-014 ; paquet iterative, en partie à construire).
   subdomain Optimisation core :: "Optimiser une solution par des métaheuristiques (descentes déterministes et stochastiques, recuit simulé, kangourou) et par exploration de paramètres, en enchaînant les briques via la Transformation récursive"
-  // NOTE: classification to confirm — c'est le groupe de paquets prng et proba-dist ; la reproductibilité JVM/JS
-  // est une exigence propre (décision 2 du wiki).
-  subdomain AleaReproductible supporting :: "Tirer des nombres et des lois de probabilité de façon reproductible à partir d'une graine"
+  // NOTE: classification to confirm — c'est le paquet prng ; la reproductibilité JVM/JS est une exigence propre
+  // (décision 2 du wiki). Les lois de probabilité sont passées au sous-domaine Mathematiques.
+  subdomain AleaReproductible supporting :: "Tirer des nombres pseudo-aléatoires de façon reproductible à partir d'une graine ; les lois consomment ce générateur"
   // NOTE: classification to confirm — c'est le paquet tb-var.
   subdomain MesuresDansLeTemps supporting :: "Mesurer une grandeur par tranche de temps, avec agrégation des tranches"
   // NOTE: classification to confirm — c'est le paquet routings ; gammes génériques, sans lien avec le job shop.
   subdomain Gammes supporting :: "Décrire des gammes : suites d'opérations sur des machines, avec durées aléatoires"
   // Orchestration de l'exécution et supports branchés par un port (FEAT-012, à construire) ; pas de code encore.
   subdomain ExecutionDesCalculs supporting :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port : adaptateur local en threads, adaptateur distant en REST vers des calculs lourds comme la programmation linéaire"
-  // NOTE: classification to confirm — c'est le paquet sample et l'enveloppe de kixi.stats (bibliothèque tierce).
-  subdomain StatistiquesDescriptives generic :: "Résumer un échantillon et fournir les lois usuelles"
+  // Regroupe le calcul numérique portable (auto-opti.maths, maths.gamma, maths.weighted-sum), les lois de probabilité
+  // (auto-opti.proba-dist) et les statistiques descriptives (auto-opti.sample, enveloppe kixi.stats). Les fonctions de
+  // base (pow, log, exp, gamma, erf, somme pondérée) sont codées portables : mêmes résultats en clj, cljc et cljs.
+  subdomain Mathematiques core :: "Fournir le socle numérique : fonctions mathématiques de base portables (identiques clj/cljs), lois de probabilité et statistiques descriptives"
 
   context AutoOpti (opti) :: "La bibliothèque auto-opti : un seul artefact deps.edn, un seul espace de noms de clés (auto-opti, alias opti)" {
-    models ExperimentationEnOptimisation, AleaReproductible, MesuresDansLeTemps, Gammes, StatistiquesDescriptives
+    models ExperimentationEnOptimisation, Optimisation, Mathematiques, AleaReproductible, MesuresDansLeTemps, Gammes, ExecutionDesCalculs
 
     // #########################################################################
     // Aléa : graines, générateurs pseudo-aléatoires, lois de probabilité
