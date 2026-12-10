@@ -49,16 +49,17 @@ UNCLEAR markers: 0 (les points incertains sont listés ci-dessous)
 ### REQ-NFR-010 — Rapidité des générateurs JVM
 Seuils repris du benchmark (^:benchmark, exclu des tests ordinaires) : 10,1 ns pour le brut et le double, mais
 14,4 µs pour l'entier, soit un écart de trois ordres de grandeur qui est une coquille — décision du 2026-12-10 :
-lire 14,4 ns. À corriger dans REQ-NFR-010 (auto_opti.sysreq) et sa source (référence à la question « Seuil du
-benchmark des entiers », désormais fermée) lors de la relecture du .sysreq.
+lire 14,4 ns. Fait le 2026-12-10 : REQ-NFR-010 corrigé (14,4 ns) et renvoi à la question « Seuil du benchmark des
+entiers » retiré de sa source.
 ### REQ-PRN-006, REQ-LOI-005, REQ-CRI-010 — Nom inconnu dans un registre
 Générateurs, lois et comparateurs rendent nil ; évaluations et représentations rendent {:error :not-found ...}.
-Convention à trancher.
+Convention tranchée (option C) : ne rien construire → nil + avertissement au journal, et une fonction de validation
+dédiée rend le refus détaillé. Renvois aux questions retirés du .sysreq.
 ### REQ-LOI-014 — Saut du générateur à chaque tirage normal
 rand-normal fait sauter (2^64 pas) le générateur partagé entre les deux doubles de Box-Muller. Décision du 2026-12-10 :
 « ni réserve ni saut » — chaque tirage normal consomme deux uniformes et jette la seconde (AC-005-02) ; corrige l'écart
-E-10. À reprendre au .sysreq : REQ-LOI-014 et sa source renvoient encore à la question « Saut du générateur dans la loi
-normale », désormais fermée.
+E-10. Fait le 2026-12-10 : REQ-LOI-014 mis à jour (ni réserve ni saut) et renvoi à la question « Saut du générateur
+dans la loi normale » retiré de sa source.
 ### REQ-GAM-003 — Générateur des durées
 La docstring de routings/start dit que toutes les lois utilisent le générateur du modèle ; le code ne le fait que pour
 la loi de choix de gamme (écart E-08). L'exigence décrit l'existant sans préciser le générateur des durées.
@@ -83,8 +84,8 @@ CC BY-NC 4.0 déclarée dans LICENSE.md et pom.xml (écart E-23). À confirmer.
 - Artefact d'expérience (#35, blob EDN adressé par son contenu, racine des adresses) : projet d'accueil non décidé,
   aucune exigence écrite ; REQ-GRA-002 cite l'artefact comme racine des adresses.
 - Graine par défaut fixe (REQ-PRN-003) : décision du 2026-12-10 — on la garde comme racine reproductible de la
-  dérivation par adresse, avec un avertissement à l'usage (AC-001-02). À nettoyer lors de la relecture du .sysreq :
-  retirer de REQ-PRN-003 et REQ-NFR-007 le renvoi à la question « Graine par défaut fixe », désormais fermée.
+  dérivation par adresse, avec un avertissement à l'usage (AC-001-02). Fait le 2026-12-10 : REQ-PRN-003 et REQ-NFR-007
+  mis à jour (décision + warn) et renvoi à la question « Graine par défaut fixe » retiré de leurs sources.
 
 ## Écarts relevés
 E-01 Générateur portable non sûr entre threads — src/cljc/auto_opti/prng/stateful_wrapper.cljc:PrngStatefulImpl

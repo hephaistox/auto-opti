@@ -41,9 +41,9 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-003 "Graine par défaut fixe" : state-driven
     depends-on REQ-PRN-001
-    source "AC-001-02 ; question « Graine par défaut fixe » ; src/cljc/auto_opti/prng.cljc:prng ; test: test/cljc/auto_opti/prng_test.cljc:prng-test"
-    :: "Déduite : un générateur construit sans graine reste reproductible. La docstring du namespace signale le piège
-        partout où l'unicité est supposée ; l'issue #31 prévoit de revoir cette graine fixe"
+    source "AC-001-02 ; src/cljc/auto_opti/prng.cljc:prng ; test: test/cljc/auto_opti/prng_test.cljc:prng-test"
+    :: "Décision (2026-12-10) : la graine fixe est conservée comme racine reproductible de la dérivation par adresse. La
+        docstring du namespace signale le piège partout où l'unicité est supposée, et son usage est journalisé (warn)"
     "Tant que la carte de paramètres ne donne aucune graine, auto-opti doit utiliser la graine fixe
      54b9758a-906f-4ec9-b1eb-1efef7f67e3b, de sorte que deux générateurs construits sans graine produisent la même
      suite."
@@ -66,7 +66,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-006 "Générateur inconnu" : unwanted
     depends-on REQ-PRN-001
-    source "AC-001-04 ; question « Nom inconnu dans un annuaire » ; src/cljc/auto_opti/prng.cljc:prng"
+    source "AC-001-04 ; src/cljc/auto_opti/prng.cljc:prng"
     :: "Déduite : comportement observé, commun aux registres des générateurs, des lois et des comparateurs (le
         registre des évaluations rend, lui, une erreur décrite)"
     "Si le générateur nommé est absent du registre, alors auto-opti doit rendre nil sans lever d'erreur."
@@ -250,7 +250,7 @@ requirements "Lois de probabilité" scoped-to Lois {
 
   REQ-LOI-005 "Loi inconnue" : unwanted
     depends-on REQ-LOI-001
-    source "AC-004-04 ; question « Nom inconnu dans un annuaire » ; src/cljc/auto_opti/proba_dist/impl/factory.cljc:build"
+    source "AC-004-04 ; src/cljc/auto_opti/proba_dist/impl/factory.cljc:build"
     :: "Déduite : même convention que les autres registres, nil sans erreur"
     "Si la loi nommée est absente du registre, alors auto-opti doit rendre nil."
     priority should
@@ -318,11 +318,12 @@ requirements "Lois de probabilité" scoped-to Lois {
     priority must
 
   REQ-LOI-014 "Loi normale" : ubiquitous
-    source "AC-005-02 ; question « Saut du générateur dans la loi normale » ; src/cljc/auto_opti/proba_dist/impl/normal.cljc:rand-normal, Normal ; test:
+    source "AC-005-02 ; src/cljc/auto_opti/proba_dist/impl/normal.cljc:rand-normal, Normal ; test:
             test/cljc/auto_opti/proba_dist/impl/normal_test.cljc"
-    :: "Déduite : la méthode de Box-Muller tire deux doubles ; le code fait sauter le générateur entre les deux"
+    :: "Décision (2026-12-10) : Box-Muller tire deux doubles ; chaque tirage consomme deux uniformes et jette la seconde valeur — ni réserve ni saut du générateur (corrige E-10)"
     "auto-opti doit tirer la loi normal de paramètres location et scale par la méthode de Box-Muller, avec location
-     pour médiane, et -∞ et +∞ pour minimum et maximum."
+     pour médiane, et -∞ et +∞ pour minimum et maximum. Chaque tirage consomme deux uniformes et jette la seconde
+     valeur, sans réserve ni saut du générateur."
     priority must
 
   REQ-LOI-015 "Loi normale entière" : ubiquitous
@@ -399,7 +400,7 @@ requirements "Échantillons" scoped-to Echantillons {
     priority must
 
   REQ-ECH-002 "Variance de population" : event-driven
-    source "AC-007-01 ; question « Variance de population ou d'échantillon » ; src/cljc/auto_opti/sample.cljc:variance ; test: test/cljc/auto_opti/sample_test.cljc"
+    source "AC-007-01 ; src/cljc/auto_opti/sample.cljc:variance ; test: test/cljc/auto_opti/sample_test.cljc"
     :: "Déduite : le code divise par n (variance de population) et non par n-1 (variance d'échantillon)"
     "Quand un utilisateur demande la variance d'une collection de nombres, auto-opti doit rendre la moyenne des carrés
      moins le carré de la moyenne, et nil pour une collection vide."
@@ -580,7 +581,7 @@ requirements "Comparaison de critères" scoped-to Criteres {
 
   REQ-CRI-007 "Somme pondérée" : ubiquitous
     depends-on REQ-MAT-010
-    source "AC-009-03 ; question « Sens de la somme pondérée » ; src/cljc/auto_opti/crit_comp.cljc:default-registry :weighted-sum ; test:
+    source "AC-009-03 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :weighted-sum ; test:
             test/cljc/auto_opti/crit_comp_test.cljc"
     :: "Déduite : la plus petite somme pondérée est la meilleure (minimisation)"
     "auto-opti doit comparer, pour le comparateur :weighted-sum, les sommes pondérées des deux critères par
@@ -604,7 +605,7 @@ requirements "Comparaison de critères" scoped-to Criteres {
 
   REQ-CRI-010 "Comparateur inconnu" : unwanted
     depends-on REQ-CRI-001
-    source "AC-009-04 ; question « Nom inconnu dans un annuaire » ; src/cljc/auto_opti/crit_comp.cljc:crit-comp-fn"
+    source "AC-009-04 ; src/cljc/auto_opti/crit_comp.cljc:crit-comp-fn"
     :: "Déduite : même convention que les autres registres"
     "Si le comparateur nommé est absent du registre, alors auto-opti doit rendre nil."
     priority should
@@ -658,7 +659,7 @@ requirements "Évaluations" scoped-to Evaluations {
 
   REQ-EVA-003 "Évaluation inconnue" : unwanted
     depends-on REQ-EVA-002
-    source "AC-011-03 ; question « Nom inconnu dans un annuaire » ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/cljc/auto_opti/eval_test.cljc:eval-map-test"
+    source "AC-011-03 ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/cljc/auto_opti/eval_test.cljc:eval-map-test"
     :: "Dire ce qui manque plutôt que d'échouer plus loin"
     "Si l'évaluation demandée est absente du registre, alors auto-opti doit rendre {:error :not-found :kw <nom>}."
     priority must
@@ -756,7 +757,7 @@ requirements "Représentations et annuaire typé" scoped-to Representations {
 
   REQ-REP-003 "Type de représentation inconnu" : unwanted
     depends-on REQ-REP-002
-    source "AC-015-03 ; question « Nom inconnu dans un annuaire » ; src/cljc/auto_opti/rep.cljc:valid-rep"
+    source "AC-015-03 ; src/cljc/auto_opti/rep.cljc:valid-rep"
     :: "Dire ce qui manque"
     "Si le type de représentation est absent du registre, alors auto-opti doit rendre {:error :not-found :rep-type
      <type>}."
@@ -1237,10 +1238,10 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-007 "Graine par défaut signalée" : ubiquitous
     depends-on REQ-PRN-003
-    source "AC-001-02 ; question « Graine par défaut fixe » ; src/cljc/auto_opti/prng.cljc (docstring du namespace)"
+    source "AC-001-02 ; src/cljc/auto_opti/prng.cljc (docstring du namespace)"
     :: "Sécurité et justesse : la graine fixe est un piège partout où l'unicité est supposée"
-    "auto-opti doit signaler dans la documentation des générateurs que, sans graine explicite, tout générateur produit
-     la même suite."
+    "auto-opti doit signaler, dans la documentation des générateurs et par un avertissement journalisé à l'usage, que
+     sans graine explicite, tout générateur produit la même suite."
     priority should
 
   REQ-NFR-008 "Générateur portable sûr entre threads" : ubiquitous
@@ -1260,10 +1261,10 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority must
 
   REQ-NFR-010 "Rapidité des générateurs JVM" : ubiquitous
-    source "AC-002-06 ; question « Seuil du benchmark des entiers » ; test: test/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj:xoro-time-efficiency"
+    source "AC-002-06 ; test: test/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj:xoro-time-efficiency"
     :: "Déduite : seuils du benchmark, dépendants de la machine et exclus des tests ordinaires (-e :benchmark)"
     "auto-opti doit tirer avec xoroshiro128-jvm une valeur brute ou un double en moins de 10,1 ns en moyenne, et un
-     entier en moins de 14,4 µs en moyenne."
+     entier en moins de 14,4 ns en moyenne."
     priority could
 
   REQ-NFR-011 "Cartes de paramètres et registres" : ubiquitous
