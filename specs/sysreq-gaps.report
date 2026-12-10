@@ -80,9 +80,10 @@ CC BY-NC 4.0 déclarée dans LICENSE.md et pom.xml (écart E-23). À confirmer.
   Question fermée. À reprendre au .sysreq lors de sa relecture.
 
 ## Questions ouvertes
-- Exécution distribuée (#34, file Postgres et workers) : projet d'accueil non décidé, aucune exigence écrite.
-- Artefact d'expérience (#35, blob EDN adressé par son contenu, racine des adresses) : projet d'accueil non décidé,
-  aucune exigence écrite ; REQ-GRA-002 cite l'artefact comme racine des adresses.
+- Exécution distribuée (#34, file Postgres et workers) : décision du 2026-12-10 — dans auto-opti, comme adaptateur
+  distant du port d'exécution (client REST) ; exigence à rédiger.
+- Artefact d'expérience (#35, blob EDN adressé par son contenu, racine des adresses) : décision du 2026-12-10 — dans
+  auto-opti ; exigence à rédiger ; REQ-GRA-002 cite l'artefact comme racine des adresses.
 - Graine par défaut fixe (REQ-PRN-003) : décision du 2026-12-10 — on la garde comme racine reproductible de la
   dérivation par adresse, avec un avertissement à l'usage (AC-001-02). Fait le 2026-12-10 : REQ-PRN-003 et REQ-NFR-007
   mis à jour (décision + warn) et renvoi à la question « Graine par défaut fixe » retiré de leurs sources.
