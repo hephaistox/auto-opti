@@ -1,5 +1,5 @@
 {:deps {com.github.hephaistox/auto-build {:git/sha "9e073c0c2189ac07a0ae059c452a9df26ce2f808"}}
- :paths ["src"]
+ :paths []
  :tasks
  {:requires [[auto-build.os.exit-codes] [auto-build.os.exiting :refer [exit]]]
   auto-build-pin {:doc "Check auto-build is pinned on its latest commit"
@@ -16,6 +16,7 @@
                         (run 'clj-test))
                       (binding [*command-line-args* (conj *command-line-args* "all")]
                         (run 'cljs-node-test))
+                      (run 'examples)
                       auto-build.os.exit-codes/ok)
                   System/exit))}
   clean {:doc "Clean temporary files"
@@ -47,6 +48,9 @@
               [auto-build.echo :refer [level1-header]]]
    :task (-> (build-cljs-node-test/cljs-node-test level1-header "." (current-task) ["ltest"])
              exit)}
+  copy {:doc "Copy files from source projects (as defined in ext_src.edn)"
+        :requires [[auto-build.tasks.copy :as tc] [auto-build.echo :refer [level1-header]]]
+        :task (tc/run level1-header "ext_src.edn")}
   deploy {:doc "Deploy"
           :requires [[auto-build.tasks.deploy :as task-deploy]
                      [auto-build.echo :refer [level1-header]]]
@@ -59,8 +63,28 @@
                   exit)}
   docs {:doc "Docs"
         :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
-        :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages")
+        :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" "codox")
                   exit)}
+  examples
+  {:doc
+   "Run every doc example under docs/examples/*.org (excluding README.org): each #+begin_src clojure block's stdout is checked against the #+RESULTS: that follows it. Fails on any throw or output drift."
+   :requires [[auto-build.tasks.examples :as build-examples]
+              [auto-build.echo :refer [level1-header]]
+              [clojure.java.io :as io]
+              [clojure.string :as str]]
+   :task (-> (build-examples/examples level1-header
+                                      "."
+                                      (current-task)
+                                      ;; project-specific: which .org files, and in which order
+                                      (->> (file-seq (io/file "docs/examples"))
+                                           (filter (fn [f]
+                                                     (and (str/ends-with? (.getName f) ".org")
+                                                          (not= "README.org" (.getName f)))))
+                                           (sort-by (fn [f] (.getName f))))
+                                      ;; project-specific: how to run a block file (project classpath via -M)
+                                      (fn [tmp]
+                                        ["clojure" "-M" "-e" (str "(load-file \"" tmp "\")")]))
+             exit)}
   format {:doc "Format"
           :requires [[auto-build.tasks.formatting :as task-format]
                      [auto-build.echo :refer [level1-header]]]
@@ -74,6 +98,9 @@
                         [auto-build.echo :refer [level1-header]]]
              :task (-> (heph-info/heph-info level1-header (current-task) ".")
                        exit)}
+  init {:doc "Execute at first to add wiki repo"
+        :requires [[auto-build.tasks.init :as task-init] [auto-build.echo :refer [level1-header]]]
+        :task (task-init/run level1-header "git@github.com:hephaistox/auto-opti.wiki.git")}
   lint {:doc "Lint"
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
         :task (-> (task-lint/lint level1-header ["src" "test"] "." (current-task))
@@ -81,5 +108,5 @@
   repl {:doc "Clojure repl"
         :override-builtin true
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]
-        :task (-> (build-repl/repl level1-header "." (current-task) [:build :cljs-deps] 7003)
+        :task (-> (build-repl/repl level1-header "." (current-task) [:cljs-deps] 7003)
                   exit)}}}
