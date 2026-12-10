@@ -17,8 +17,11 @@
 organization Hephaistox :: "Briques d'expérimentation en optimisation et en simulation (famille Automaton)" {
 
   // NOTE: classification to confirm — c'est la chaîne représentation → évaluation → solution → critère du document
-  // de conception ; paquets rep, eval, crit-comp, iterative.
-  subdomain ExperimentationEnOptimisation core :: "Enchaîner des briques typées, de la représentation au critère, et comparer les solutions"
+  // de conception ; paquets rep, eval, crit-comp.
+  subdomain ExperimentationEnOptimisation core :: "Assembler la chaîne typée — représentation → évaluation → solution → critère — et comparer les solutions"
+  // Algorithmes d'optimisation : métaheuristiques et exploration de paramètres, enchaînés par la Transformation
+  // récursive (FEAT-010, FEAT-014 ; paquet iterative, en partie à construire).
+  subdomain Optimisation core :: "Optimiser une solution par des métaheuristiques (descentes déterministes et stochastiques, recuit simulé, kangourou) et par exploration de paramètres, en enchaînant les briques via la Transformation récursive"
   // NOTE: classification to confirm — c'est le groupe de paquets prng et proba-dist ; la reproductibilité JVM/JS
   // est une exigence propre (décision 2 du wiki).
   subdomain AleaReproductible supporting :: "Tirer des nombres et des lois de probabilité de façon reproductible à partir d'une graine"
@@ -26,6 +29,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   subdomain MesuresDansLeTemps supporting :: "Mesurer une grandeur par tranche de temps, avec agrégation des tranches"
   // NOTE: classification to confirm — c'est le paquet routings ; gammes génériques, sans lien avec le job shop.
   subdomain Gammes supporting :: "Décrire des gammes : suites d'opérations sur des machines, avec durées aléatoires"
+  // Orchestration de l'exécution et supports branchés par un port (FEAT-012, à construire) ; pas de code encore.
+  subdomain ExecutionDesCalculs supporting :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port : adaptateur local en threads, adaptateur distant en REST vers des calculs lourds comme la programmation linéaire"
   // NOTE: classification to confirm — c'est le paquet sample et l'enveloppe de kixi.stats (bibliothèque tierce).
   subdomain StatistiquesDescriptives generic :: "Résumer un échantillon et fournir les lois usuelles"
 
