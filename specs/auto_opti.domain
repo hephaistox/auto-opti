@@ -1,0 +1,823 @@
+// Modèle de domaine d'auto-opti, déduit du code existant (branche specy, commit 0d024a8).
+// auto-opti est une bibliothèque, pas un service : ses briques sont des fonctions et des enregistrements Clojure
+// (cljc), appelés dans le processus de l'utilisateur, sur la JVM comme en JavaScript. Il n'y a donc ni commande, ni
+// événement, ni dépôt : le comportement est porté par des opérations internes de valeurs, d'une entité et de
+// services du domaine.
+// Langage ubiquitaire : celui du document de conception d'Automaton (hephaistox.wiki/design/Automaton-conception-fr.md).
+// Le nom du code est rappelé dans chaque description, entre crochets : [auto-opti.prng/prng].
+// Motif récurrent : un annuaire (registre : mot-clé → constructeur) et un constructeur qui lit une map de paramètres
+// aux clés « ::opti/… » ; un nom absent de l'annuaire ne lève pas d'erreur, le constructeur renvoie nil.
+// Les identifiants Specy sont en ASCII ; les textes et commentaires sont en français.
+// Ce qui ne figure pas explicitement dans le code est marqué « déduite ».
+// Hors périmètre (décisions prises) : les vraies évaluations, la simulation, le générateur de scénarios, la
+// programmation linéaire et le job shop. Les gammes sont génériques.
+// Concepts prévus sans code, mentionnés seulement : adresse (#27), annuaire typé complet (#29), évaluation de
+// critère (#30), graine par adresse (#31), réplication.
+
+organization Hephaistox :: "Briques d'expérimentation en optimisation et en simulation (famille Automaton)" {
+
+  // NOTE: classification to confirm — c'est la chaîne représentation → évaluation → solution → critère du document
+  // de conception ; paquets rep, eval, crit-comp, iterative.
+  subdomain ExperimentationEnOptimisation core :: "Enchaîner des briques typées, de la représentation au critère, et comparer les solutions"
+  // NOTE: classification to confirm — c'est le groupe de paquets prng et proba-dist ; la reproductibilité JVM/JS
+  // est une exigence propre (décision 2 du wiki).
+  subdomain AleaReproductible supporting :: "Tirer des nombres et des lois de probabilité de façon reproductible à partir d'une graine"
+  // NOTE: classification to confirm — c'est le paquet tb-var.
+  subdomain MesuresDansLeTemps supporting :: "Mesurer une grandeur par tranche de temps, avec agrégation des tranches"
+  // NOTE: classification to confirm — c'est le paquet routings ; gammes génériques, sans lien avec le job shop.
+  subdomain Gammes supporting :: "Décrire des gammes : suites d'opérations sur des machines, avec durées aléatoires"
+  // NOTE: classification to confirm — c'est le paquet sample et l'enveloppe de kixi.stats (bibliothèque tierce).
+  subdomain StatistiquesDescriptives generic :: "Résumer un échantillon et fournir les lois usuelles"
+
+  context AutoOpti (opti) :: "La bibliothèque auto-opti : un seul artefact deps.edn, un seul espace de noms de clés (auto-opti, alias opti)" {
+    models ExperimentationEnOptimisation, AleaReproductible, MesuresDansLeTemps, Gammes, StatistiquesDescriptives
+
+    // #########################################################################
+    // Aléa : graines, générateurs pseudo-aléatoires, lois de probabilité
+    // #########################################################################
+    module Alea :: "Générateurs pseudo-aléatoires et lois de probabilité [auto-opti.prng, auto-opti.proba-dist]" {
+      exposes { TirerAuHasard }
+      requires { LoisTierces }
+
+      // =======================================================================
+      // Interfaces
+      // =======================================================================
+
+      // source: src/cljc/auto_opti/prng.cljc, src/cljc/auto_opti/proba_dist.cljc
+      api interface TirerAuHasard :: "Ce que l'utilisateur appelle pour obtenir de l'aléa" {
+        exposes AnnuaireDesGenerateurs.construire
+        exposes AnnuaireDesLois.construire
+        exposes GenerateurPseudoAleatoire.tirerEntier
+        exposes GenerateurPseudoAleatoire.tirerReel
+        exposes GenerateurPseudoAleatoire.dupliquer
+        exposes GenerateurPseudoAleatoire.sauter
+        exposes GenerateurPseudoAleatoire.reinitialiser
+      }
+
+      // source: src/cljc/auto_opti/proba_dist/impl/kixi_stats.cljc
+      spi interface LoisTierces :: "Ce que le domaine attend d'une bibliothèque de lois : construire une loi et la tirer, la résumer" {
+        describes KixiStats
+        construireLoi(nomDeLoi: NomDeLoi, parametres: ParametresDeLoi) : LoiDeProbabilite
+        tirer(loi: LoiDeProbabilite) : decimal
+        quantile(loi: LoiDeProbabilite, p: decimal) : decimal
+        repartition(loi: LoiDeProbabilite, x: decimal) : decimal
+      }
+
+      // =======================================================================
+      // Enums
+      // =======================================================================
+
+      // source: src/cljc/auto_opti/prng.cljc (prng-registry)
+      // Annuaire ouvert : l'utilisateur peut passer son propre annuaire (::opti/registry) ; ces valeurs sont celles
+      // de l'annuaire par défaut.
+      enum NomDeGenerateur :: "Noms des générateurs de l'annuaire par défaut [::opti/prng-name]" {
+        xoroshiro128 :: "Portable : mêmes tirages sur la JVM et en JavaScript, au prix de la vitesse ; nom par défaut"
+        builtIn :: "Générateur de la plateforme [:built-in] : sans graine, ni dupliquer, ni réinitialiser"
+        xoroshiro128Jvm :: "Rapide, JVM seulement, non sûr entre fils d'exécution [:xoroshiro128-jvm]"
+        xoroshiro256Jvm :: "Rapide, JVM seulement, état de 256 bits, non sûr entre fils d'exécution [:xoroshiro256-jvm] ; l'algorithme est xoshiro256+"
+        xoroshiro128Js :: "Rapide, JavaScript seulement, non sûr entre fils d'exécution [:xoroshiro128-js]"
+      }
+
+      // source: src/cljc/auto_opti/proba_dist/registry.cljc
+      // Annuaire ouvert, comme NomDeGenerateur. Les noms gardent ceux du code (identifiants de lois usuels).
+      enum NomDeLoi :: "Noms des lois de l'annuaire par défaut [::opti/dstb-name]" {
+        bernoulli
+        beta
+        betaBinomial
+        binomial
+        categorical :: "Loi catégorielle : tire une catégorie selon des poids [:categorical]"
+        cauchy
+        chiSquared
+        dirichlet
+        dirichletMultinomial
+        exponential
+        f
+        gamma
+        logNormal
+        multinomial
+        normal
+        normalInteger :: "Loi normale tronquée à l'entier [:normal-integer]"
+        pareto
+        poisson
+        t
+        uniform :: "Loi uniforme sur [a; b[ ; nom par défaut"
+        uniformInt :: "Loi uniforme d'entiers sur [a; b[ [:uniform-int]"
+        weibull
+      }
+
+      // source: src/cljc/auto_opti/proba_dist/distribution_protocol.cljc (critical-value)
+      enum Queue :: "Queue(s) retenue(s) pour une valeur critique [tails]" {
+        bilaterale = "<>"
+        inferieure = "<"
+        superieure = ">"
+      }
+
+      // =======================================================================
+      // Valeurs
+      // =======================================================================
+
+      // source: src/cljc/auto_opti/prng.cljc (seed-schema, ->uuid)
+      value Graine :: "Graine d'un générateur : un uuid, ou une chaîne lisible comme un uuid [::opti/seed]" {
+        fields {
+          valeur : uuid required :: "Par défaut, l'uuid fixe 54b9758a-906f-4ec9-b1eb-1efef7f67e3b : un générateur construit sans graine donne toujours le même flux"
+        }
+        // NOTE: graine par adresse (graine de l'enfant = hachage de la graine du parent et du numéro de l'enfant) —
+        // à construire (#31) ; aujourd'hui la graine est fournie telle quelle par l'utilisateur.
+      }
+
+      // source: src/cljc/auto_opti/prng.cljc (prng)
+      value ParametresDeGenerateur :: "Map de paramètres du constructeur de générateur [auto-opti.prng/prng]" {
+        fields {
+          nomDeGenerateur : NomDeGenerateur default("xoroshiro128") :: "[::opti/prng-name]"
+          graine : Graine optional :: "[::opti/seed] ; absente, la graine par défaut est utilisée"
+        }
+        // NOTE: l'annuaire lui-même peut être passé dans la map (::opti/registry) : map mot-clé → fonction, sans
+        // type Specy.
+      }
+
+      // source: src/cljc/auto_opti/proba_dist.cljc (distribution), src/cljc/auto_opti/proba_dist/registry.cljc
+      value ParametresDeLoi :: "Map de paramètres du constructeur de loi [auto-opti.proba-dist/distribution] ; seuls les paramètres de la loi nommée sont lus" {
+        fields {
+          nomDeLoi : NomDeLoi default("uniform") :: "[::opti/dstb-name]"
+          generateur : uuid optional :: "Graine du générateur partagé [::opti/prng] ; absent, un générateur est construit avec nomDeGenerateur et graine"
+          nomDeGenerateur : NomDeGenerateur optional :: "[::opti/prng-name]"
+          graine : Graine optional :: "[::opti/seed]"
+          a : decimal optional :: "Borne inférieure (uniform, uniformInt)"
+          b : decimal optional :: "Borne supérieure exclue (uniform, uniformInt)"
+          location : decimal optional :: "Position (normal, normalInteger, cauchy, logNormal)"
+          scale : decimal optional :: "Échelle (normal, normalInteger, cauchy, logNormal, gamma, pareto, weibull)"
+          shape : decimal optional :: "Forme (gamma, pareto, weibull)"
+          rate : decimal optional :: "Taux (exponential)"
+          p : decimal optional :: "Probabilité (bernoulli, binomial)"
+          n : int optional :: "Nombre d'essais (binomial, betaBinomial, multinomial, dirichletMultinomial)"
+          alpha : decimal optional :: "(beta, betaBinomial)"
+          beta : decimal optional :: "(beta, betaBinomial)"
+          k : int optional :: "Degrés de liberté (chiSquared)"
+          v : decimal optional :: "Degrés de liberté (t)"
+          d1 : decimal optional :: "(f)"
+          d2 : decimal optional :: "(f)"
+          lambda : decimal optional :: "(poisson)"
+          alphas : list<decimal> optional ordered :: "(dirichlet, dirichletMultinomial)"
+          probs : list<decimal> optional ordered :: "(multinomial)"
+          categoryProbabilities : map<string, decimal> optional :: "Poids de chaque catégorie (categorical) [::opti/category-probabilities]"
+        }
+        // Les invariants ci-dessous sont les gardes des constructeurs : quand l'une est violée, le constructeur
+        // renvoie nil au lieu de la loi (« rejection » = absence de loi, pas d'erreur levée).
+        invariants {
+          bernoulliP :: "Une loi de Bernoulli a une probabilité dans [0; 1]" {
+            if nomDeLoi = bernoulli { p >= 0 and p <= 1 }
+            enforcement rejection
+          }
+          betaPositive :: "Une loi bêta a alpha et beta strictement positifs" {
+            if nomDeLoi = beta { alpha > 0 and beta > 0 }
+            enforcement rejection
+          }
+          betaBinomialPositive :: "Une loi bêta-binomiale a n, alpha et beta strictement positifs" {
+            if nomDeLoi = betaBinomial { n > 0 and alpha > 0 and beta > 0 }
+            enforcement rejection
+          }
+          binomialValide :: "Une loi binomiale a n positif ou nul et p dans [0; 1]" {
+            if nomDeLoi = binomial { n >= 0 and p >= 0 and p <= 1 }
+            enforcement rejection
+          }
+          cauchyEchelle :: "Une loi de Cauchy a une échelle strictement positive" {
+            if nomDeLoi = cauchy { scale > 0 }
+            enforcement rejection
+          }
+          chiSquaredK :: "Une loi du khi-deux a k strictement positif" {
+            if nomDeLoi = chiSquared { k > 0 }
+            enforcement rejection
+          }
+          fPositive :: "Une loi F a d1 et d2 strictement positifs" {
+            if nomDeLoi = f { d1 > 0 and d2 > 0 }
+            enforcement rejection
+          }
+          gammaPositive :: "Une loi gamma a une forme et une échelle strictement positives" {
+            if nomDeLoi = gamma { shape > 0 and scale > 0 }
+            enforcement rejection
+          }
+          logNormalEchelle :: "Une loi log-normale a une échelle strictement positive" {
+            if nomDeLoi = logNormal { scale > 0 }
+            enforcement rejection
+          }
+          multinomialN :: "Une loi multinomiale a n strictement positif et des probabilités dans [0; 1]" {
+            if nomDeLoi = multinomial { n > 0 and every q in probs { q >= 0 and q <= 1 } }
+            enforcement rejection
+          }
+          paretoPositive :: "Une loi de Pareto a une échelle et une forme strictement positives" {
+            if nomDeLoi = pareto { scale > 0 and shape > 0 }
+            enforcement rejection
+          }
+          poissonLambda :: "Une loi de Poisson a lambda strictement positif" {
+            if nomDeLoi = poisson { lambda > 0 }
+            enforcement rejection
+          }
+          tV :: "Une loi de Student a v strictement positif" {
+            if nomDeLoi = t { v > 0 }
+            enforcement rejection
+          }
+          uniformBornes :: "Une loi uniforme a ses deux bornes" {
+            if nomDeLoi = uniform { a is defined and b is defined }
+            enforcement rejection
+          }
+          weibullPositive :: "Une loi de Weibull a une forme et une échelle positives ou nulles" {
+            if nomDeLoi = weibull { shape >= 0 and scale >= 0 }
+            enforcement rejection
+          }
+          // NOTE: aucune garde sur exponential (rate), normal (scale), uniformInt, categorical (poids) ni
+          // dirichlet (n'importe quelle liste d'alphas positifs).
+        }
+      }
+
+      // source: src/cljc/auto_opti/proba_dist/distribution_protocol.cljc (summary)
+      value ResumeEnCinqNombres :: "Résumé d'une loi : minimum, quartiles, médiane, maximum et écart interquartile [summary]" {
+        fields {
+          minimum : decimal
+          q1 : decimal
+          mediane : decimal
+          q3 : decimal
+          maximum : decimal
+          ecartInterquartile : decimal optional :: "[:iqr] absent si un quartile manque"
+        }
+      }
+
+      // source: src/cljc/auto_opti/proba_dist/distribution_protocol.cljc, src/cljc/auto_opti/proba_dist/impl/*.cljc
+      value LoiDeProbabilite :: "Loi de probabilité adossée à un générateur [protocole Distribution] ; tirer fait avancer le générateur" {
+        fields {
+          nomDeLoi : NomDeLoi required
+          parametres : ParametresDeLoi required
+          generateur : uuid optional :: "Graine du générateur utilisé ; ignoré par les lois de kixi.stats"
+          reproductible : boolean :: "déduite : vrai pour uniform, uniformInt, normal, normalInteger, exponential et categorical ; faux pour les lois de kixi.stats, tirées hors de tout générateur auto-opti"
+        }
+        operations {
+          tirer() : decimal :: "Une valeur suivant la loi [draw]" {
+            unsafe
+            // NOTE: normal et normalInteger font sauter le générateur à chaque tirage (Box-Muller : le second
+            // nombre est tiré après un saut).
+            // NOTE: une loi categorical renvoie une catégorie, pas un nombre ; rien si la somme des poids est nulle.
+          }
+          tirages(n: int) : list<decimal> :: "n tirages successifs [draws]" {
+            unsafe
+          }
+          mediane() : decimal :: "[median]" {
+            safe
+          }
+          repartition(x: decimal) : decimal :: "Probabilité cumulée jusqu'à x [cumulative]" {
+            safe
+            // NOTE: rien pour categorical.
+          }
+          quantile(p: decimal) : decimal :: "[quantile]" {
+            safe
+            // NOTE: categorical renvoie p lui-même.
+          }
+          minimum() : decimal :: "[minimum]" {
+            safe
+          }
+          maximum() : decimal :: "[maximum]" {
+            safe
+          }
+          ecartInterquartile() : decimal :: "Quantile 0,75 moins quantile 0,25 [iqr]" {
+            safe
+            returns quantile(0.75) - quantile(0.25)
+          }
+          resume() : ResumeEnCinqNombres :: "[summary]" {
+            safe
+          }
+          valeurCritique(alpha: decimal, queue: Queue) : decimal :: "Quantile 1 - alpha/2 (bilatérale), alpha (inférieure) ou 1 - alpha (supérieure) ; par défaut alpha = 0,05, bilatérale [critical-value]" {
+            safe
+          }
+        }
+      }
+
+      // source: src/cljc/auto_opti/proba_dist.cljc (resolve), src/cljc/auto_opti/routings.cljc
+      value ValeurAleatoire :: "Une constante ou une loi : là où le code accepte un nombre ou une loi [resolve]" {
+        fields {
+          constante : decimal optional
+          loi : LoiDeProbabilite optional
+        }
+        operations {
+          resoudre() : decimal :: "La constante, ou un tirage de la loi [auto-opti.proba-dist/resolve]" {
+            unsafe
+            returns constante ?: loi.tirer()
+          }
+        }
+        invariants {
+          constanteOuLoi :: "déduite : une valeur aléatoire est soit une constante, soit une loi" {
+            (constante is defined and loi is not defined) or (constante is not defined and loi is defined)
+            enforcement rejection
+          }
+        }
+      }
+
+      // =======================================================================
+      // Services du domaine : les annuaires et leurs constructeurs
+      // =======================================================================
+
+      // source: src/cljc/auto_opti/prng.cljc (prng-registry, prng)
+      domain service AnnuaireDesGenerateurs :: "Annuaire des générateurs et constructeur à partir d'une map de paramètres [prng-registry, prng]" {
+        operations {
+          construire(parametres: ParametresDeGenerateur) : GenerateurPseudoAleatoire :: "Construit le générateur nommé, avec la graine donnée ou la graine par défaut ; rien si le nom est absent de l'annuaire" {
+            safe
+            precondition graineLisible :: "La graine est un uuid ou une chaîne lisible comme un uuid" {
+              if parametres.graine is defined { parametres.graine.valeur is defined }
+            } rejects "Graine invalide : un uuid, ou une chaîne lisible comme un uuid, est attendu"
+            // NOTE: seule la plateforme hôte enregistre ses variantes rapides : un nom propre à l'autre plateforme
+            // est absent de l'annuaire.
+          }
+        }
+      }
+
+      // source: src/cljc/auto_opti/proba_dist.cljc (distribution), src/cljc/auto_opti/proba_dist/impl/factory.cljc
+      domain service AnnuaireDesLois :: "Annuaire des lois et constructeur à partir d'une map de paramètres [distribution-registry, distribution]" {
+        calls { KixiStats }
+        operations {
+          construire(parametres: ParametresDeLoi) : LoiDeProbabilite :: "Construit la loi nommée sur le générateur fourni, ou sur un générateur construit avec nomDeGenerateur et graine ; rien si le nom est absent de l'annuaire ou si une garde est violée" {
+            safe
+            // NOTE: passer un nombre au lieu d'une map renvoie ce nombre (une constante, voir ValeurAleatoire).
+          }
+        }
+      }
+
+      // source: src/cljc/auto_opti/proba_dist/impl/kixi_stats.cljc — adaptateur : signatures seulement
+      infrastructure service KixiStats :: "Enveloppe de kixi.stats : bernoulli, beta, betaBinomial, binomial, cauchy, chiSquared, dirichlet, dirichletMultinomial, f, gamma, logNormal, multinomial, pareto, poisson, t, weibull" {
+        described-by LoisTierces
+        operations {
+          construireLoi(nomDeLoi: NomDeLoi, parametres: ParametresDeLoi) : LoiDeProbabilite
+          tirer(loi: LoiDeProbabilite) : decimal
+          quantile(loi: LoiDeProbabilite, p: decimal) : decimal
+          repartition(loi: LoiDeProbabilite, x: decimal) : decimal
+        }
+      }
+
+      // =======================================================================
+      // Entité
+      // =======================================================================
+
+      // source: src/cljc/auto_opti/prng/stateful.cljc (protocole PRNG), src/cljc/auto_opti/prng/stateful_wrapper.cljc,
+      //         src/cljc/auto_opti/prng/impl/xoroshiro128.cljc, src/clj/auto_opti/prng/impl/*.clj,
+      //         src/cljs/auto_opti/prng/impl/xoroshiro128_js.cljs, src/cljc/auto_opti/prng/impl/built_in.cljc
+      // Identité déduite : le code n'a pas d'identifiant ; c'est la graine qui désigne le flux de tirages.
+      entity GenerateurPseudoAleatoire :: "Générateur pseudo-aléatoire à état : chaque tirage fait avancer l'état [protocole PRNG]. Non cryptographique." {
+        identity graine : uuid
+        fields {
+          nomDeGenerateur : NomDeGenerateur required immutable
+          surEntreFils : boolean :: "Sûr entre fils d'exécution : vrai pour xoroshiro128 (état dans un atom), faux pour les variantes rapides"
+        }
+        operations {
+          tirerEntier(min: int, max: int) : int :: "Un entier dans [min; max[ [rnd-int, as-int]" {
+            unsafe
+            precondition bornesDonnees :: "Les deux bornes sont données" {
+              min is defined and max is defined
+            } rejects "Tirage impossible : une borne manque (le code renvoie nil)"
+          }
+          tirerReel(min: decimal, max: decimal) : decimal :: "Un réel dans [min; max[ [rnd-double, as-double]" {
+            unsafe
+            precondition bornesReellesDonnees :: "Les deux bornes sont données" {
+              min is defined and max is defined
+            } rejects "Tirage impossible : une borne manque (le code renvoie nil)"
+          }
+          tirerEntiers(n: int, min: int, max: int) : list<int> :: "n entiers dans [min; max[ [as-ints, as-int-pair pour n = 2]" {
+            unsafe
+          }
+          tirerReels(n: int, min: decimal, max: decimal) : list<decimal> :: "n réels dans [min; max[ [as-doubles, as-double-pair pour n = 2]" {
+            unsafe
+          }
+          sauter() : GenerateurPseudoAleatoire :: "Saute vers une tout autre position du flux [jump]" {
+            unsafe
+          }
+          dupliquer() : GenerateurPseudoAleatoire :: "Nouveau générateur de même graine, repartant du début du flux [duplicate]" {
+            safe
+          }
+          reinitialiser() : GenerateurPseudoAleatoire :: "Repart du début du flux [reset]" {
+            unsafe
+          }
+        }
+        // UNCLEAR: déterminisme — deux générateurs de même nom et de même graine produisent la même suite de
+        // tirages ; xoroshiro128 produit la même suite sur la JVM et en JavaScript (tests : test_suites,
+        // reference_implementation_test, xoro_test.cpp). Une propriété sur deux instances ne s'écrit pas comme
+        // invariant d'une seule.
+        // NOTE: builtIn ne respecte pas le contrat : pas de graine, dupliquer et réinitialiser lèvent une erreur,
+        // sauter renvoie une suite au lieu du générateur, tirerEntier renvoie un réel.
+      }
+
+    } // module Alea
+
+    // #########################################################################
+    // Échantillons
+    // #########################################################################
+    module Echantillons :: "Statistiques sur un échantillon de nombres [auto-opti.sample]" {
+
+      // source: src/cljc/auto_opti/sample.cljc
+      domain service StatistiquesDEchantillon :: "Statistiques descriptives d'un échantillon [auto-opti.sample]" {
+        operations {
+          effectif(echantillon: list<decimal>) : int :: "[n]" {
+            safe
+            returns count(echantillon)
+          }
+          moyenne(echantillon: list<decimal>) : decimal :: "Rien pour un échantillon vide [average]" {
+            safe
+            returns sum(echantillon) / count(echantillon)
+          }
+          variance(echantillon: list<decimal>) : decimal :: "Variance de population (division par n), rien pour un échantillon vide [variance]" {
+            safe
+          }
+          ecartType(echantillon: list<decimal>) : decimal :: "Racine de la variance [standard-deviation]" {
+            safe
+          }
+          mediane(echantillon: list<decimal>) : decimal :: "Moyenne des deux valeurs centrales pour un effectif pair [median]" {
+            safe
+          }
+          milieuDEtendue(echantillon: list<decimal>) : decimal :: "Moyenne du minimum et du maximum, rien pour un échantillon vide [midrange, midrange-double, midrange-long]" {
+            safe
+            returns (min(echantillon) + max(echantillon)) / 2
+          }
+          frequences(echantillon: list<decimal>, intervalle: decimal) : map<decimal, int> :: "Effectif par classe de largeur intervalle [freq]" {
+            safe
+          }
+        }
+      }
+      // NOTE: sample/erf (approximation d'Abramowitz et Stegun) double maths.gamma/erf.
+      // NOTE: auto-opti.maths, maths.gamma et maths.weighted-sum sont des fonctions mathématiques portables (constantes,
+      // fonctions gamma et bêta, erf, bornage, somme pondérée) : outillage numérique, pas des concepts du domaine.
+
+    } // module Echantillons
+
+    // #########################################################################
+    // Chaîne d'optimisation
+    // #########################################################################
+    module ChaineDOptimisation :: "Représentation → évaluation → solution → critère, et comparaison des critères [auto-opti.rep, auto-opti.eval, auto-opti.crit-comp]" {
+      exposes { ConstruireLaChaine }
+      depends on { Alea }
+
+      // source: src/cljc/auto_opti/rep.cljc, src/cljc/auto_opti/eval.cljc, src/cljc/auto_opti/crit_comp.cljc
+      api interface ConstruireLaChaine :: "Ce que l'utilisateur appelle pour assembler sa chaîne" {
+        exposes AnnuaireDesRepresentations.valider
+        exposes AnnuaireDesEvaluations.construire
+        exposes AnnuaireDesComparaisons.construire
+      }
+
+      // =======================================================================
+      // Enums
+      // =======================================================================
+
+      // source: src/cljc/auto_opti/rep.cljc (registry)
+      enum TypeDeRepresentation :: "Types de représentation de l'annuaire par défaut [::opti/rep-type]" {
+        seed :: "Une graine seule : map { :seed uuid }"
+      }
+
+      // source: src/cljc/auto_opti/eval.cljc (registry)
+      enum NomDEvaluation :: "Évaluations de l'annuaire par défaut, pour tests et démonstrations" {
+        montecarloPi :: "Estimation de π par la méthode de Monte-Carlo [:montecarlo-pi]"
+      }
+
+      // source: src/cljc/auto_opti/crit_comp.cljc (default-registry)
+      enum NomDeComparaison :: "Comparaisons de critères de l'annuaire par défaut [::opti/crit-comp-name]" {
+        smaller :: "Le plus petit critère est meilleur"
+        bigger :: "Le plus grand critère est meilleur"
+        hierarchise :: "Critères multiples examinés dans un ordre total, le suivant départage les égalités"
+        weightedSum :: "Somme pondérée des critères, la plus petite est meilleure [:weighted-sum]"
+        strict :: "Meilleur seulement s'il n'est pire sur aucun critère (ordre partiel)"
+      }
+
+      // source: src/cljc/auto_opti/crit_comp.cljc
+      enum ResultatDeComparaison :: "Résultat de la comparaison du premier critère au second" {
+        better :: "Le premier est meilleur"
+        worst :: "Le premier est pire"
+        equal :: "Ils sont équivalents"
+        nc :: "Non comparable : un critère manque (smaller, bigger)"
+        critNc :: "Non comparable : meilleur sur un critère, pire sur un autre (strict) [:crit-nc]"
+      }
+
+      // =======================================================================
+      // Valeurs
+      // =======================================================================
+
+      // source: src/cljc/auto_opti/rep.cljc
+      value Representation :: "Ce que l'optimiseur cherche : une donnée de forme déclarée par son type [rep]" {
+        fields {
+          type : TypeDeRepresentation required
+          contenu : map<string, string> required :: "Donnée validée par le schéma Malli du type"
+        }
+        // NOTE: le document de conception veut une représentation faite d'indices denses relatifs à une instance
+        // indexée ; le code n'a qu'un type, une graine.
+      }
+
+      // source: src/cljc/auto_opti/rep.cljc (valid-rep), src/cljc/auto_opti/eval.cljc (eval-map)
+      value RapportDeValidation :: "Erreurs trouvées ; absent quand tout est valide" {
+        fields {
+          erreurs : map<string, string> optional :: "Erreurs Malli humanisées, par partie (rep, model)"
+          nomInconnu : string optional :: "Nom absent de l'annuaire [{:error :not-found}]"
+        }
+      }
+
+      // source: src/cljc/auto_opti/eval.cljc, docs/wiki/eval.org
+      value ModeleDuProbleme :: "Description du problème à résoudre, gérée par l'optimiseur, connue d'avance [model]" {
+        fields {
+          donnees : map<string, string> required :: "Libre ; pour montecarloPi : rayon (radius) et nombre d'itérations (iterations), entiers"
+        }
+        // NOTE: c'est le plus proche de l'« instance indexée » de la conception, sans normalisation ni indices.
+      }
+
+      // source: src/cljc/auto_opti/eval.cljc (eval-map, résultat de eval-fn)
+      value Solution :: "Résultat de l'évaluation d'une représentation ; forme libre (pour montecarloPi, l'estimation de π)" {
+        fields {
+          contenu : map<string, string> required
+        }
+      }
+
+      // source: src/cljc/auto_opti/crit_comp.cljc, docs/wiki/crit_comp.org
+      value Critere :: "Ce que l'on compare : un nombre, ou une map de critères nommés (multicritère, explications)" {
+        fields {
+          valeurs : map<string, decimal> required
+        }
+        // NOTE: évaluation de critère (solution → critère, agrégation des réplications) — à construire (#30) ;
+        // l'exemple de bout en bout la code à la main.
+      }
+
+      // source: src/cljc/auto_opti/eval.cljc (registry, registry-schema)
+      value Evaluation :: "Transformation d'une représentation en solution ; entrée de l'annuaire des évaluations" {
+        fields {
+          nom : NomDEvaluation required
+          documentation : string required :: "[::opti/doc]"
+          typeDeRepresentation : TypeDeRepresentation required :: "Type de représentation consommé [::opti/rep-type]"
+        }
+        operations {
+          validerParametres(parametres: map<string, string>, modele: ModeleDuProbleme) : RapportDeValidation :: "[::opti/valid-pars]" {
+            safe
+          }
+          evaluer(representation: Representation) : Solution :: "Évalue une représentation, en appelant à chaque itération la fonction de suivi si elle est donnée [::opti/eval-fn]" {
+            safe
+            precondition typeConsomme :: "déduite : la représentation est du type consommé par l'évaluation" {
+              representation.type = typeDeRepresentation
+            } rejects "Représentation d'un type que l'évaluation ne consomme pas"
+          }
+        }
+        // NOTE: le type de solution produit n'est pas déclaré (annuaire typé complet à construire, #29) ; le contrat
+        // d'évaluation avec adresse est à construire (#27).
+      }
+
+      // source: src/cljc/auto_opti/crit_comp.cljc (:hierarchise, ::opti/order)
+      value NiveauDeHierarchie :: "Un critère nommé et sa comparaison, dans l'ordre d'une hiérarchie" {
+        fields {
+          nomDeCritere : string required :: "[::opti/crit-name]"
+          comparaison : NomDeComparaison required :: "[::opti/crit-comp-name]"
+        }
+      }
+
+      // source: src/cljc/auto_opti/crit_comp.cljc (crit-comp-fn)
+      value ComparaisonDeCriteres :: "Fonction comparant deux critères, construite à partir d'une map de paramètres [crit-comp-fn]" {
+        fields {
+          nom : NomDeComparaison required :: "[::opti/crit-comp-name]"
+          ordre : list<NiveauDeHierarchie> optional ordered :: "(hierarchise) [::opti/order]"
+          poids : map<string, decimal> optional :: "(weightedSum) les poids nuls ou absents sont ignorés [::opti/weights]"
+          nomsDeCriteres : list<string> optional :: "(strict) [::opti/crit-names]"
+        }
+        operations {
+          comparer(premier: Critere, second: Critere) : ResultatDeComparaison :: "Compare le premier critère au second" {
+            safe
+            // NOTE: hierarchise renvoie rien quand une comparaison de l'ordre est inconnue ou renvoie rien.
+          }
+        }
+        invariants {
+          hierarchieOrdonnee :: "déduite (params-schema) : une hiérarchie a un ordre" {
+            if nom = hierarchise { ordre is defined }
+            enforcement rejection
+          }
+          sommePonderee :: "déduite (params-schema) : une somme pondérée a des poids" {
+            if nom = weightedSum { poids is defined }
+            enforcement rejection
+          }
+          strictNomme :: "déduite (params-schema) : une comparaison stricte nomme ses critères" {
+            if nom = strict { nomsDeCriteres is defined }
+            enforcement rejection
+          }
+        }
+      }
+
+      // =======================================================================
+      // Services du domaine
+      // =======================================================================
+
+      // source: src/cljc/auto_opti/rep.cljc
+      domain service AnnuaireDesRepresentations :: "Annuaire type de représentation → schéma Malli [auto-opti.rep/registry]" {
+        operations {
+          valider(type: TypeDeRepresentation, representation: Representation) : RapportDeValidation :: "Rien si la représentation est valide ; sinon ses erreurs, ou nomInconnu si le type est absent de l'annuaire [valid-rep]" {
+            safe
+          }
+        }
+      }
+
+      // source: src/cljc/auto_opti/eval.cljc
+      domain service AnnuaireDesEvaluations :: "Annuaire des évaluations, à enrichir par l'utilisateur [auto-opti.eval/registry]" {
+        operations {
+          construire(nom: NomDEvaluation, parametres: map<string, string>, modele: ModeleDuProbleme) : Evaluation :: "Valide les paramètres et le modèle puis renvoie l'évaluation prête à recevoir une représentation ; sinon le rapport d'erreurs [eval-map]" {
+            safe
+          }
+        }
+      }
+
+      // source: src/cljc/auto_opti/eval/montecarlo.cljc
+      domain service EstimationDePiParMonteCarlo :: "Évaluation de démonstration : tire des points uniformes dans le carré [-rayon; rayon]² et compte ceux du disque" {
+        operations {
+          evaluer(rayon: int, iterations: int, graine: uuid) : decimal :: "4 × points dans le disque / points tirés" {
+            unsafe
+            precondition modeleValide :: "Le rayon et le nombre d'itérations sont des entiers" {
+              rayon is defined and iterations is defined
+            } rejects "Modèle invalide : rayon et itérations entiers attendus"
+            // NOTE: tire ses points avec une loi uniform sur [-rayon; rayon[, construite par AnnuaireDesLois avec la graine
+            // de la représentation ; fait iterations + 1 tirages.
+          }
+        }
+      }
+
+      // source: src/cljc/auto_opti/crit_comp.cljc
+      domain service AnnuaireDesComparaisons :: "Annuaire des comparaisons de critères [auto-opti.crit-comp/default-registry]" {
+        operations {
+          construire(parametres: ComparaisonDeCriteres) : ComparaisonDeCriteres :: "Renvoie la fonction de comparaison nommée ; rien si le nom est absent de l'annuaire [crit-comp-fn]" {
+            safe
+          }
+        }
+      }
+
+      // NOTE: auto-opti.iterative.descent (descente stochastique) est en quarantaine : la fonction lève une erreur,
+      // la boucle n'est qu'une esquisse ; elle n'est pas modélisée.
+
+    } // module ChaineDOptimisation
+
+    // #########################################################################
+    // Variables temporelles
+    // #########################################################################
+    module VariablesTemporelles :: "Grandeurs mesurées par tranche de temps [auto-opti.tb-var]" {
+      exposes { MesurerDansLeTemps }
+
+      // source: src/cljc/auto_opti/tb_var.cljc
+      api interface MesurerDansLeTemps :: "Ce que l'utilisateur appelle pour mesurer dans le temps" {
+        exposes FabriqueDeVariablesTemporelles.creer
+        exposes FabriqueDeVariablesTemporelles.creerAgregateur
+      }
+
+      // source: src/cljc/auto_opti/tb_var.cljc, src/cljc/auto_opti/tb_var/impl/var_*.cljc
+      enum SemantiqueTemporelle :: "Effet d'une mesure sur la variable" {
+        additive :: "Une mesure s'ajoute à la valeur de sa tranche (ex. une production) [var-additive]"
+        derniere :: "Une mesure vaut pour sa tranche et les suivantes jusqu'à la prochaine (ex. un niveau de stock) [var-latest]"
+        agregee :: "Les tranches sont regroupées par un agrégateur ; une autre variable stocke une valeur par tranche agrégée [var-aggregated]"
+      }
+
+      // source: src/cljc/auto_opti/tb_var/impl/storage_strategy/*.cljc
+      enum StrategieDeStockage :: "Forme du stockage, choisie pour la performance" {
+        deltas :: "Seulement les changements : peu de mesures sur l'horizon [deltas]"
+        contigu :: "Une case par tranche, agrandie au besoin : des mesures sur tout l'horizon [contiguous]"
+      }
+
+      // source: src/cljc/auto_opti/tb_var/impl/aggregate.cljc
+      value Agregat :: "Groupe de tranches agrégées par paquets de « pas » tranches [aggregate]" {
+        fields {
+          trancheDebut : int required min(0) :: "Première tranche [::opti/start-bucket]"
+          trancheFin : int optional min(0) :: "Tranche de fin exclue ; absente, la tranche de début de l'agrégat suivant, ou l'infini pour le dernier [::opti/end-bucket]"
+          pas : int default("1") min(1) :: "Nombre de tranches par tranche agrégée [::opti/step]"
+        }
+        invariants {
+          debutPositif :: "La tranche de début est un entier naturel" {
+            trancheDebut >= 0
+            enforcement rejection
+          }
+          pasStrictementPositif :: "Le pas est un entier strictement positif" {
+            pas > 0
+            enforcement rejection
+          }
+        }
+      }
+
+      // source: src/cljc/auto_opti/tb_var/impl/aggregator_item.cljc
+      value ElementDAgregateur :: "Agrégat complété par ses tranches agrégées de début et de fin [aggregator-item]" {
+        fields {
+          agregat : Agregat required
+          trancheAgregeeDebut : int required min(0) :: "[::opti/start-bucket-aggregate]"
+          trancheAgregeeFin : int optional :: "Absente si l'agrégat n'a pas de fin [::opti/end-bucket-aggregate]"
+        }
+      }
+
+      // source: src/cljc/auto_opti/tb_var/impl/aggregates.cljc, src/cljc/auto_opti/tb_var/impl/aggregator.cljc
+      value Agregateur :: "Traduit une tranche en tranche agrégée et retour [aggregator]" {
+        fields {
+          elements : list<ElementDAgregateur> required ordered :: "Triés par tranche de début ; le premier commence à la tranche agrégée 0, chacun commence où finit le précédent"
+        }
+        operations {
+          versTrancheAgregee(tranche: int) : int :: "Rien si la tranche n'est dans aucun agrégat [to-bucket-aggregate]" {
+            safe
+          }
+          versTranches(trancheAgregee: int) : list<int> :: "Paire [début inclus; fin exclue] des tranches [to-bucket]" {
+            safe
+          }
+          versTranchesAgregees(tranches: list<int>) : list<int> :: "Tranches agrégées distinctes, hors tranches sans agrégat [to-bucket-aggregates]" {
+            safe
+          }
+        }
+        // NOTE: les agrégats sans tranche de début sont écartés, sans erreur, à la construction.
+      }
+
+      // source: src/cljc/auto_opti/tb_var/protocol.cljc, src/cljc/auto_opti/tb_var/impl/var_*.cljc
+      value VariableTemporelle :: "Valeur mesurée par tranche de temps ; une mesure renvoie une nouvelle variable [protocole TimeBased]" {
+        fields {
+          semantique : SemantiqueTemporelle required
+          stockage : StrategieDeStockage optional :: "Absent pour une variable agrégée, qui délègue à une variable interne"
+          valeurParDefaut : string optional :: "Valeur des tranches sans mesure ; 0 par défaut pour une variable additive [default]"
+          agregateur : Agregateur optional :: "(agregee) seulement"
+        }
+        operations {
+          mesurer(tranche: int, donnee: string) : VariableTemporelle :: "Nouvelle variable avec la donnée mesurée à la tranche, selon la sémantique [measure]" {
+            safe
+            // NOTE: sur une variable agrégée, une tranche hors de tout agrégat laisse la variable inchangée.
+          }
+          mesureA(tranche: int) : string :: "Valeur à la tranche, ou la valeur par défaut [get-measure]" {
+            safe
+          }
+          mesuresSur(tranches: list<int>) : list<string> :: "Valeurs pour chaque tranche [get-measures]" {
+            safe
+          }
+          defaut() : string :: "[default]" {
+            safe
+            // NOTE: sur une variable agrégée, l'appel est défaillant (il applique le protocole lui-même à la
+            // variable interne) et n'est pas testé.
+          }
+        }
+        invariants {
+          agregeeAvecAgregateur :: "déduite : une variable agrégée a un agrégateur" {
+            if semantique = agregee { agregateur is defined }
+            enforcement rejection
+          }
+        }
+        // NOTE: tranche (bucket) = entier naturel qui représente le temps dans la simulation.
+      }
+
+      // source: src/cljc/auto_opti/tb_var.cljc
+      domain service FabriqueDeVariablesTemporelles :: "Constructeurs des variables temporelles [tb-var-additive-deltas, tb-var-additive-contiguous, tb-var-latest-deltas, tb-var-latest-contiguous, tb-var-aggregated, aggregator]" {
+        operations {
+          creer(semantique: SemantiqueTemporelle, stockage: StrategieDeStockage, valeurParDefaut: string) : VariableTemporelle :: "Capacité initiale 10 pour le stockage contigu" {
+            safe
+          }
+          creerAgregee(agregateur: Agregateur, variable: VariableTemporelle) : VariableTemporelle :: "[tb-var-aggregated]" {
+            safe
+          }
+          creerAgregateur(agregats: list<Agregat>) : Agregateur :: "Trie les agrégats, applique les valeurs par défaut et complète les tranches de fin [aggregator]" {
+            safe
+          }
+          validerAgregats(agregats: list<Agregat>) : string :: "Rien si valides, sinon les erreurs Malli [validate-aggregates]" {
+            safe
+          }
+        }
+      }
+
+    } // module VariablesTemporelles
+
+    // #########################################################################
+    // Gammes
+    // #########################################################################
+    module Gammes :: "Gammes génériques : suites ordonnées d'opérations sur des machines [auto-opti.routings]" {
+      depends on { Alea }
+
+      // source: src/cljc/auto_opti/routings.cljc
+      value OperationDeGamme :: "Une étape d'une gamme : une machine et une durée opératoire" {
+        fields {
+          machine : string required :: "[:m]"
+          dureeOperatoire : ValeurAleatoire required :: "Entier ou paramètres d'une loi [:pt]"
+        }
+      }
+
+      // source: src/cljc/auto_opti/routings.cljc
+      value Gamme :: "Suite ordonnée d'opérations, tirée avec une probabilité [route]" {
+        fields {
+          identifiant : string required :: "[route-id]"
+          probabilite : decimal default("1") :: "Poids de la gamme dans le tirage [:probability]"
+          operations : list<OperationDeGamme> required ordered
+        }
+      }
+
+      // source: src/cljc/auto_opti/routings.cljc
+      value ModeleDeGammes :: "Les gammes d'un modèle, par identifiant [::opti/routes]" {
+        fields {
+          gammes : map<string, Gamme> required
+          loiDesGammes : LoiDeProbabilite optional :: "Loi catégorielle des gammes, posée au démarrage [::opti/route-dstb]"
+        }
+        operations {
+          machines() : list<string> :: "Machines distinctes de toutes les gammes, triées" {
+            safe
+          }
+          demarrer(generateur: GenerateurPseudoAleatoire) : ModeleDeGammes :: "Transforme les durées en lois et pose la loi catégorielle des gammes, toutes sur le générateur [start]" {
+            safe
+            // NOTE: les lois sont construites par AnnuaireDesLois (module Alea).
+          }
+          tirerGamme() : string :: "Identifiant d'une gamme tirée selon les probabilités [pick-route-id]" {
+            unsafe
+            precondition demarre :: "Le modèle a été démarré" {
+              loiDesGammes is defined
+            } rejects "Tirage impossible : le modèle de gammes n'a pas été démarré"
+          }
+        }
+      }
+
+    } // module Gammes
+
+  } // context AutoOpti
+
+} // organization Hephaistox

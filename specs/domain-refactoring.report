@@ -1,0 +1,192 @@
+# Rapport de refactoring DDD — auto-opti
+
+Modèle analysé : `specs/auto_opti.domain`, déduit du code au commit 0d024a8 (branche specy).
+Ce rapport propose des améliorations ; il ne modifie pas le code. Aucune exigence `.sysreq` n'existe encore pour
+auto-opti : les références d'exigences sont donc remplacées par les briques concernées.
+
+## Synthèse
+
+| # | Smell | Élément | Gravité |
+|---|-------|---------|---------|
+| 1 | Reproductibilité rompue (contrat de graine non tenu) | LoiDeProbabilite (lois kixi.stats) | haute |
+| 2 | Paramètres inversés | LoiDeProbabilite weibull | haute |
+| 3 | Annuaires hétérogènes (annuaire typé manquant) | les 5 annuaires | haute |
+| 4 | Contrat de générateur non respecté (substitution) | GenerateurPseudoAleatoire builtIn | moyenne |
+| 5 | Consommation cachée du flux | LoiDeProbabilite normal, normalInteger | moyenne |
+| 6 | Opération défaillante non testée | VariableTemporelle agrégée, `defaut` | moyenne |
+| 7 | Schémas qui ne valident pas ce que le code lit | ComparaisonDeCriteres | moyenne |
+| 8 | Obsession des primitives | Graine, Solution, Critere, ModeleDuProbleme, tranche | moyenne |
+| 9 | Invariants manquants | ParametresDeLoi, Agregat | moyenne |
+| 10 | Signalement d'erreur incohérent | constructeurs et annuaires | moyenne |
+| 11 | Chaîne incomplète (concepts de la conception absents) | Évaluation de critère, adresse, réplication | moyenne |
+| 12 | Contexte qui mêle cœur et générique | contexte AutoOpti | basse |
+| 13 | Code mort et doublons | exponential-integer, make-gamma-rate, midrange*, sample/erf | basse |
+| 14 | Implémentations partielles du protocole de loi | categorical | basse |
+
+## 1. Reproductibilité rompue — lois de kixi.stats
+
+**Ce que fait le code.** `proba_dist/impl/kixi_stats.cljc` tire avec `(kixi-distribution/sample 1 kixi-object)`,
+sans graine ni générateur. L'annuaire passe le générateur (`_prng`) puis l'ignore pour 16 des 22 lois (bernoulli,
+beta, binomial, gamma, poisson, weibull…).
+
+**Ce qu'il devrait faire.** Chaque loi tire à partir du générateur de la chaîne : soit en passant à kixi.stats une
+source d'aléa dérivée du générateur (`sample` accepte une option `:seed`), soit en implémentant le tirage par inversion
+sur `rnd-double`.
+
+**Pourquoi.** La conception fait reposer la reproductibilité, le rejeu d'une adresse et les nombres aléatoires communs
+sur la graine. Une loi qui tire hors du générateur rend tout run non rejouable, en silence. C'est aussi une
+violation de la règle « un sous-flux par variable aléatoire instanciée ».
+
+**Briques concernées.** AnnuaireDesLois, LoiDeProbabilite, KixiStats (SPI LoisTierces).
+
+## 2. Paramètres inversés — weibull
+
+**Ce que fait le code.** `registry.cljc` appelle `(make-weibull shape scale)` alors que `make-weibull` est déclarée
+`[scale shape]` : la forme et l'échelle sont échangées.
+
+**Ce qu'il devrait faire.** Passer les paramètres nommés (map) plutôt que positionnels, ou corriger l'ordre ; un test
+de quantile connu le détecterait.
+
+**Pourquoi.** Une loi fausse fausse toute évaluation par simulation qui l'utilise, sans erreur visible.
+
+## 3. Annuaires hétérogènes — l'annuaire typé manque (#29)
+
+**Ce que fait le code.** Cinq annuaires, cinq formes :
+
+| Annuaire | Entrée | Erreur si nom absent |
+|---|---|---|
+| `prng-registry` | `(fn [params])` | nil |
+| `proba-dist/registry` | `(fn [prng params])` | nil |
+| `rep/registry` | schéma Malli | `{:error :not-found}` |
+| `eval/registry` | map à clés qualifiées `::opti/doc`, `::opti/rep-type`, `::opti/valid-pars`, `::opti/eval-fn` | `{:error :not-found}` |
+| `crit-comp/default-registry` | map à clés non qualifiées `:doc`, `:params-schema`, `:f` | nil |
+
+Seule l'évaluation déclare un type consommé (`rep-type`) ; aucune brique ne déclare le type qu'elle produit.
+
+**Ce qu'il devrait faire.** Un seul concept d'**annuaire typé** : chaque entrée déclare sa documentation, son schéma
+de paramètres, le type consommé et le type produit (schémas Malli nommés), et un constructeur ; un même contrat
+d'erreur pour toutes. La compatibilité des briques se déduit alors des types, comme le prévoit la conception.
+
+**Pourquoi.** La décision 1 du wiki (flexibilité par maps de paramètres et annuaires) n'est tenue que si les
+annuaires se ressemblent ; sinon chaque brique a son propre langage. C'est le socle de l'enchaînement de briques.
+
+## 4. Générateur builtIn — contrat non respecté
+
+**Ce que fait le code.** `built_in.cljc` : `duplicate`, `reset` et `uuid-seed` lèvent une erreur, `jump` renvoie une
+suite de 100 nombres au lieu du générateur, `rnd-int` renvoie un réel (`(mod (rand) (- b a))`).
+
+**Ce qu'il devrait faire.** Soit le retirer de l'annuaire, soit le réduire à un générateur sans graine explicitement
+non reproductible, avec un `rnd-int` entier et un `jump` qui renvoie le générateur.
+
+**Pourquoi.** Substituer un générateur à un autre par son nom (décision 1) suppose qu'ils tiennent tous le même
+contrat.
+
+## 5. Loi normale — saut caché du générateur
+
+**Ce que fait le code.** `rand-normal` tire le second nombre de Box-Muller après `(opt-prng/jump prng)` : chaque tirage
+d'une loi normale fait sauter le générateur partagé.
+
+**Ce qu'il devrait faire.** Tirer les deux nombres à la suite (ou garder le second pour le tirage suivant).
+
+**Pourquoi.** Un saut est coûteux et déplace tout le flux des autres lois branchées sur le même générateur : le résultat
+dépend de l'ordre des tirages de lois différentes, ce qui contredit « un sous-flux par variable aléatoire ».
+
+## 6. Variable temporelle agrégée — `default` défaillant
+
+**Ce que fait le code.** `var_aggregated.cljc` : `(default [_] (opt-tb-protocol/TimeBased tb-var))` appelle le
+protocole comme une fonction. Aucun test ne couvre `default` sur une variable agrégée.
+
+**Ce qu'il devrait faire.** `(opt-tb-protocol/default tb-var)`, avec un test.
+
+## 7. Schémas de comparaison qui ne valident pas les paramètres lus
+
+**Ce que fait le code.** `crit-comp` déclare `:params-schema [:map [:order …]]`, `[:map [:weights …]]`,
+`[:map [:crit-names …]]` (clés non qualifiées) alors que les fonctions lisent `::opti/order`, `::opti/weights`,
+`::opti/crit-names`. Le `registry-schema` de crit-comp utilise `:doc`, celui d'eval `::opti/doc`.
+
+**Ce qu'il devrait faire.** Des schémas aux clés qualifiées `::opti/…`, utilisés pour valider la map de paramètres à la
+construction (`crit-comp-fn`).
+
+**Pourquoi.** Un schéma qui ne décrit pas la donnée réelle n'est ni une documentation fiable, ni une validation.
+
+## 8. Obsession des primitives
+
+**Ce que fait le code.** La graine est un uuid nu ; Solution, Critere et ModeleDuProbleme sont des maps libres ; la
+tranche de temps est un entier ; les résultats de comparaison sont des mots-clés ad hoc.
+
+**Ce qu'il devrait faire.** Des types de valeur nommés : `Graine` (et demain `Adresse`), `Tranche` (entier naturel),
+un schéma par type de solution et par type de critère déclaré dans l'annuaire typé.
+
+**Pourquoi.** Ce sont ces types qui permettent de vérifier qu'une évaluation se raccorde à la suivante.
+
+## 9. Invariants manquants
+
+Gardes absentes, alors que la loi est invalide hors de ces domaines :
+
+- exponential : `rate > 0` ;
+- normal, normalInteger : `scale > 0` ;
+- uniform, uniformInt : `a < b` (aujourd'hui seule la présence des bornes est vérifiée, et pas pour uniformInt) ;
+- categorical : poids positifs ou nuls, somme strictement positive (sinon `tirer` renvoie nil en silence) ;
+- multinomial : probabilités de somme 1 (annoncé dans la docstring, non vérifié) ;
+- Agregat : `trancheFin > trancheDebut` quand elle est donnée ; agrégats qui ne se chevauchent pas.
+
+## 10. Signalement d'erreur incohérent
+
+**Ce que fait le code.** Selon la brique, une entrée invalide donne nil (prng, distribution, crit-comp-fn, as-int,
+average), une map d'erreur (valid-rep, eval-map), ou une exception (graine illisible, builtIn, descente).
+
+**Ce qu'il devrait faire.** Un contrat unique : par exemple, validation Malli à la construction avec rapport d'erreurs,
+puis briques construites qui ne renvoient plus nil.
+
+**Pourquoi.** nil se propage loin dans une chaîne de fonctions et rend l'erreur difficile à localiser — or la
+conception compte sur le rejeu d'une adresse pour déboguer.
+
+## 11. Chaîne incomplète
+
+**Ce que fait le code.** La chaîne s'arrête à la solution puis reprend à la comparaison de critères. Absents : évaluation
+de critère (solution → critère, agrégation des réplications, #30), adresse (#27), graine par adresse (#31),
+réplication, normalisation vers une instance indexée. La descente stochastique est en quarantaine.
+
+**Ce qu'il devrait faire.** Introduire, dans cet ordre : `Graine` + `Adresse` (dérivation déterministe parent →
+enfant), puis le contrat d'évaluation avec adresse, puis l'évaluation de critère avec ses agrégations.
+
+**Pourquoi.** Ce sont les concepts qui rendent la chaîne reproductible et parallélisable ; ils sont prévus dans la
+conception et dans les issues.
+
+## 12. Un contexte qui mêle cœur et générique
+
+**Ce que fait le code.** Un seul artefact regroupe la chaîne d'optimisation (cœur candidat), l'aléa reproductible, les
+variables temporelles, les gammes, et des statistiques et lois tierces (générique).
+
+**Ce qu'il devrait faire.** Garder un seul artefact est raisonnable pour une bibliothèque ; isoler au moins kixi.stats
+derrière son SPI (`LoisTierces`), ce que le modèle fait déjà, et garder la chaîne indépendante des statistiques.
+
+## 13. Code mort et doublons
+
+- `proba_dist/impl/exponential_integer.cljc` : jamais enregistrée dans l'annuaire.
+- `make-gamma-rate` : jamais appelée.
+- `midrange` et `midrange-double` : identiques (et `midrange` utilise les fonctions double).
+- `sample/erf` double `maths.gamma/erf`.
+- `standard-deviation` : `when-let` puis `when (some? v)` redondant.
+
+## 14. Loi catégorielle partielle
+
+`quantile` renvoie `p` lui-même et `cumulative` renvoie nil : le protocole `Distribution` n'est tenu qu'en partie.
+Soit implémenter, soit séparer un protocole « loi discrète nominale » sans quantile.
+
+## Incohérences de vocabulaire (code, wiki, conception)
+
+| Code | Wiki | Conception | Remarque |
+|---|---|---|---|
+| `routings` : docstring « Jobshop data » | « Industry / Routings : machine, products, operations » | gammes hors job shop | contredit la décision de périmètre ; docstring à corriger |
+| `model` | `model` | instance indexée | le modèle n'est ni normalisé ni indexé |
+| `registry` | registry | annuaire (typé) | — |
+| `::opti/eval-fn` | `::opti/eval` (eval.org le déstructure ainsi) | évaluation | l'exemple du wiki ne fonctionne pas avec la clé réelle |
+| chaîne de `home.org` : « representation → evaluation → solution → criteria → eval-crit » | idem | représentation → évaluation → solution → évaluation de critère → critère | ordre inversé à la fin |
+| `crit-comp` « compare two solutions » | idem | compare des critères | il compare des critères |
+| `:worst` | `:worst` | — | anglais fautif (*worse*) ; `:nc`, `:crit-nc` et nil coexistent pour « non comparable » |
+| `xoroshiro256-jvm` | — | xoshiro | l'algorithme est xoshiro256+ |
+| `duplicate` | — | — | repart de la graine, ne copie pas l'état courant |
+| `iterations` (montecarlo) | — | réplication | des tirages, pas des réplications ; la réplication est absente du code |
+| `dstb`, `distribution` | probability distribution | loi | — |
+| `bucket`, « scenario-time » | bucket | — | « tranche » retenue dans le modèle |

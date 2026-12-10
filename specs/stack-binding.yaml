@@ -1,0 +1,152 @@
+# Liaison technique de auto_opti.arch : bibliothèques et outils effectivement utilisés, avec les versions du dépôt
+# (deps.edn, package.json, shadow-cljs.edn, bb.edn, .github/workflows), relevées sur la branche specy le 2026-12-08.
+stack: clojure
+
+conventions:
+  rootNamespace: auto-opti
+  build: deps-edn
+  clesQualifiees: "[auto-opti :as-alias opti] ; paramètres en ::opti/… (seed, prng-name, dstb-name, registry…)"
+  sources:
+    portable: src/cljc            # NoyauPortable
+    jvm: src/clj                  # ImplementationsJvm
+    js: src/cljs                  # ImplementationJs — absent de :paths, présent seulement dans l'alias :cljs-deps
+  paths: ["src/cljc", "src/clj"]  # deps.edn :paths, ce que reçoit un projet consommateur
+  namespaces:                     # composant de l'architecture → espaces de noms
+    Generateurs: auto-opti.prng
+    GenerateursPortables: auto-opti.prng.stateful, auto-opti.prng.stateless, auto-opti.prng.stateful-wrapper, auto-opti.prng.impl.xoroshiro128, auto-opti.prng.impl.built-in
+    Lois: auto-opti.proba-dist, auto-opti.proba-dist.registry, auto-opti.proba-dist.distribution-protocol, auto-opti.proba-dist.impl.factory, auto-opti.proba-dist.impl.uniform, auto-opti.proba-dist.impl.uniform-integer, auto-opti.proba-dist.impl.normal, auto-opti.proba-dist.impl.exponential, auto-opti.proba-dist.impl.category, auto-opti.proba-dist.impl.exponential-integer
+    AdaptateurKixi: auto-opti.proba-dist.impl.kixi-stats
+    Echantillons: auto-opti.sample
+    Mathematiques: auto-opti.maths, auto-opti.maths.gamma, auto-opti.maths.weighted-sum
+    ComparateurDeCriteres: auto-opti.crit-comp
+    Evaluateur: auto-opti.eval, auto-opti.eval.montecarlo
+    Representations: auto-opti.rep
+    VariablesParSeau: auto-opti.tb-var, auto-opti.tb-var.protocol, auto-opti.tb-var.impl.var-additive, auto-opti.tb-var.impl.var-latest, auto-opti.tb-var.impl.var-aggregated, auto-opti.tb-var.impl.aggregate, auto-opti.tb-var.impl.aggregates, auto-opti.tb-var.impl.aggregator, auto-opti.tb-var.impl.aggregator-item, auto-opti.tb-var.impl.storage-strategy, auto-opti.tb-var.impl.storage-strategy.deltas, auto-opti.tb-var.impl.storage-strategy.contiguous
+    GammesGeneriques: auto-opti.routings
+    SuitesDeTestsDesGenerateurs: auto-opti.prng.impl.test-suites
+    DescenteIterative: auto-opti.iterative.descent
+    GenerateursJvm: auto-opti.prng.impl.xoroshiro128-jvm, auto-opti.prng.impl.xoroshiro256-jvm, auto-opti.prng.impl.xoro-common-jvm
+    GenerateurJs: auto-opti.prng.impl.xoroshiro128-js
+  # Interface typée de l'architecture → forme Clojure
+  interfaces:
+    GenerationAleatoire: "fonctions publiques d'auto-opti.prng ; registre prng-registry"
+    GenerateurAvecEtat: "defprotocol auto-opti.prng.stateful/PRNG (duplicate, jump, uuid-seed, reset, rnd-int, rnd-double)"
+    GenerateurSansEtat: "defprotocol auto-opti.prng.stateless/PRNGStateless (jump, uuid-seed, next, peek-int, peek-double)"
+    LoisDeProbabilite: "fonctions publiques d'auto-opti.proba-dist ; registre distribution-registry"
+    ProtocoleDeLoi: "defprotocol auto-opti.proba-dist.distribution-protocol/Distribution (draw, median, cumulative, minimum, maximum, quantile)"
+    Statistiques: "fonctions publiques d'auto-opti.sample"
+    FonctionsMathematiques: "fonctions et constantes d'auto-opti.maths, maths.gamma, maths.weighted-sum"
+    ComparaisonDeCriteres: "auto-opti.crit-comp/crit-comp-fn ; registre default-registry"
+    ContratDeComparaison: "(fn [crit1 crit2]) -> :equal | :better | :worst | :nc | :crit-nc"
+    Evaluations: "auto-opti.eval/eval-map ; registre registry"
+    ContratDEvaluation: "::opti/eval-fn (fn [params iterator-fn model rep]) et ::opti/valid-pars (fn [params iterator-fn model])"
+    ContratDIterateur: "iterator-fn (fn [{:nb-in :it :intermediate-criteria :iterations}])"
+    TypesDeRepresentation: "auto-opti.rep/valid-rep ; registre registry"
+    VariablesTemporelles: "fonctions publiques d'auto-opti.tb-var"
+    ProtocoleDeVariableTemporelle: "defprotocol auto-opti.tb-var.protocol/TimeBased (default, get-measure, get-measures, measure)"
+    Gammes: "fonctions publiques d'auto-opti.routings"
+    SuitesDeQualite: "fonctions d'auto-opti.prng.impl.test-suites (clojure.test)"
+  # Protocole interne, non modélisé comme interface (détail de niveau 4)
+  protocolesInternes:
+    BucketData: "auto-opti.tb-var.impl.storage-strategy/BucketData, stratégies deltas et contiguous"
+  distribution:
+    consommation: "git :git/sha dans le deps.edn de chaque projet (com.github.hephaistox/auto-opti)"
+    publication: "Clojars, sur étiquette (deploy_clojar.yml)"
+    licence: "CC BY-NC 4.0 (LICENSE.md, pom.xml) ; package.json déclare MIT"
+
+types:
+  string: string
+  long: long
+  double: double
+  boolean: boolean
+  uuid: java.util.UUID / cljs.core/UUID
+  list<T>: vector ou séquence paresseuse
+  map<K,V>: map
+  struct: map aux clés qualifiées :auto-opti/…, décrite par un schéma malli quand elle est validée
+  enum: keyword
+  union: "map de retour ; présence d'une clé d'erreur"
+  exception: ex-info
+  Nom: keyword
+  Graine: uuid, ou chaîne lisible comme uuid
+  Generateur: defrecord implémentant PRNG
+  Loi: defrecord implémentant Distribution
+  VariableTemporelle: defrecord implémentant TimeBased
+  interface: fonctions publiques d'un espace de noms, ou defprotocol
+
+protocols:
+  "Appel de fonction":                { client: fonction-clojure, endpoint: fonction-clojure, codec: aucun }
+  "Protocole PRNG":                   { client: fonction-clojure, endpoint: defrecord, codec: aucun }
+  "Registre":                         { client: "get sur une map mot-clé → fonction", endpoint: fonction-de-construction, codec: aucun }
+  "Fonction passée en argument":      { client: fonction-clojure, endpoint: "fonction de l'appelant", codec: aucun }
+  "REPL, exemples org, code du projet": { client: "REPL nREPL 7003, bb examples (docs/examples/*.org)", endpoint: fonction-clojure, codec: aucun }
+  "clojars-publish-action":           { client: GitHub Actions, endpoint: clojars.org, codec: jar }
+
+# Composant → bibliothèque (deps.edn, :deps — reçues par tout consommateur)
+libraries:
+  langage:          { lib: org.clojure/clojure, version: "fournie par la CLI (1.12.3.1577 en CI)" }
+  autoCore:         { lib: com.github.hephaistox/auto-core, version: "git c170d425edcae7730253994382bf3960ed5e247f (2025-11-17)", hephaistoxDir: "../auto_core", usage: "auto-core.schema/validate-data-humanize, auto-core.data.map/get-key-or-before|after" }
+  schemas:          { lib: metosin/malli, version: "0.20.0, transitive par auto-core", usage: "aucun require direct ; schémas en données" }
+  xoroshiro:        { lib: thedavidmeister/xoroshiro128, version: "1.1.3", usage: "GenerateursPortables, Mathematiques (long->unit-float)" }
+  longPortable:     { lib: thedavidmeister/cljc-long, version: "1.0.1-SNAPSHOT (20171121), transitive par xoroshiro128", usage: "requise directement par prng.stateful et prng.impl.xoroshiro128 sans être déclarée" }
+  lois:             { lib: kixi/stats, version: "0.5.8", usage: "AdaptateurKixi, 17 lois du registre" }
+  benchmark:        { lib: criterium/criterium, version: "0.4.6", usage: "tests seulement (xoroshiro128_jvm_test) ; déclarée dans :deps, donc reçue par les consommateurs" }
+  graphiques:       { lib: com.hypirion/clj-xchart, version: "0.2.0", usage: "aucune hors blocs (comment …) des tests ; déclarée dans :deps" }
+
+# Bibliothèques des alias (développement, tests, CI)
+outillage:
+  clojurescript:    { lib: thheller/shadow-cljs, version: "3.2.1", portee: "alias :cljs-deps ; npm shadow-cljs ^2.28.20 dans package.json, 3.5.15 dans node_modules" }
+  sourceMaps:       { lib: source-map-support, version: "^0.5.21", portee: "npm, tests sous Node.js" }
+  lanceurDeTests:   { lib: com.cognitect/test-runner, version: "git 3f288f1f16d167723ad87cc35b1dfee3c1681e10", portee: "alias :clj-test-runner, :test-clj (exclut :benchmark)" }
+  documentation:    { lib: codox/codox, version: "0.10.8", portee: "alias :codox" }
+  miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", avec: "org.slf4j/slf4j-nop 2.0.17", portee: "alias :antq" }
+  outilsBb:         { lib: com.github.hephaistox/auto-build, version: "git 5516f88440bc4d5706f40cf23d0b311790545872 (0.0.6), épinglé dans bb.edn" }
+  referenceC:       { outil: "gcc, test/c/run et test/c/run256", portee: "lancé à la main ; valeurs de référence de xoroshiro128+ et xoshiro256+" }
+
+# Builds shadow-cljs (shadow-cljs.edn)
+buildsCljs:
+  ltest:        { cible: node-test, nsRegexp: "-test$", sortie: target/ltest.js, tache: "bb cljs-node-test" }
+  browserTest:  { cible: browser-test, nsRegexp: "-test$", sortie: target/browser-test, devHttp: 9603, tache: "bb cljs-browser-test" }
+  ports:        { http: 9503, nrepl: 7103 }
+
+# Outils (versions fixées en CI dans commit_validation.yml)
+outils:
+  java:       { version: "21 (Temurin, check-latest)" }
+  clojureCli: { version: "1.12.3.1577" }
+  babashka:   { version: "1.12.209" }
+  cljKondo:   { version: "2025.10.23" }
+  zprint:     { version: "1.3.0", configuration: "~/.zprintrc avec :search-config? true, puis .zprintrc du projet (copie d'auto-build)" }
+  fdFind:     { version: "paquet apt d'Ubuntu" }
+  nodejs:     { version: "celle du runner Ubuntu" }
+
+# Chaîne de validation (« Commit validation », à chaque push), dans l'ordre
+chaineCI:
+  - { etape: lint,         outil: "bb lint -v",                                    bloque: oui }
+  - { etape: format,       outil: "bb format -v puis git status propre",           bloque: oui }
+  - { etape: tests,        outil: "bb gha (bb clj-test test-clj -v, puis bb cljs-node-test all -v)", bloque: oui }
+  - { etape: informations, outil: "bb heph-info",                                  bloque: non }
+# Avant push, en local (bb bp) : format, lint, clj-test all, cljs-node-test all, examples (docs/examples/*.org) —
+# les exemples ne tournent pas en CI.
+
+# Publication (« Tag - Deployment to clojars », sur chaque étiquette)
+chainePublication:
+  - { etape: clojars, outil: "jlesquembre/clojars-publish-action", secrets: "CLOJARS_USERNAME, CLOJARS_PASSWORD" }
+
+actionsGitHub:
+  checkout:       { action: actions/checkout, version: "v5" }
+  java:           { action: actions/setup-java, version: "v5" }
+  clojure:        { action: DeLaGuardo/setup-clojure, version: "v13.2 (3fe9b3ae632c6758d0b7757b0838606ef4287b08)" }
+  cache:          { action: actions/cache, version: "v4" }
+  statutGit:      { action: CatChen/check-git-status-action, version: "v1.4.4 (d75bdbea704869e2a3b01111b4a82c49e9bd348d)" }
+  clojars:        { action: jlesquembre/clojars-publish-action, version: "v0.3 (89a4eb7bdbe1270621e6643250afce152701699e)" }
+
+# Consommateurs réels (grep auto-opti, 2026-12-08)
+consommateurs:
+  auto-sim:
+    main: "0b0fb5a — aucune dépendance à auto-opti"
+    simplify: "60d0a42 — :git/sha fbcce94ddf956794c27c90387b2a9f975560eb25 (sur main local d'auto-opti, absent de origin/main)"
+    wip: "4d936f8, branche locale — :local/root ../auto_opti"
+    usages: "auto-opti.maths/ceil (src/cljc/auto_sim/ui/time_picker.cljc) ; démos de test : auto-opti.prng, auto-opti.distribution (espace de noms disparu)"
+  auto-js:
+    main: "21a2a38 — :git/sha ddd4c4e56950c354f88e5f0d424dbb710cb67bf4 (2025-03-12, contenu par aucune branche d'auto-opti)"
+    js2: "630975b — :git/sha 12dc1ada264af45901367868ddaa6ec7953b6e21 (2025-11-17, branches comp-for-js-pb et well, absent de origin/main)"
+    usages: "auto-opti.prng (xoroshiro128, disparu), auto-opti.dstb et auto-opti.tb (renommés proba-dist et tb-var), auto-opti.routings/machines, auto-opti.sample"

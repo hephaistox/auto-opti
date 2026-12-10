@@ -1,0 +1,1189 @@
+// auto-opti — Fiche produit
+// Les fonctionnalités qui décrivent l'existant ont le statut delivered ; les histoires encore à construire portent la
+// mention « à construire », avec leur issue. Ce qui vient d'une source la cite ; ce qui est proposé, sans source,
+// porte la mention « proposé » pour la relecture (#14).
+// Sources : code et tests de la branche specy, wiki du projet (docs/wiki, dont design_decisions.org), tasks.org,
+// wiki hephaistox (home.org, design/Automaton-conception-fr.md, design/Automaton-licences-fr.md, design/adr.org),
+// socle commun (landing/socle/socle_commun.sysreq), issues #12 et #25 à #38 avec leurs décisions du 2026-12-08,
+// rétro-spécification de l'issue #12 (auto_opti.sysreq, ecarts.md).
+
+product "auto-opti" {
+
+  vision "auto-opti rassemble les briques d'optimisation discrète et de simulation d'Automaton : générateurs
+          pseudo-aléatoires, lois de probabilité, statistiques, mathématiques portables, critères et leur comparaison,
+          évaluations, représentations, variables temporelles, gammes, optimiseurs, et le cadre d'assemblage qui
+          enchaîne ces briques en une chaîne d'optimisation. Agnostiques de toute technologie
+          de rendu ou de solveur, configurées par des cartes de paramètres et des registres, elles s'assemblent en une
+          chaîne représentation → évaluation → solution → évaluation de critère → critère, pilotée par un optimiseur
+          générique, et rendent à graine fixée les mêmes résultats sur la JVM et en JavaScript."
+
+  problem {
+    situation "Hephaistox outille la décision industrielle par l'optimisation et la simulation (wiki hephaistox,
+               home.org). Automaton enchaîne des briques typées, des scénarios jusqu'aux critères, de façon
+               reproductible, parallélisable et rejouable (conception d'Automaton, Objet). auto-sim (simulation) et
+               auto-js tirent des aléas, modélisent des durées et des grandeurs dans le temps, et comparent
+               des solutions ; une application peut optimiser côté serveur comme dans le navigateur."
+    complication "Ces besoins sont spécifiques à l'optimisation (décision 0) : un générateur aux tirages identiques en
+                  Clojure et en ClojureScript est rare (wiki prng.org), une loi tirée hors du générateur du modèle
+                  rend une expérience impossible à rejouer (écarts E-02, E-08), et une chaîne codée en dur interdit de
+                  changer de modèle, de méthode ou de critère — ce qui est justement recherché en conception
+                  (décision 1). Réécrites dans chaque projet, ces briques divergent et la reproductibilité se perd."
+    question "Comment offrir à tous les projets Automaton des briques d'optimisation et de simulation reproductibles,
+              portables entre JVM et JavaScript et configurables par paramètres, qu'un développeur — ou une skill —
+              assemble en une chaîne d'optimisation sans dépendre d'aucune technologie ?"
+  }
+
+  non-goals {
+    "Porter les vraies évaluations métier (décodage d'une représentation, simulation, programmation linéaire) — elles vivent dans les projets qui les utilisent ; auto-opti n'en garde qu'un exemple qui illustre le contrat (décision du 2026-12-08, #28)"
+    "Fournir un moteur de simulation (ordonnanceur d'événements, ressources, sémaphores) — cela relève d'auto-sim"
+    "Générer des scénarios ou résoudre des programmes linéaires — projets Automaton à part (décisions du 2026-12-08, #32 et #36)"
+    "Le job shop, ni comme famille de problèmes ni comme validation (reproduire les résultats de la thèse) — il relève du dépôt auto-js (décision du 2026-12-08, #25)"
+    "Dépendre d'une technologie de rendu ou d'un solveur — auto-opti fournit des briques, l'utilisateur les assemble (décision 0)"
+    "Fournir un hasard sûr pour la cryptographie (clés, jetons, sels, nonces) — les générateurs sont prévisibles par construction (tasks.org, tâche 11)"
+    "Chercher la vitesse brute au prix de la flexibilité — la vitesse est optionnelle, par des générateurs propres à une plateforme (décision 0)"
+  }
+
+  // ---------------------------------------------------------------------------
+  // Utilisateurs
+  // ---------------------------------------------------------------------------
+
+  persona "Développeur d'une bibliothèque Automaton" {
+    role "Développeur d'auto-sim ou d'auto-js, qui tire des aléas, modélise des durées et des grandeurs dans le temps,
+          et compare des solutions dans du code cljc"
+    goals {
+      "Tirer des aléas reproductibles, identiques en Clojure et en ClojureScript"
+      "Disposer des lois courantes de la simulation sans les recoder"
+      "Mesurer une grandeur dans le temps (production, stock) et la lire à différentes mailles"
+    }
+    frustrations {
+      "Une loi qui ignore la graine et rend une expérience impossible à rejouer"
+      "Un générateur rapide qui n'existe que sur une plateforme, ou qui n'est pas sûr entre threads"
+      "Des espaces de noms renommés qui cassent le code consommateur (écart E-28)"
+    }
+    context "Travaille dans le monorepo, au REPL et en tests clj et cljs ; consomme auto-opti par :git/sha ou
+             :local/root ; injecte les lois décidées côté auto-opti dans la simulation, par un port (issue #12)"
+    weight primary
+  }
+
+  persona "Assembleur d'une chaîne d'optimisation" {
+    role "Développeur qui résout un problème d'optimisation (par exemple un vrai problème d'usine)
+          en assemblant représentation, évaluation, évaluation de critère, comparateur et optimiseur — directement ou
+          par une skill qui génère, à partir d'une description en français, un petit projet d'assemblage de quelques
+          centaines de lignes (conception d'Automaton, Objet)"
+    goals {
+      "Changer de modèle, de méthode ou de critère en changeant des paramètres, pas du code"
+      "Savoir quelles briques se raccordent avant d'exécuter la chaîne"
+      "Comparer des solutions stochastiques de façon fiable et rejouer un résultat"
+    }
+    frustrations {
+      "Un assemblage incohérent qui échoue loin de sa cause, avec une erreur obscure"
+      "Des registres qui signalent un nom inconnu de trois façons différentes (écart E-31)"
+      "Un résultat impossible à reproduire d'une exécution, d'une machine ou d'un ordre d'exécution à l'autre"
+    }
+    context "Projet d'assemblage court, en cljc ; exécution sur la JVM, éventuellement dans le navigateur pour une
+             interface simple (décision 2) ; la skill génératrice est une cible de la conception (proposé)"
+    weight primary
+  }
+
+  persona "Projet extérieur à Hephaistox" {
+    role "Équipe qui voudrait réutiliser les briques d'auto-opti dans ses propres outils d'optimisation"
+    goals { "Disposer de briques d'optimisation reproductibles en Clojure et en ClojureScript" }
+    frustrations { "Des conventions propres à Automaton (clés qualifiées, registres) et une API encore mouvante" }
+    context "Bibliothèque publique et open source (wiki hephaistox, home.org) sous double licence AGPL-3.0 et
+             commerciale : usage ouvert sous AGPL, usage fermé sous licence commerciale ; sans engagement de support"
+    weight secondary
+  }
+
+  // ---------------------------------------------------------------------------
+  // Besoins
+  // ---------------------------------------------------------------------------
+
+  job "Tirer des aléas reproductibles sur toute plateforme" {
+    persona "Développeur d'une bibliothèque Automaton"
+    statement "Quand je simule ou j'optimise avec de l'aléa,
+               je veux des tirages qui ne dépendent que de la graine, identiques en Clojure et en ClojureScript,
+               afin de rejouer une expérience et de déplacer un calcul entre serveur et navigateur sans changer ses résultats."
+    type functional
+    importance critical
+    satisfaction underserved
+    desired-outcomes {
+      "Minimiser le nombre de lois du registre par défaut dont les tirages changent à graine fixée" {
+        importance high
+        current-satisfaction low
+      }
+      "Minimiser le nombre de tirages qui diffèrent entre Clojure et ClojureScript pour une même graine" {
+        importance high
+        current-satisfaction medium
+      }
+    }
+  }
+
+  job "Modéliser l'aléa et le temps d'une simulation" {
+    persona "Développeur d'une bibliothèque Automaton"
+    statement "Quand je modélise un atelier ou un flux,
+               je veux décrire ses durées, ses choix et ses grandeurs dans le temps avec des lois, des gammes et des
+               variables temporelles prêtes à l'emploi,
+               afin de me concentrer sur le modèle et non sur les outils."
+    type functional
+    importance important
+    satisfaction adequately-served
+    desired-outcomes {
+      "Minimiser le code à écrire pour qu'une durée soit constante ou aléatoire" {
+        importance medium
+        current-satisfaction high
+      }
+      "Minimiser le temps pour lire une grandeur à une maille plus large (jour, semaine)" {
+        importance medium
+        current-satisfaction medium
+      }
+    }
+  }
+
+  job "Assembler une chaîne d'optimisation" {
+    persona "Assembleur d'une chaîne d'optimisation"
+    statement "Quand j'attaque un problème d'optimisation,
+               je veux assembler des briques typées et configurées par paramètres,
+               afin d'essayer plusieurs représentations, évaluations, critères et optimiseurs sans réécrire la chaîne."
+    type functional
+    importance critical
+    satisfaction unserved
+    desired-outcomes {
+      "Minimiser le nombre d'assemblages incohérents découverts à l'exécution" {
+        importance high
+        current-satisfaction low
+      }
+      "Minimiser le code à écrire pour changer de critère ou d'optimiseur" {
+        importance high
+        current-satisfaction low
+      }
+    }
+  }
+
+  job "Comparer des solutions stochastiques et rejouer un résultat" {
+    persona "Assembleur d'une chaîne d'optimisation"
+    statement "Quand deux solutions sont évaluées avec de l'aléa,
+               je veux les comparer sur les mêmes tirages et pouvoir rejouer n'importe quelle évaluation isolée,
+               afin de décider sur une différence réelle et de comprendre un résultat surprenant."
+    type functional
+    importance important
+    satisfaction unserved
+    desired-outcomes {
+      "Minimiser la variance de la comparaison entre deux solutions" {
+        importance high
+        current-satisfaction low
+      }
+      "Minimiser le temps pour rejouer une évaluation précise d'une expérience" {
+        importance medium
+        current-satisfaction low
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Preuves, objectifs, hypothèses
+  // ---------------------------------------------------------------------------
+
+  evidence "Rétro-spécification d'auto-opti" {
+    type domain-expertise
+    summary "La rétro-spécification (#12) relève 36 écarts, dont cinq cassent la reproductibilité ou la portabilité :
+             16 lois de kixi-stats ignorent le générateur (E-02), les durées des gammes ne prennent pas le générateur
+             du modèle (E-08), la loi normale fait sauter le générateur partagé (E-10), des constantes diffèrent entre
+             clj et cljs (E-19), src/cljs absent des :paths (E-25)."
+    source-reference "specs/ecarts.md ; specs/sysreq-gaps.report"
+    date 2026-12-08
+    confidence strong
+    supports "Reproductibilité des tirages"
+  }
+
+  evidence "Conception d'Automaton" {
+    type domain-expertise
+    summary "La chaîne représentation → évaluation → solution → évaluation de critère → critère, l'annuaire typé, les
+             graines par adresse et les nombres aléatoires communs sont décrits ; la descente stochastique est en
+             quarantaine et aucune chaîne ne s'exécute de bout en bout aujourd'hui."
+    source-reference "hephaistox.wiki/design/Automaton-conception-fr.md ; issues #26 à #31"
+    date 2026-12-08
+    confidence moderate
+    supports "Chaîne d'optimisation de bout en bout"
+  }
+
+  goal "Reproductibilité des tirages" {
+    statement "À graine fixée, toute loi du registre par défaut rend les mêmes tirages d'une exécution à l'autre et
+               entre Clojure et ClojureScript"
+    horizon short-term
+    owner "Mainteneur d'auto-opti"
+    metric {
+      indicator "Part des lois du registre par défaut tirées avec le générateur de la loi"
+      target "100 %"
+      baseline "6 sur 22 au 2026-12-08 (E-02)"
+      measurement "Test cljc qui tire chaque loi deux fois à même graine, lancé par bb clj-test et bb cljs-node-test"
+    }
+  }
+
+  goal "Chaîne d'optimisation de bout en bout" {
+    statement "Une chaîne représentation → évaluation → évaluation de critère → comparateur → optimiseur s'exécute de
+               bout en bout dans un exemple exécutable"
+    horizon mid-term
+    owner "Mainteneur d'auto-opti"
+    metric {
+      indicator "Exemples de docs/examples qui assemblent une chaîne complète et passent bb examples"
+      target "Au moins 1 (proposé)"
+      baseline "0 au 2026-12-08 (descente en quarantaine, #26)"
+      measurement "bb examples"
+    }
+  }
+
+  goal "Conformité aux spécifications" {
+    statement "Chaque exigence validée est couverte par un test, ou par une issue d'écart ouverte"
+    horizon short-term
+    owner "Mainteneur d'auto-opti"
+    metric {
+      indicator "Écarts de specs/ecarts.md sans décision ni issue"
+      target "0"
+      baseline "36 au 2026-12-08"
+      measurement "Relecture de specs/ecarts.md (#14) et mise en conformité (#15)"
+    }
+  }
+
+  hypothesis "Des graines par adresse rendent une expérience rejouable" {
+    intervention "Dériver la graine de chaque tâche de son adresse dans l'expérience, sans dépendre de l'ordre
+                  d'exécution"
+    expected-outcome "Une expérience rend les mêmes résultats en séquentiel, en parallèle et en rejeu d'une adresse
+                      isolée"
+    mechanism "Le résultat d'une tâche ne dépend plus que de sa représentation et de son adresse, pas du thread ni de
+               la machine qui l'exécute"
+    validation-method "Tests par propriétés : même expérience en séquentiel et en parallèle, rejeu d'une adresse
+                       comparé au run d'origine (#31, #33, #37)"
+    status proposed
+    proposes "FEAT-011"
+    predicts "Reproductibilité des tirages"
+  }
+
+  hypothesis "Un annuaire typé rend la chaîne assemblable par une skill" {
+    intervention "Faire déclarer à chaque brique les types nommés qu'elle consomme et produit"
+    expected-outcome "Une skill génère, à partir d'une description en français, un projet d'assemblage qui s'exécute du
+                      premier coup ou est refusé avant exécution avec un message qui nomme les types en cause"
+    mechanism "La compatibilité des briques se déduit des types : un assemblage incohérent se détecte sans l'exécuter"
+    validation-method "Générer des projets d'assemblage pour l'exemple de démonstration (#28) et pour d'autres
+                       problèmes décrits en français, et compter ceux refusés à l'exécution plutôt qu'à l'assemblage (proposé)"
+    status proposed
+    proposes "FEAT-007"
+    predicts "Chaîne d'optimisation de bout en bout"
+  }
+
+  // ---------------------------------------------------------------------------
+  // Fonctionnalités
+  // ---------------------------------------------------------------------------
+
+  feature FEAT-001 "Générateurs pseudo-aléatoires" {
+    summary "Construire un générateur par une carte de paramètres et une graine uuid, tirer entiers et doubles,
+             dupliquer, remettre à zéro, sauter ; un générateur portable aux tirages identiques sur la JVM et en
+             JavaScript, et des générateurs rapides propres à une plateforme"
+    persona "Développeur d'une bibliothèque Automaton"
+    value-proposition "Un hasard qui ne dépend que de la graine, le même partout, et extensible par l'utilisateur"
+    priority must
+    status delivered
+    addresses "Tirer des aléas reproductibles sur toute plateforme"
+    advances "Reproductibilité des tirages"
+    non-goals {
+      "Garantir l'équiprobabilité des n-uplets tirés — les valeurs d'un lot sont tirées l'une après l'autre (wiki prng.org)"
+    }
+    stories {
+      US-001 "En tant que développeur, je veux construire un générateur par une carte de paramètres,
+              afin de changer de générateur ou de graine sans toucher au code." {
+        acceptance-criteria {
+          AC-001-01 "Le générateur est choisi par son nom dans le registre fourni, ou dans le registre par défaut ; sans nom, c'est le xoroshiro128 portable"
+          AC-001-02 "La graine est un uuid, ou une chaîne qui en représente un ; sans graine, une graine fixe est utilisée, un avertissement est alors journalisé, et la documentation signale que tous les générateurs sans graine rendent la même suite ; cette graine fixe sert de racine reproductible à la dérivation par adresse (FEAT-011)"
+          AC-001-03 "Une graine mal formée ne construit rien et rend nil, en journalisant un avertissement (règle générale) ; une fonction de validation dédiée rend, à la demande, le refus décrit avec la graine reçue et le schéma attendu"
+          AC-001-04 "Un nom de générateur absent du registre ne construit rien et renvoie nil, sans lever d'exception, en journalisant un avertissement (règle générale : mal configuré → nil + warn, on poursuit)"
+          AC-001-05 "L'utilisateur ajoute son propre générateur en respectant le contrat en six opérations (entier, double, saut, duplication, remise à zéro, graine), y compris en enveloppant un générateur sans état"
+          AC-001-06 "Les générateurs rapides ne sont inscrits que sur leur plateforme, et leur documentation dit que leur suite diffère de celle du générateur portable"
+          AC-001-07 "Avec le générateur portable, une même graine donne la même suite d'entiers et de doubles en Clojure et en ClojureScript"
+          AC-001-08 "Le générateur portable peut être partagé entre threads sans perdre ni répéter de tirage ; la documentation des générateurs rapides dit qu'ils ne le peuvent pas et que chaque thread doit avoir le sien"
+        }
+      }
+      US-002 "En tant que développeur, je veux tirer des valeurs dans un intervalle,
+              afin d'alimenter une simulation sans boucle ni conversion à écrire." {
+        acceptance-criteria {
+          AC-002-01 "Un entier ou un double se tire dans [minimum ; maximum[ et fait avancer le générateur"
+          AC-002-02 "Une paire de valeurs ou une suite de n valeurs du type demandé se tire en un appel"
+          AC-002-03 "Une borne ou un nombre de valeurs absent ne tire rien et ne fait pas avancer le générateur"
+          AC-002-04 "Les entiers tirés sont uniformes : sur 10 000 tirages de [0 ; 10[, le coefficient de variation des effectifs reste sous 3 % (5 % pour le générateur JavaScript rapide)"
+          AC-002-05 "Le générateur de la plateforme, sans graine, est disponible pour comparaison et refuse ce qui suppose une graine"
+          AC-002-06 "Un benchmark, lancé à la main, mesure le coût d'un tirage avec les générateurs rapides de la JVM"
+        }
+      }
+      US-003 "En tant que développeur, je veux rejouer une suite et séparer des flux de tirages,
+              afin de rejouer une expérience ou de donner un flux à chaque thread." {
+        acceptance-criteria {
+          AC-003-01 "Un générateur dupliqué ou remis à zéro repart de sa graine"
+          AC-003-02 "Un générateur rend sa graine, à partir de laquelle un nouveau générateur rejoue la même suite"
+          AC-003-03 "Un générateur xoroshiro saute de 2^64 (ou 2^128) tirages pour ouvrir un flux indépendant"
+          AC-003-04 "Des graines différentes donnent des suites différentes ; aucune graine, uuid nul compris, ne bloque le générateur"
+          AC-003-05 "Les valeurs brutes sont celles de l'implémentation C de référence de l'algorithme"
+          AC-003-06 "À graine et paramètres fixés, tirages, lois et évaluations sont identiques d'une exécution à l'autre"
+        }
+      }
+    }
+  }
+
+  feature FEAT-002 "Lois de probabilité" {
+    summary "Construire une loi par une carte de paramètres dans un registre enrichissable, la tirer avec le générateur
+             du modèle, et lire sa médiane, sa fonction de répartition, ses bornes et ses quantiles"
+    persona "Développeur d'une bibliothèque Automaton"
+    value-proposition "Les lois courantes de la simulation prêtes à l'emploi, une durée fixe ou aléatoire sans code différent"
+    priority must
+    status delivered
+    addresses "Modéliser l'aléa et le temps d'une simulation", "Tirer des aléas reproductibles sur toute plateforme"
+    advances "Reproductibilité des tirages"
+    stories {
+      US-004 "En tant que développeur, je veux construire une loi par une carte de paramètres,
+              afin de changer de loi ou de paramètres sans toucher au code." {
+        acceptance-criteria {
+          AC-004-01 "La loi est choisie par son nom dans le registre fourni, ou dans le registre par défaut ; sans nom, c'est la loi uniforme"
+          AC-004-02 "La loi tire avec le générateur fourni, ou avec un générateur construit à partir du nom et de la graine de la carte"
+          AC-004-03 "Un nombre au lieu d'une carte décrit une valeur constante"
+          AC-004-04 "Un nom de loi absent du registre ne construit rien et renvoie nil, sans lever d'exception, en journalisant un avertissement (règle générale : mal configuré → nil + warn, on poursuit)"
+          AC-004-05 "L'utilisateur ajoute ses lois à un registre qui offre déjà les lois courantes ; toute loi offre tirage, médiane, fonction de répartition, minimum, maximum et quantiles"
+          AC-004-06 "Les lois non codées dans auto-opti viennent de kixi-stats ; une loi aux paramètres hors domaine n'est pas construite"
+        }
+      }
+      US-005 "En tant que développeur, je veux tirer les lois courantes de la simulation." {
+        acceptance-criteria {
+          AC-005-01 "La loi uniforme tire un double de [a ; b[, l'uniforme entière un entier de [a ; b["
+          AC-005-02 "La loi normale tire par Box-Muller, la normale entière en rend la partie entière ; chaque tirage consomme deux uniformes et jette la seconde valeur — ni réserve ni saut du générateur —, pour rester reproductible par adresse sans décaler les autres lois du même générateur"
+          AC-005-03 "La loi exponentielle tire par inversion de sa fonction de répartition"
+          AC-005-04 "La loi catégorielle tire chaque catégorie selon son poids relatif ; sans poids positif, elle ne tire rien"
+          AC-005-05 "n tirages d'une même loi s'obtiennent en un appel"
+        }
+      }
+      US-006 "En tant que développeur, je veux décrire une loi par quelques nombres,
+              afin de la présenter ou de construire un test statistique." {
+        acceptance-criteria {
+          AC-006-01 "Le résumé d'une loi donne minimum, quartiles, médiane, maximum et écart interquartile"
+          AC-006-02 "La valeur critique d'une loi s'obtient au risque α, en test bilatéral, à gauche ou à droite"
+        }
+      }
+      US-030 "En tant que développeur qui modélise un cas réel, je veux fournir un échantillon de mesures et obtenir la
+              loi, avec ses paramètres, qui colle le mieux,
+              afin de partir des données réelles de l'entreprise plutôt que de choisir les paramètres à la main
+              (à construire — issue #39)." {
+        acceptance-criteria {
+          AC-030-01 "Pour un échantillon donné, auto-opti estime les paramètres d'une loi nommée et rend ses paramètres"
+          AC-030-02 "Parmi des lois candidates, auto-opti classe celles qui s'ajustent le mieux selon un test d'adéquation"
+        }
+      }
+    }
+  }
+
+  feature FEAT-003 "Statistiques d'échantillons" {
+    summary "Moyenne, variance, écart-type, médiane, milieu de l'étendue, fréquences par intervalle et fonction
+             d'erreur sur une collection de nombres"
+    persona "Développeur d'une bibliothèque Automaton"
+    value-proposition "Résumer un lot de résultats ou de réplications sans bibliothèque supplémentaire"
+    priority should
+    status delivered
+    addresses "Comparer des solutions stochastiques et rejouer un résultat"
+    advances "Chaîne d'optimisation de bout en bout"
+    stories {
+      US-007 "En tant que développeur, je veux résumer une collection de nombres,
+              afin de décrire un lot de tirages ou de réplications." {
+        acceptance-criteria {
+          AC-007-01 "Moyenne, variance et écart-type se calculent, et valent nil pour une collection vide ; la variance (et l'écart-type) existe en deux formes — population (÷ n) et échantillon sans biais (÷ n-1) — et c'est l'estimateur d'échantillon (n-1) qui résume des réplications"
+          AC-007-02 "Médiane et milieu de l'étendue se calculent ; le milieu de l'étendue ignore les nil"
+          AC-007-03 "Les fréquences se comptent par intervalle de largeur donnée, repéré par sa borne basse"
+          AC-007-04 "La fonction d'erreur s'approche à 1,5·10^-7 près"
+        }
+      }
+    }
+  }
+
+  feature FEAT-004 "Mathématiques portables" {
+    summary "Fonctions et constantes mathématiques sous le même nom en Clojure et en ClojureScript, fonctions spéciales,
+             comparaisons approchées et réductions tolérantes aux nil"
+    persona "Développeur d'une bibliothèque Automaton"
+    value-proposition "Un calcul écrit une fois en cljc qui rend le même résultat sur les deux plateformes"
+    priority must
+    status delivered
+    addresses "Tirer des aléas reproductibles sur toute plateforme", "Modéliser l'aléa et le temps d'une simulation"
+    advances "Reproductibilité des tirages"
+    stories {
+      US-008 "En tant que développeur, je veux des fonctions mathématiques identiques en clj et en cljs,
+              afin d'écrire mes calculs en cljc." {
+        acceptance-criteria {
+          AC-008-01 "Racines, puissances, logarithmes, exponentielle, trigonométrie, arrondis, valeur absolue, signe et modulo s'appellent sous le même nom en clj et en cljs"
+          AC-008-02 "π, les infinis, NaN et les entiers extrêmes communs aux deux plateformes valent la même chose partout"
+          AC-008-03 "Égalité à une tolérance près, minimum et maximum qui ignorent les nil, bornage et proportion sont offerts"
+          AC-008-04 "Polynôme, fonction affine sur un intervalle, somme pondérée de critères et conversion d'un entier de 64 bits en double de [0 ; 1[ sont offerts"
+          AC-008-05 "Gamma, bêta, leurs logarithmes, leurs versions incomplètes régularisées et leurs inverses, erf et erfc se calculent"
+        }
+      }
+    }
+  }
+
+  feature FEAT-005 "Critères : comparaison et évaluation" {
+    summary "Comparer deux critères avec un comparateur choisi par paramètres (plus petit, plus grand, hiérarchique,
+             somme pondérée, Pareto strict), et transformer les solutions de plusieurs réplications en un critère"
+    persona "Assembleur d'une chaîne d'optimisation"
+    value-proposition "Passer d'un critère à un autre en changeant une carte de paramètres, et comparer des solutions stochastiques"
+    priority must
+    status in-progress
+    addresses "Assembler une chaîne d'optimisation", "Comparer des solutions stochastiques et rejouer un résultat"
+    advances "Chaîne d'optimisation de bout en bout"
+    stories {
+      US-009 "En tant qu'assembleur, je veux comparer deux critères avec un comparateur choisi par paramètres,
+              afin de garder la meilleure solution." {
+        acceptance-criteria {
+          AC-009-01 "Le comparateur est choisi par son nom dans un registre ; il qualifie le premier critère de meilleur, pire, égal ou non comparable"
+          AC-009-02 "Les comparateurs « plus petit » et « plus grand » jugent un critère absent non comparable"
+          AC-009-03 "Les comparateurs hiérarchique, somme pondérée (la plus petite somme est la meilleure) et strict (dominance de Pareto) comparent des critères à plusieurs composantes"
+          AC-009-04 "Chaque comparateur du registre porte sa documentation et le schéma de ses paramètres ; l'utilisateur fournit son registre ; un nom absent ne construit rien et renvoie nil, sans exception, en journalisant un avertissement (règle générale)"
+        }
+      }
+      US-031 "À construire (#40) — En tant qu'assembleur, je veux ranger une population de solutions selon plusieurs
+              objectifs et en extraire le front de Pareto, afin de traiter un problème multi-objectif." {
+        acceptance-criteria {
+          AC-031-01 "Pour une population de solutions à critères vectoriels, auto-opti rend l'ensemble des solutions non dominées (front de Pareto)"
+          AC-031-02 "Le rangement par fronts successifs de non-domination est disponible"
+        }
+      }
+      US-010 "À construire (#30) — En tant qu'assembleur, je veux transformer les solutions de N réplications en un
+              critère, afin de comparer des solutions stochastiques sur une mesure choisie." {
+        acceptance-criteria {
+          AC-010-01 "Le critère des réplications s'agrège par la moyenne, un quantile (dont 90 %) ou le pire cas"
+          AC-010-02 "Un critère vectoriel s'agrège composante par composante"
+          AC-010-03 "L'évaluation de critère est un registre, avec un contrat typé qui transforme une ou plusieurs solutions en critère"
+          AC-010-04 "Les réplications peuvent aussi produire un critère « distribution » qui porte les cinq mesures d'échantillon (moyenne, écart-type, minimum, maximum, quantiles — via FEAT-003), pour mesurer la robustesse d'une solution ; le même mécanisme réplique une simulation comme une optimisation, en variant la graine et le cas échéant les données d'entrée"
+          AC-010-05 "L'évaluation de critère peut aussi produire un critère « encadré » (optionnel) : la meilleure valeur trouvée, une borne connue, et l'écart (gap) entre les deux ; la borne provient d'une méthode qui en fournit une (relaxation, plus court chemin, méthode exacte ou bornée). Il se compare comme les autres critères et aide à décider quand arrêter, y compris au bout d'une chaîne longue"
+        }
+      }
+      US-039 "À construire (#47) — En tant qu'assembleur, je veux comparer deux critères « distribution »,
+              afin de départager des solutions stochastiques sans me tromper." {
+        acceptance-criteria {
+          AC-039-01 "La comparaison de critères « distribution » passe par un registre extensible de comparateurs stochastiques (même motif registre + fabrique qu'US-009) ; la règle est toujours explicite, car deux distributions ne s'ordonnent pas d'elles-mêmes"
+          AC-039-02 "Jeu de départ : comparaison sur une mesure choisie (moyenne ou un quantile donné), dominance stochastique du premier et du second ordre, et probabilité de supériorité P(A meilleur que B) estimée sur réplications appariées — mêmes adresses de graines (FEAT-011)"
+          AC-039-03 "Méthodes reportées à plus tard, prévues dans le registre : moyenne–risque (dont CVaR), tests de significativité (Mann-Whitney, Welch, Wilcoxon signé, Kolmogorov-Smirnov) et procédures de classement et sélection (p. ex. OCBA)"
+        }
+      }
+    }
+  }
+
+  feature FEAT-006 "Évaluations" {
+    summary "Transformer une représentation en solution par une évaluation choisie dans un registre, avec ses paramètres
+             validés ; seul un exemple est fourni, les vraies évaluations vivent dans les projets qui les utilisent"
+    persona "Assembleur d'une chaîne d'optimisation"
+    value-proposition "Brancher ses propres évaluations sans modifier la bibliothèque, avec un exemple qui montre le contrat"
+    priority must
+    status delivered
+    addresses "Assembler une chaîne d'optimisation", "Comparer des solutions stochastiques et rejouer un résultat"
+    advances "Chaîne d'optimisation de bout en bout"
+    non-goals {
+      "Fournir des évaluations métier (décodage, simulation, programmation linéaire) — décision du 2026-12-08, #28"
+    }
+    stories {
+      US-011 "En tant qu'assembleur, je veux brancher mes évaluations dans un registre,
+              afin de valider une fois les paramètres puis d'évaluer de nombreuses représentations." {
+        acceptance-criteria {
+          AC-011-01 "Chaque évaluation du registre porte sa documentation, le type de représentation consommée, la validation de ses paramètres et sa fonction ; l'utilisateur fournit son registre"
+          AC-011-02 "Une évaluation demandée par son nom, avec ses paramètres, une fonction de suivi et un modèle, rend une fonction qui transforme une représentation en solution"
+          AC-011-03 "Une évaluation inconnue ou des paramètres refusés ne construisent rien et rendent nil, en journalisant un avertissement (règle générale) ; une fonction de validation dédiée rend, à la demande, le refus décrit champ par champ — ce qui permet de vérifier un assemblage avant de l'exécuter, notamment pour la skill d'optimisation"
+          AC-011-04 "auto-opti ne fournit que des évaluations d'exemple"
+        }
+      }
+      US-012 "En tant qu'assembleur, je veux un exemple d'évaluation qui tourne,
+              afin de comprendre le contrat d'une évaluation." {
+        acceptance-criteria {
+          AC-012-01 "L'exemple Monte-Carlo estime π à partir d'une représentation qui porte une graine"
+          AC-012-02 "Construit avec un modèle Monte-Carlo invalide, l'exemple ne construit rien et rend nil + un avertissement ; une fonction de validation dédiée rend le refus décrit, champ par champ"
+          AC-012-03 "Une fonction de suivi reçoit l'estimation courante à chaque itération"
+        }
+      }
+      US-013 "À construire (#27) — En tant qu'assembleur, je veux une évaluation déterministe à adresse fixée et
+              enchaînable, afin de la rejouer et de comparer des solutions sur les mêmes tirages." {
+        acceptance-criteria {
+          AC-013-01 "Une évaluation reçoit l'instance indexée, la représentation et une adresse ; deux appels identiques rendent la même solution"
+          AC-013-02 "Deux évaluations s'enchaînent quand le type produit par l'une est celui que consomme l'autre"
+        }
+      }
+      US-014 "À construire (#28) — En tant qu'assembleur, je veux un exemple de démonstration non trivial,
+              afin de voir une chaîne complète." {
+        acceptance-criteria {
+          AC-014-01 "Une évaluation d'exemple transforme une permutation en solution avec un aléa, et s'enchaîne de bout en bout avec un critère et un optimiseur"
+        }
+      }
+    }
+  }
+
+  feature FEAT-007 "Représentations et annuaire typé" {
+    summary "Vérifier une représentation contre le schéma de son type ; à construire, un annuaire de types nommés où
+             chaque brique déclare ce qu'elle consomme et produit, et une bibliothèque de représentations"
+    persona "Assembleur d'une chaîne d'optimisation"
+    value-proposition "Savoir quelles briques se raccordent, et refuser un assemblage incohérent avant de l'exécuter"
+    priority must
+    status in-progress
+    addresses "Assembler une chaîne d'optimisation"
+    advances "Chaîne d'optimisation de bout en bout"
+    tested-by "Un annuaire typé rend la chaîne assemblable par une skill"
+    stories {
+      US-015 "En tant qu'assembleur, je veux vérifier une représentation avant de l'évaluer." {
+        acceptance-criteria {
+          AC-015-01 "Chaque type de représentation est associé à un schéma, dont le type graine"
+          AC-015-02 "Une représentation conforme est acceptée ; sinon les erreurs sont rendues, lisibles"
+          AC-015-03 "Un type de représentation inconnu rend une erreur qui le nomme"
+        }
+      }
+      US-016 "À construire (#29) — En tant qu'assembleur, je veux que chaque brique déclare les types qu'elle consomme et
+              produit, afin de savoir ce qui se raccorde." {
+        acceptance-criteria {
+          AC-016-01 "Un registre de types nommés décrit instances indexées, représentations, solutions et critères ; chaque type porte un nom métier parlant (ex. « représentation par répétition d'un job shop » ou « représentation par ordre topologique des opérations ») et non sa seule forme technique (un vecteur d'entiers), et précise sa forme et son domaine"
+          AC-016-02 "Normalisation, représentation, évaluation, évaluation de critère et optimiseur déclarent le type consommé et le type produit"
+          AC-016-03 "Une chaîne dont deux briques ne se raccordent pas est refusée avant exécution, avec les types en cause"
+          AC-016-04 "Pour un type donné, les briques qui le consomment ou le produisent sont listées"
+          AC-016-05 "La compatibilité de deux briques se vérifie à deux niveaux : technique (la valeur conforme au schéma du type, avec coercition de format) puis sémantique (le type nommé attendu est bien celui fourni — une « représentation par répétition d'un job shop », pas un simple vecteur d'entiers), ce qui permet à la skill de juger qu'une évaluation se satisfait de la représentation reçue"
+        }
+      }
+      US-017 "À construire (#29) — En tant qu'assembleur, je veux des représentations prêtes à l'emploi,
+              afin qu'un optimiseur générique travaille sur elles." {
+        acceptance-criteria {
+          AC-017-01 "Chaque type de représentation offre la génération aléatoire d'une représentation valide, ses voisinages et ses opérateurs"
+        }
+      }
+    }
+  }
+
+  feature FEAT-008 "Variables temporelles" {
+    summary "Mesurer une grandeur dans le temps, découpé en seaux, avec une sémantique additive, de dernière valeur ou
+             agrégée, et un stockage par écarts ou contigu"
+    persona "Développeur d'une bibliothèque Automaton"
+    value-proposition "Une production ou un stock mesuré au fil de la simulation et lu à la maille voulue"
+    priority should
+    status delivered
+    addresses "Modéliser l'aléa et le temps d'une simulation"
+    advances "Chaîne d'optimisation de bout en bout"
+    stories {
+      US-018 "En tant que développeur, je veux enregistrer et lire une grandeur dans le temps." {
+        acceptance-criteria {
+          AC-018-01 "Le temps est un seau, entier à partir de 0 ; enregistrer une mesure rend une nouvelle variable sans modifier l'ancienne"
+          AC-018-02 "Toute variable temporelle offre valeur par défaut, lecture d'un seau, lecture de plusieurs seaux et enregistrement"
+          AC-018-03 "Une variable additive ajoute chaque mesure à la valeur du seau ; un seau vide vaut la valeur par défaut, 0 à défaut"
+          AC-018-04 "Une variable à dernière valeur rend la dernière mesure jusqu'au seau mesuré suivant, quel que soit l'ordre d'enregistrement ; avant toute mesure, la valeur par défaut"
+          AC-018-05 "Plusieurs seaux se lisent en un appel, une valeur par seau demandé"
+        }
+      }
+      US-019 "En tant que développeur, je veux choisir le stockage selon la variable,
+              sans changer ses résultats." {
+        acceptance-criteria {
+          AC-019-01 "Le stockage par écarts ne garde que les seaux mesurés ; le stockage contigu garde un tableau qui s'étend au besoin"
+          AC-019-02 "Les valeurs rendues ne dépendent pas du stockage"
+        }
+      }
+      US-020 "En tant que développeur, je veux lire une variable à une maille plus large." {
+        acceptance-criteria {
+          AC-020-01 "Des agrégats regroupent des seaux (début, fin facultative, pas) ; définie avec des agrégats invalides, la variable agrégée ne se construit pas et rend nil + un avertissement (règle générale) ; une fonction de validation dédiée rend le refus décrit avec leurs erreurs"
+          AC-020-02 "L'agrégateur trie les agrégats, complète les fins manquantes et numérote les seaux agrégés à partir de 0"
+          AC-020-03 "Un seau se traduit en seau agrégé, un seau agrégé en plage de seaux, une suite de seaux en seaux agrégés distincts"
+          AC-020-04 "Une variable agrégée enregistre et lit au seau agrégé, ignore une mesure hors agrégat et hérite de la valeur par défaut de la variable enveloppée"
+        }
+      }
+      US-032 "À construire (#41) — En tant que développeur, je veux faire correspondre des dates calendaires et des
+              numéros de seau, afin de décrire une simulation avec des dates réelles tout en gardant un temps interne
+              en numéros de seau." {
+        acceptance-criteria {
+          AC-032-01 "À partir d'une origine et d'un pas, une date se traduit en numéro de seau, un numéro de seau en date ou en plage de dates"
+          AC-032-02 "Une date hors de la plage couverte suit la règle générale (nil + warn), sans exception"
+        }
+      }
+      US-033 "À construire (#42) — En tant que développeur, je veux lire une grandeur à une maille plus fine que celle
+              de son enregistrement, afin de répartir une valeur agrégée sur des seaux plus petits (100 sur un mois lu
+              comme ~3 par jour)." {
+        acceptance-criteria {
+          AC-033-01 "Une grandeur enregistrée à une maille large se lit à une maille plus fine selon une règle de répartition (uniforme par défaut, autres règles par paramètre)"
+          AC-033-02 "Pour une variable additive en répartition uniforme, la somme des seaux fins égale la valeur du seau agrégé"
+        }
+      }
+    }
+  }
+
+  feature FEAT-009 "Gammes" {
+    summary "Décrire des gammes génériques (suites d'opérations sur des machines, durées constantes ou aléatoires), les
+             démarrer avec un générateur et tirer la gamme d'un nouveau produit"
+    persona "Développeur d'une bibliothèque Automaton"
+    value-proposition "Un modèle de flux prêt pour la simulation comme pour l'optimisation, sans lien avec une famille de problèmes"
+    priority should
+    status delivered
+    addresses "Modéliser l'aléa et le temps d'une simulation"
+    advances "Chaîne d'optimisation de bout en bout"
+    stories {
+      US-021 "En tant que développeur, je veux décrire et démarrer un modèle de gammes,
+              afin de faire circuler des produits dans une simulation." {
+        acceptance-criteria {
+          AC-021-01 "Un modèle de gammes associe des identifiants de gamme à des suites d'opérations (machine, durée), sans référence à une famille de problèmes"
+          AC-021-02 "Les machines d'un modèle se listent, triées et sans doublon"
+          AC-021-03 "Démarrer un modèle construit, pour chaque durée, une loi (constante ou aléatoire) et une loi de choix de gamme selon la probabilité de chaque gamme — sans générateur"
+          AC-021-04 "La gamme d'un nouveau produit et l'évaluation d'un temps de process (tirage d'une durée) prennent un générateur fourni au moment du tirage ; un modèle entièrement déterministe (durées constantes, choix déterministe) se tire sans générateur ni graine"
+        }
+      }
+      US-022 "À construire (#25) — En tant que développeur, je veux que la forme d'une gamme soit documentée et vérifiée." {
+        acceptance-criteria {
+          AC-022-01 "Gamme, opération et probabilité d'une gamme sont décrites par un schéma Malli documenté et testé"
+        }
+      }
+    }
+  }
+
+  feature FEAT-010 "Optimiseurs" {
+    summary "Optimiseurs génériques qui ne connaissent que l'espace de représentation ; le premier est la descente
+             stochastique, aujourd'hui en quarantaine"
+    persona "Assembleur d'une chaîne d'optimisation"
+    value-proposition "Améliorer une solution sans écrire d'optimiseur, et en changer par paramètres"
+    priority must
+    status in-progress
+    addresses "Assembler une chaîne d'optimisation"
+    advances "Chaîne d'optimisation de bout en bout"
+    stories {
+      US-023 "En tant qu'assembleur, je veux qu'un optimiseur inachevé refuse de tourner,
+              afin de ne jamais obtenir un faux résultat." {
+        acceptance-criteria {
+          AC-023-01 "Tant qu'elle n'est pas corrigée, la descente stochastique lève une erreur « not implemented yet » sans rien exécuter"
+        }
+      }
+      US-024 "À construire (#26) — En tant qu'assembleur, je veux une descente stochastique générique,
+              afin de valider la chaîne de bout en bout." {
+        acceptance-criteria {
+          AC-024-01 "La descente part d'une représentation évaluée, évalue à chaque itération un voisin du meilleur et le garde s'il est jugé meilleur par le comparateur"
+          AC-024-02 "La descente ne connaît que la représentation, ni l'instance ni la solution"
+          AC-024-03 "Le critère du meilleur ne se dégrade jamais d'une itération à la suivante"
+          AC-024-04 "À graine fixée, la descente rend le même résultat d'une exécution à l'autre"
+        }
+      }
+      US-034 "À construire (#43) — En tant qu'assembleur, je veux des descentes déterministes,
+              afin d'améliorer une solution sans aléa, de façon reproductible sans fournir de graine." {
+        acceptance-criteria {
+          AC-034-01 "Une descente déterministe part d'une représentation évaluée, parcourt le voisinage selon une règle fixe (p. ex. meilleure amélioration) et garde le meilleur voisin selon le comparateur ; le critère du meilleur ne se dégrade jamais"
+          AC-034-02 "Sans aléa, deux exécutions rendent le même résultat sans qu'aucune graine soit fournie"
+        }
+      }
+      US-035 "À construire (#44) — En tant qu'assembleur, je veux un optimiseur par recuit simulé,
+              afin de m'échapper des optima locaux en acceptant parfois une solution moins bonne." {
+        acceptance-criteria {
+          AC-035-01 "Un voisin moins bon est accepté avec une probabilité fonction de l'écart de critère et de la température ; le schéma de refroidissement est paramétrable"
+          AC-035-02 "À graine fixée, deux exécutions rendent le même résultat"
+        }
+      }
+      US-036 "À construire (#45) — En tant qu'assembleur, je veux l'algorithme kangourou,
+              afin de franchir les plateaux sans rester bloqué sur un optimum local." {
+        acceptance-criteria {
+          AC-036-01 "La descente progresse sur un petit voisinage ; sur détection de plateau, un saut est tiré dans un voisinage plus large (saut du kangourou), puis la descente reprend"
+          AC-036-02 "À graine fixée, deux exécutions rendent le même résultat"
+        }
+      }
+      US-040 "À construire (#48) — En tant qu'assembleur, je veux explorer l'espace des paramètres,
+              afin d'obtenir une population de solutions à comparer." {
+        acceptance-criteria {
+          AC-040-01 "L'exploration parcourt l'espace des paramètres par balayage systématique ou par marche aléatoire (PRNG FEAT-001), et rend une population de solutions distinctes"
+          AC-040-02 "C'est une transformation (FEAT-014) renvoyant une population, classée par le comparateur (US-009) ou par front de Pareto (US-031)"
+        }
+      }
+      // À venir : un troisième optimiseur issu de la thèse d'Anthony — à préciser quand il le fournira.
+    }
+  }
+
+  feature FEAT-011 "Graines par adresse" {
+    summary "Dériver la graine de chaque tâche (scénario, run, réplication, variable aléatoire) de son adresse dans
+             l'expérience, identique en Clojure et en ClojureScript"
+    persona "Assembleur d'une chaîne d'optimisation"
+    value-proposition "Des résultats indépendants de l'ordre et de la machine d'exécution, et des solutions comparées sur les mêmes tirages"
+    priority should
+    status accepted
+    addresses "Comparer des solutions stochastiques et rejouer un résultat", "Tirer des aléas reproductibles sur toute plateforme"
+    advances "Reproductibilité des tirages"
+    tested-by "Des graines par adresse rendent une expérience rejouable"
+    stories {
+      US-025 "À construire (#31) — En tant qu'assembleur, je veux que chaque tâche tire sa graine de son adresse,
+              afin de rejouer et de paralléliser sans changer les résultats." {
+        acceptance-criteria {
+          AC-025-01 "La graine de l'enfant k est le hachage de la graine parente et de k, identique bit à bit en clj et en cljs"
+          AC-025-02 "L'adresse d'une tâche est un chemin de niveaux nommés depuis la racine, à profondeur libre : un vecteur de paires [niveau numéro] (Malli [:vector [:tuple :keyword nat-int?]]), p. ex. [[:scenario 0] [:run 3] [:replication 2]] ; jamais tirée de l'ordre des threads. Un nom de niveau (mot-clé) qui entre dans un hachage est haché par son nom en chaîne, pour rester identique bit à bit en clj et en cljs"
+          AC-025-03 "Des adresses distinctes donnent des flux statistiquement indépendants"
+          AC-025-04 "Les solutions comparées à une même adresse de réplication partagent la même graine (nombres aléatoires communs)"
+          AC-025-05 "Le k-ième tirage d'une variable aléatoire est le hachage de sa graine et de k"
+        }
+      }
+    }
+  }
+
+  feature FEAT-012 "Exécution parallèle et traces" {
+    summary "Paralléliser un niveau d'une expérience par une stratégie d'exécution injectable, choisie par l'appelant
+             (threads, pool ou threads virtuels Java, voire plusieurs machines), sans perdre la reproductibilité ;
+             et tracer chaque étape pour la rejouer et la visualiser"
+    persona "Assembleur d'une chaîne d'optimisation"
+    value-proposition "Utiliser les ressources disponibles — cœurs, pool, machines — sans perdre la reproductibilité, et comprendre un résultat sans tout relancer"
+    priority could
+    status accepted
+    addresses "Comparer des solutions stochastiques et rejouer un résultat"
+    advances "Reproductibilité des tirages"
+    tested-by "Des graines par adresse rendent une expérience rejouable"
+    stories {
+      US-026 "À construire (#33) — En tant qu'assembleur, je veux lancer une liste de tâches en parallèle selon des
+              règles et des fonctions que je fournis, sans changer les résultats." {
+        acceptance-criteria {
+          AC-026-01 "La parallélisation prend une liste de tâches et une règle de degré (combien lancer en même temps) ; dès qu'une tâche rend un résultat, la suivante démarre, pour tenir le degré voulu"
+          AC-026-02 "Le mécanisme d'exécution d'une tâche est une fonction passée en paramètre (thread, pool, threads virtuels, autre serveur, autre application…) ; auto-opti ne connaît pas le support, il orchestre seulement"
+          AC-026-03 "La détection de vivacité (heartbeat : savoir si une tâche est encore en cours ou arrêtée) est une fonction passée en paramètre, car elle dépend de la plateforme et du support d'exécution"
+          AC-026-04 "Le suivi par délai est optionnel et progressif : sans entier de délai, pas de rejeu — on lance et on attend la fin, sans visibilité ; avec un délai, l'appelant a forcément fourni la fonction de vivacité, et au-delà du délai on interroge la tâche (heartbeat) et, si elle est arrêtée, on la tue puis on rejoue la même valeur (même adresse → même résultat)"
+          AC-026-05 "Une expérience rend exactement les mêmes résultats en séquentiel et en parallèle, quelle que soit la stratégie — la reproductibilité tient des graines par adresse, pas de l'ordre d'exécution"
+          AC-026-06 "L'exécution existe en deux versions distinctes du même algorithme, bâties à l'assemblage et rendant le même résultat : la version normale (l'algo nu, sans aucun code de trace ni test — vitesse maximale, indispensable au job shop) et la version debug (le même algo qui enregistre les traces). Ce ne sont pas un if ni une sonde injectés dans un code unique, mais bien deux exécutables"
+          AC-026-07 "En version debug, chaque brique trace un évènement début/fin portant son adresse, léger pendant le run (via tap>) et complet en rejeu ; une adresse rejouée isolément reproduit la trace à l'identique (#37)"
+        }
+      }
+    }
+  }
+
+  feature FEAT-013 "Documentation exécutable et contrôle continu" {
+    summary "Exemples de documentation exécutés et comparés à leur résultat, validation de chaque push, tests cljc
+             lancés des deux côtés, dépendances et licence maîtrisées pour les projets consommateurs"
+    persona "Développeur d'une bibliothèque Automaton"
+    value-proposition "Une bibliothèque dont la documentation ne ment pas et qui ne transmet rien d'inutile à ses consommateurs"
+    priority should
+    status delivered
+    addresses "Tirer des aléas reproductibles sur toute plateforme"
+    advances "Conformité aux spécifications"
+    stories {
+      US-028 "En tant que développeur, je veux que les exemples et les tests vérifient la bibliothèque à chaque push." {
+        acceptance-criteria {
+          AC-028-01 "Les exemples de docs/examples s'exécutent ; un bloc qui échoue ou dont la sortie diffère du résultat consigné fait échouer la commande"
+          AC-028-02 "Chaque push lance le lint, la vérification du format et les tests Clojure et ClojureScript sous Node.js, sur Ubuntu avec Java 21"
+          AC-028-03 "Chaque espace de noms cljc a des tests lancés en Clojure et sous Node.js"
+        }
+      }
+      US-029 "En tant que développeur d'un projet consommateur, je veux ne recevoir d'auto-opti que ce qu'il utilise,
+              sous une licence connue." {
+        acceptance-criteria {
+          AC-029-01 "Seules les bibliothèques utilisées par le code source sont des dépendances d'exécution"
+          AC-029-02 "La licence d'auto-opti est déclarée dans le dépôt (LICENSE.md, pom.xml, package.json), la même partout"
+        }
+      }
+    }
+  }
+
+  feature FEAT-014 "Transformation (auto-descriptive et récursive)" {
+    summary "L'abstraction unifiante de la chaîne : une transformation va d'une représentation (éventuellement une
+             population) et d'un contexte (graine, adresse) vers une solution unique et l'arbre des traces ; elle est
+             récursive et se décrit elle-même"
+    persona "Assembleur d'une chaîne d'optimisation"
+    value-proposition "Un seul mécanisme, de l'évaluation à l'optimisation imbriquée, assemblable et vérifiable avant exécution"
+    priority must
+    status accepted
+    addresses "Assembler une chaîne d'optimisation", "Comparer des solutions stochastiques et rejouer un résultat"
+    advances "Chaîne d'optimisation de bout en bout"
+    stories {
+      US-037 "À construire (#46) — En tant qu'assembleur, je veux une abstraction unique « transformation » qui va d'une
+              représentation à une solution, afin d'assembler évaluations et optimiseurs par le même mécanisme." {
+        acceptance-criteria {
+          AC-037-01 "Une transformation prend une représentation (éventuellement une population, elle-même une représentation à son niveau) et un contexte (graine, adresse), et rend une solution unique plus l'arbre des traces ; c'est la solution qui se décrit — elle peut elle-même porter une population"
+          AC-037-02 "La symétrie représentation → solution tient à chaque niveau : une population de représentations est une représentation qui donne une solution (la nouvelle population) ; le critère est défini à ce niveau (p. ex. meilleur individu ou distribution)"
+          AC-037-03 "Une transformation est récursive et combinable : au milieu, une évaluation, un optimiseur, ou un optimiseur qui imbrique d'autres transformations"
+        }
+      }
+      US-038 "À construire (#46) — En tant qu'assembleur, je veux qu'une transformation se décrive,
+              afin de l'assembler et de la vérifier avant exécution." {
+        acceptance-criteria {
+          AC-038-01 "Une transformation porte des métadonnées : les types de représentation attendus en entrée, les types de critères/résultats produits en sortie, et les algorithmes internes (p. ex. une évaluation et une évaluation de critères)"
+          AC-038-02 "Une transformation porte une liste de contextes d'exécution (p. ex. release et debug), non codés en dur ; chaque contexte est paramétré"
+          AC-038-03 "Un contexte est marqué par défaut ; une règle de sélection choisit parmi les contextes éligibles, et si aucun n'est éligible, le contexte marqué par défaut est exécuté"
+          AC-038-04 "Les versions release et debug rendent le même résultat ; la version debug enregistre en plus les traces (cf. US-026, deux exécutables distincts)"
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Parcours
+  // ---------------------------------------------------------------------------
+
+  // Proposés : parcours visés une fois l'annuaire typé (#29), l'évaluation (#27), l'évaluation de critère (#30) et la
+  // descente (#26) construits. Deux points d'entrée — partir des plannings d'un client, ou d'une description d'usine —
+  // débouchent tous deux sur un troisième parcours commun, « Générer et optimiser des solutions », qui exploite la
+  // récursivité de la Transformation (FEAT-014).
+  journey "Partir des plannings d'un client" for "Assembleur d'une chaîne d'optimisation" {
+    trigger "Un client fournit un planning réel et ce qu'il voudrait obtenir"
+    outcome "Des critères partagés départagent les plannings, et le modèle de simulation qui reproduit la solution est identifié"
+    steps {
+      step 1 {
+        action "Transcrit le planning réel fourni par le client en une solution"
+        system-response "Accueille la solution comme point de comparaison, sans modèle ni représentation encore"
+        channel app
+        emotional-tone neutral
+      }
+      step 2 {
+        action "Transcrit le planning souhaité, ou les pistes d'amélioration (ex. remplir davantage une machine), en une seconde solution"
+        system-response "Dispose d'au moins deux solutions comparables"
+        channel app
+        emotional-tone neutral
+      }
+      step 3 {
+        action "Construit avec le client les critères et leurs évaluations qui disent laquelle est meilleure"
+        system-response "Évalue les critères sur chaque solution et les ordonne"
+        channel app
+        emotional-tone confident
+      }
+      step 4 {
+        action "Remonte au modèle de simulation et à la représentation qui produisent cette solution"
+        system-response "Rejoue la solution depuis le modèle et sa représentation d'entrée"
+        channel app
+        emotional-tone delighted
+      }
+    }
+  }
+
+  journey "Partir d'une description d'usine" for "Assembleur d'une chaîne d'optimisation" {
+    trigger "Une usine est décrite dans un modèle textuel"
+    outcome "Un modèle rend une solution vraisemblable, figée, prête à servir de point de départ à l'optimisation"
+    steps {
+      step 1 {
+        action "Décrit l'usine dans un modèle textuel et lance une simulation"
+        system-response "Rend une solution à partir du modèle"
+        channel app
+        emotional-tone neutral
+      }
+      step 2 {
+        action "Regarde la solution, en graphique ou en la rejouant, et la challenge quand elle n'est pas crédible"
+        system-response "Expose la solution obtenue pour inspection"
+        channel app
+        emotional-tone anxious
+      }
+      step 3 {
+        action "Enrichit le modèle textuel jusqu'à ce que la solution soit vraisemblable, puis la fige"
+        system-response "Reproduit la solution figée à partir du modèle enrichi"
+        channel app
+        emotional-tone confident
+      }
+    }
+  }
+
+  journey "Générer et optimiser des solutions" for "Assembleur d'une chaîne d'optimisation" {
+    trigger "Au moins une solution vraisemblable et des critères existent (issus de l'un des deux parcours d'entrée)"
+    outcome "La récursivité de la Transformation produit et départage de nouvelles solutions, chacune rejouable à l'identique"
+    steps {
+      step 1 {
+        action "Réapplique une transformation d'optimisation sur une solution — ou une population de solutions — déjà obtenue"
+        system-response "Traite la solution comme une représentation d'entrée (récursivité de la Transformation, FEAT-014)"
+        channel app
+        emotional-tone neutral
+      }
+      step 2 {
+        action "Fait varier la graine, l'ordre ou les paramètres pour explorer d'autres solutions"
+        system-response "Produit à chaque relance une solution de plus"
+        channel app
+        emotional-tone neutral
+      }
+      step 3 {
+        action "Compare les solutions avec l'utilisateur pour affiner les critères et leurs évaluations"
+        system-response "Évalue les critères et ordonne les solutions"
+        channel app
+        emotional-tone confident
+      }
+      step 4 {
+        action "Rejoue par son adresse une évaluation surprenante, en version debug"
+        system-response "Produit la trace complète, identique au run d'origine"
+        channel app
+        emotional-tone delighted
+      }
+    }
+  }
+
+  // Parcours mécanique sur lequel s'appuie « Générer et optimiser des solutions » : chaque brique vient de l'annuaire
+  // typé (FEAT-007), et la compatibilité s'y vérifie à deux niveaux (technique puis sémantique).
+  journey "Assembler une chaîne d'optimisation" for "Assembleur d'une chaîne d'optimisation" {
+    trigger "Les briques existent dans l'annuaire typé et l'on veut en assembler une chaîne"
+    outcome "Une chaîne cohérente s'exécute avec une graine et se rejoue à l'identique ; un assemblage incohérent est refusé avant exécution"
+    steps {
+      step 1 {
+        action "Choisit un type — une représentation ou un modèle d'évaluation"
+        system-response "Liste, depuis l'annuaire typé, les briques qui consomment ou produisent ce type"
+        channel app
+        emotional-tone neutral
+      }
+      step 2 {
+        action "Assemble représentation, évaluation, évaluation de critère, comparateur et optimiseur par des cartes de paramètres"
+        system-response "Vérifie la compatibilité à deux niveaux — technique (format et coercition au schéma du type) puis sémantique (le type nommé attendu, ex. « représentation par répétition d'un job shop » et non un simple vecteur d'entiers) — et refuse avant exécution un assemblage incohérent en nommant les types en cause"
+        channel app
+        emotional-tone anxious
+      }
+      step 3 {
+        action "Lance l'optimisation avec une graine"
+        system-response "Rend la meilleure solution et son critère"
+        channel app
+        emotional-tone confident
+      }
+      step 4 {
+        action "Rejoue une évaluation surprenante par son adresse, en version debug"
+        system-response "Produit la trace complète, identique au run d'origine"
+        channel app
+        emotional-tone delighted
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Hypothèses de travail, risques
+  // ---------------------------------------------------------------------------
+
+  assumption "L'architecture rend atteignable un même résultat sur les deux plateformes, selon les implémentations" {
+    statement "L'architecture cljc permet qu'une même transformation ou optimisation rende le même résultat en clj et
+               en cljs, mais l'identité n'est pas automatique : elle dépend des implémentations retenues, et plusieurs
+               sources peuvent la rompre — les générateurs rapides propres à une plateforme (seul le portable est
+               identique des deux côtés, AC-001-06/07), les fonctions mathématiques (exp, log, pow non garanties au bit
+               près entre JVM et moteurs JS), l'arithmétique des entiers 64 bits (absents nativement en JavaScript,
+               débordements et divisions à coder soi-même), et l'ordre d'itération des collections non ordonnées (le
+               hachage diffère entre clj et cljs)"
+    impact-if-wrong "Si une de ces sources n'est pas maîtrisée, les tirages ou les calculs ne se rejouent plus d'une
+                     plateforme à l'autre et la reproductibilité inter-plateformes est perdue"
+    validation-plan "Tests cljc lancés des deux côtés pour chaque espace de noms ; écart E-19 à corriger"
+    status unvalidated
+    underpins "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005"
+  }
+
+  risk "Promesse de reproductibilité cassée" {
+    statement "Des lois, des durées de gammes ou un générateur partagé tirent hors du générateur du modèle (E-02, E-08,
+               E-10, E-01) : des résultats publiés ne se rejoueraient pas"
+    likelihood high
+    impact high
+    mitigation mitigate
+    owner "Mainteneur d'auto-opti"
+    threatens "Reproductibilité des tirages"
+  }
+
+  // ---------------------------------------------------------------------------
+  // Registre des décisions — contraintes
+  // ---------------------------------------------------------------------------
+
+  // Source : docs/wiki/design_decisions.org, décision 0 « Optimization DSL »
+  constraint "Bibliothèque d'optimisation dédiée, flexibilité avant vitesse" {
+    statement "Les besoins propres à l'optimisation sont rassemblés dans une bibliothèque dédiée, auto-opti, dont les
+               briques sont faites pour s'assembler ; la flexibilité (changer de modèle, de méthode, de paramètres)
+               prime sur la vitesse brute. auto-opti ne dépend d'aucune technologie de rendu ni d'aucun solveur"
+    source organizational
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-014"
+  }
+
+  // Source : docs/wiki/design_decisions.org, décision 1 « Optimization flexibility »
+  constraint "Chaîne configurée par cartes de paramètres et registres" {
+    statement "Chaque brique (générateur, loi, comparateur, évaluation, représentation) est configurée par une carte de
+               paramètres aux clés qualifiées par auto-opti et un registre par défaut, que l'utilisateur enrichit ou
+               remplace"
+    source technical
+    constrains "FEAT-001", "FEAT-002", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-010"
+  }
+
+  // Source : docs/wiki/design_decisions.org, décision 2 « Java efficiency, javascript compliancy »
+  constraint "Mêmes résultats sur la JVM et en JavaScript" {
+    statement "L'optimisation est possible sur toutes les plateformes et rend les mêmes résultats autant que possible,
+               surtout pour l'aléa : le code est écrit en cljc, les espaces de noms clj et cljs sont réservés aux
+               générateurs rapides propres à une plateforme"
+    source technical
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-008", "FEAT-011"
+  }
+
+  // Source : décision du mainteneur du 2026-12-08, issue #25
+  constraint "Gammes génériques" {
+    statement "Les gammes sont génériques, sans lien avec aucune famille de problèmes"
+    source organizational
+    constrains "FEAT-009"
+  }
+
+  // Source : décision du mainteneur du 2026-12-08, issue #28
+  constraint "Évaluations métier hors d'auto-opti" {
+    statement "Les vraies évaluations (décodage, simulation, programmation linéaire) vivent dans les projets qui les
+               utilisent ; auto-opti n'en garde qu'un exemple qui illustre le contrat"
+    source organizational
+    constrains "FEAT-006"
+  }
+
+  // Source : décisions du 2026-12-08 sur les issues #32 et #36
+  constraint "Scénarios et programmation linéaire hors d'auto-opti" {
+    statement "Le générateur de scénarios et la programmation linéaire sont des projets Automaton à part ; les issues
+               #32 et #36 y seront transférées"
+    source organizational
+    constrains "FEAT-006", "FEAT-011"
+  }
+
+  // Source : tasks.org, tâche 11 ; docstring de src/cljc/auto_opti/prng.cljc
+  constraint "Générateurs non cryptographiques" {
+    statement "Les générateurs d'auto-opti ne sont pas sûrs du point de vue cryptographique ; leur documentation interdit
+               leur usage pour les clés, les jetons, les sels de mots de passe et les nonces"
+    source technical
+    constrains "FEAT-001"
+  }
+
+  // Source : tasks.org, tâche 5
+  constraint "Contrat de générateur unique" {
+    statement "Le protocole auto-opti.prng.stateful/PRNG est le contrat canonique de tout générateur : les générateurs
+               rapides de la JVM et de JavaScript l'implémentent directement et sont inscrits dans le registre"
+    source technical
+    constrains "FEAT-001"
+  }
+
+  // Source : issue #12, « Points connus »
+  constraint "Lois injectées dans la simulation par un port" {
+    statement "Les lois de probabilité sont décidées côté auto-opti et injectées dans la simulation à l'assemblage, par
+               un port : auto-sim ne choisit pas ses lois"
+    source organizational
+    constrains "FEAT-002", "FEAT-009"
+  }
+
+  // Source : wiki hephaistox, design/Automaton-licences-fr.md (2026-12-08), grille des licences ; PR #24
+  constraint "Double licence AGPL-3.0 et commerciale" {
+    statement "auto-opti, composant d'optimisation qui porte la valeur commerciale, est distribué sous double licence :
+               AGPL-3.0 pour l'usage ouvert, et licence commerciale payante (COMMERCIAL.md, à finaliser avec un juriste)
+               pour l'usage fermé. Les fichiers du dépôt (LICENSE.md et pom.xml en CC BY-NC 4.0, package.json en MIT)
+               sont à mettre en conformité (écart E-23)"
+    source contractual
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-014"
+  }
+
+  // Source : wiki hephaistox, home.org, « Repositories »
+  constraint "Bibliothèque Automaton publique et indépendante" {
+    statement "Comme toute bibliothèque automaton, auto-opti est publique, open source, publiée sur Clojars, et aussi
+               indépendante que possible des autres bibliothèques : il ne dépend que d'auto-core parmi elles"
+    source organizational
+    constrains "FEAT-013"
+  }
+
+  // Source : wiki hephaistox, design/adr.org, ADR 001 « Domain code is in cljc » (statut Implemented), reprise du
+  // PRD d'auto-build
+  constraint "Code de domaine en cljc" {
+    statement "Tout code qui ne dépend pas d'une technologie est écrit en cljc, disponible sur toutes les plateformes ;
+               chaque technologie est enveloppée dans un espace de noms dédié. Dans auto-opti, seuls les générateurs
+               rapides propres à la JVM ou à JavaScript sont en clj ou en cljs"
+    source organizational
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-014"
+  }
+
+  // Source : wiki hephaistox, design/adr.org, ADR 002 « Documentation should be as close as possible from the usage »
+  // (statut Implemented), reprise du PRD d'auto-build
+  constraint "Aide au plus près de l'usage" {
+    statement "Quand une brique refuse une entrée (graine mal formée, nom inconnu d'un annuaire, paramètres invalides,
+               chaîne mal typée), elle dit ce qui ne va pas et ce qui était attendu, au lieu de renvoyer à une
+               documentation séparée"
+    source organizational
+    constrains "FEAT-001", "FEAT-002", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-014"
+  }
+
+  // Source : wiki hephaistox, design/adr.org, ADR 003 « Projects define their own CICD tasks » (statut Implemented),
+  // reprise du PRD d'auto-build ; bb.edn d'auto-opti
+  constraint "Tâches assemblées par chaque projet" {
+    statement "auto-opti assemble ses tâches (format, lint, tests, exemples, documentation, publication) dans son propre
+               bb.edn, à partir des fonctions d'auto-build, et y fixe ses paramètres (alias, port du REPL)"
+    source organizational
+    constrains "FEAT-013"
+  }
+
+  // Source : landing/socle/socle_commun.sysreq (REQ-COD-001, REQ-SEC-014, REQ-LIV-001, REQ-LIV-003), sur le modèle de la
+  // contrainte de même nom du PRD d'auto-core
+  constraint "Règles du socle applicables à une bibliothèque" {
+    statement "Le code ne décrit pas l'historique de ses modifications (REQ-COD-001) et aucune dépendance ne présente
+               de vulnérabilité publiée critique ou haute (REQ-SEC-014). Transposées à une bibliothèque (proposé),
+               les règles de livraison minimale valent pour ce qu'auto-opti transmet à ses consommateurs : aucune
+               dépendance d'exécution inutile (REQ-LIV-003) et aucune aide de test livrée dans les sources (REQ-LIV-001,
+               écart E-27). Les autres exigences du socle visent les applications : auto-opti ne l'adopte pas"
+    source organizational
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-014"
+  }
+
+  // ---------------------------------------------------------------------------
+  // Registre des décisions — questions ouvertes
+  // ---------------------------------------------------------------------------
+
+  open-question "Projet d'accueil de l'exécution d'expériences" {
+    question "L'exécution distribuée (#34) et l'artefact d'expérience (#35) vivent-ils dans auto-opti ou dans un projet
+              d'exécution d'expériences à part — et, par voisinage, le parallélisme local (#33) et les traces (#37) ?"
+    context "Décision du 2026-12-08 sur #34 et #35 : intention confirmée, projet d'accueil à décider. L'artefact
+             d'expérience est la racine des adresses des graines (REQ-GRA-002). Aucune exigence n'est écrite pour #34
+             et #35 ; celles de #33 et #37 sont dans auto-opti en attendant."
+    owner "Anthony Caumond"
+    deadline 2027-01-31
+    status open
+    blocks "FEAT-011", "FEAT-012"
+  }
+
+  open-question "Mise en conformité des fichiers de licence" {
+    question "Quand et comment remplacer les licences déclarées dans le dépôt par la double licence AGPL-3.0 et
+              commerciale ?"
+    context "Le fond est décidé (grille des licences du 2026-12-08, contrainte « Double licence AGPL-3.0 et
+             commerciale ») ; LICENSE.md et pom.xml déclarent encore CC BY-NC 4.0, package.json MIT (écart E-23). La PR
+             #24 propose le changement ; COMMERCIAL.md reste à finaliser avec un juriste."
+    owner "Anthony Caumond"
+    deadline 2027-01-31
+    status open
+    blocks "FEAT-013"
+  }
+
+  // ---------------------------------------------------------------------------
+  // Versions
+  // ---------------------------------------------------------------------------
+
+  release "R0 — Existant" {
+    target-date "2026-12-08"
+    theme "Ce que fait le code de la branche specy au commit 0d024a8, décrit par la rétro-spécification (#12)"
+    status shipped
+    includes {
+      "FEAT-001"
+      "FEAT-002"
+      "FEAT-003"
+      "FEAT-004"
+      "FEAT-005"
+      "FEAT-006"
+      "FEAT-007"
+      "FEAT-008"
+      "FEAT-009"
+      "FEAT-013"
+    }
+  }
+
+  release "R1 — Conformité aux spécifications" {
+    target-date "2026-12-31"
+    theme "Code conforme aux spécifications validées : écarts tranchés et corrigés (#14, #15)"
+    status planned
+    depends-on "R0 — Existant"
+    exit-criteria {
+      "Chaque exigence validée est couverte par un test ou par une issue d'écart ouverte"
+      "Toutes les lois du registre par défaut se rejouent à graine fixée"
+      "auto-js et auto-sim épinglent un commit d'origin/main"
+    }
+  }
+
+  release "R2 — Chaîne de bout en bout" {
+    target-date "2027 T1 (proposé)"
+    theme "Annuaire typé, évaluation à adresse, évaluation de critère, graines par adresse et descente stochastique"
+    status planned
+    depends-on "R1 — Conformité aux spécifications"
+    includes {
+      "FEAT-005"
+      "FEAT-006"
+      "FEAT-007"
+      "FEAT-009"
+      "FEAT-010"
+      "FEAT-011"
+      "FEAT-014"
+    }
+    exit-criteria {
+      "L'exemple de démonstration (#28) assemble une chaîne complète et passe bb examples"
+      "La descente stochastique sort de quarantaine avec ses tests par propriétés"
+    }
+  }
+
+  release "R3 — Exécution parallèle et traces" {
+    target-date "2027 (proposé)"
+    theme "Exécution parallèle générique (mécanisme et sonde de vivacité injectés, rejeu sur délai), et traces en version debug, stockées, récupérables et rejouables"
+    status planned
+    depends-on "R2 — Chaîne de bout en bout"
+    includes {
+      "FEAT-012"
+    }
+    exit-criteria {
+      "Une même expérience lancée en séquentiel puis en parallèle rend exactement les mêmes résultats (graines par adresse)"
+      "Une tâche volontairement bloquée est détectée par la sonde après le délai, rejouée, et rend la même valeur"
+      "La version debug rend le même résultat que la version normale ; ses traces sont stockées et récupérables après l'exécution, et rejouer une adresse reproduit sa trace à l'identique"
+    }
+  }
+}
