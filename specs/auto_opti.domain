@@ -497,6 +497,21 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // =======================================================================
+      // Entités
+      // =======================================================================
+
+      // Entité commune manipulée dans auto-opti ; les factories spécialisées (job shop…) restent dehors (cf. contrainte).
+      entity Scenario :: "Point de départ commun à toute expérimentation : le problème à optimiser, manipulable de façon générique [à construire ; factories spécialisées hors d'auto-opti]" {
+        identity id : string
+        fields {
+          modele : ModeleDuProbleme required :: "Le problème (instance), fourni par une factory spécialisée"
+          typeDeRepresentation : TypeDeRepresentation required :: "Type de représentation attendu en entrée de la chaîne"
+          contraintes : list<string> optional :: "Contraintes à afficher, générées par la factory (cf. ContrainteAffichable)"
+        }
+        // NOTE: contrat commun de manipulation à détailler ; auto-opti ne fournit aucune factory.
+      }
+
+      // =======================================================================
       // Valeurs
       // =======================================================================
 
@@ -527,8 +542,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/eval.cljc (eval-map, résultat de eval-fn)
-      // NOTE: besoin à spécifier (#52) — présentation des solutions : ordonnancement et planning (type lignes Excel) ;
-      // à concevoir, à arbitrer avec la contrainte d'indépendance du rendu.
+      // NOTE: la présentation d'une solution (ordonnancement, planification) est modélisée dans le module
+      // PresentationDesSolutions (#52, PRD FEAT-015).
       value Solution :: "Résultat de l'évaluation d'une représentation ; forme libre (pour montecarloPi, l'estimation de π)" {
         fields {
           contenu : map<string, string> required
@@ -827,6 +842,98 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
     } // module Gammes
+
+    // #########################################################################
+    // Présentation générique des solutions (à construire, #52 ; PRD FEAT-015)
+    // #########################################################################
+    module PresentationDesSolutions :: "Présentation générique d'une solution — discrète (ordonnancement) ou continue (planification) —, source des rendus ; auto-opti reste indépendant du rendu [à construire, #52]" {
+      depends on { ChaineDOptimisation, VariablesTemporelles }
+
+      // =======================================================================
+      // Enums
+      // =======================================================================
+
+      enum ModeDOrdonnancement :: "Classe d'ordonnancements visée au recalage [à construire]" {
+        tous :: "Tous les ordonnancements admissibles"
+        semiActif :: "Aucune opération ne peut commencer plus tôt sans changer l'ordre"
+        actif :: "Aucune opération ne peut commencer plus tôt sans en retarder une autre"
+      }
+
+      // =======================================================================
+      // Valeurs
+      // =======================================================================
+
+      value Ressource :: "Ressource utilisée par une opération [à construire]" {
+        fields {
+          nom : string required
+          renouvelable : boolean required :: "Renouvelable (machine) ou consommable (non renouvelable)"
+          quantite : decimal optional :: "Quantité disponible ou consommée"
+        }
+      }
+
+      value Operation :: "Opération d'un ordonnancement : ce qu'on affiche [à construire]" {
+        fields {
+          nom : string required
+          duree : decimal required
+          machine : string optional
+          ressources : list<Ressource> optional
+          debut : decimal optional :: "Date de début, bornée min/max par le graphe disjonctif"
+        }
+      }
+
+      value Ordonnancement :: "Forme discrète : opérations, graphe de précédence, et ordonnancement en graphe disjonctif (bornes min/max) [à construire]" {
+        fields {
+          operations : list<Operation> required
+          precedence : map<string, string> required :: "Graphe de précédence entre opérations, générique"
+          modeRecalage : ModeDOrdonnancement default("semiActif")
+        }
+      }
+
+      value LigneDePlanification :: "Ligne d'un tableau de planification : une valeur par tranche, et des caractéristiques [à construire]" {
+        fields {
+          id : string required
+          caracteristiques : map<string, string> required :: "Servent au filtrage et au regroupement des lignes"
+          valeurParTranche : map<string, decimal> required :: "Une valeur par tranche de temps (cf. VariablesTemporelles)"
+        }
+      }
+
+      value Planification :: "Forme continue : tableau de lignes, colonnes par tranches de temps à durée variable reliées à leurs dates [à construire]" {
+        fields {
+          lignes : list<LigneDePlanification> required
+          tranches : map<string, string> required :: "Chaque tranche reliée à ses dates (durée variable) ; colonnes affichées = dates"
+        }
+        // NOTE: modifier une cellule met à jour les agrégats ; modifier un agrégat redistribue sur les lignes (cf. VariablesTemporelles).
+      }
+
+      value ContrainteAffichable :: "Une contrainte à afficher : une ligne, avec ses caractéristiques [à construire]" {
+        fields {
+          libelle : string required
+          caracteristiques : map<string, string> required :: "Ex. machine, produit — pour filtrer et regrouper"
+        }
+        // NOTE: générées par la factory du scénario (ex. job shop) ; auto-opti les affiche sans détail métier.
+      }
+
+      // =======================================================================
+      // Services
+      // =======================================================================
+
+      domain service ReevaluerUnePresentation :: "Mécanisme général : une présentation se construit d'une solution et rend une représentation d'où l'on réévalue [à construire]" {
+        presenterOrdonnancement(solution: Solution) : Ordonnancement :: "Présente une solution sous forme discrète" {
+          safe
+        }
+        presenterPlanification(solution: Solution) : Planification :: "Présente une solution sous forme continue" {
+          safe
+        }
+        versRepresentation(ordonnancement: Ordonnancement) : Representation :: "Rend la représentation sous-jacente d'une présentation modifiée (même principe pour une planification)" {
+          safe
+        }
+        reevaluer(representation: Representation, evaluation: Evaluation) : Solution :: "Réévalue ; l'évaluation applique sa normalisation, donc la solution rendue n'est pas forcément la décision de l'utilisateur" {
+          safe
+          // NOTE: vérifier les contraintes en respectant au mieux la décision (ex. sans déplacer les dates posées) — recalage fin à spécifier ; le semi-actif n'est qu'une illustration.
+        }
+      }
+
+    } // module PresentationDesSolutions
 
   } // context AutoOpti
 
