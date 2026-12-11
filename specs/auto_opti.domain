@@ -628,6 +628,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           nom : NomDEvaluation required
           documentation : string required :: "[::opti/doc]"
           typeDeRepresentation : TypeDeRepresentation required :: "Type de représentation consommé [::opti/rep-type]"
+          supporteSuivi : boolean required :: "Métadonnée de la technologie : vrai si l'évaluation peut appeler la fonction de suivi et être arrêtée en cours ; faux pour des technologies non interruptibles (p. ex. certains solveurs de programmation linéaire)"
         }
         operations {
           validerParametres(parametres: map, modele: ModeleDuProbleme) : RapportDeValidation :: "[::opti/valid-pars]" {
@@ -638,6 +639,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             // La compatibilité de type n'est pas vérifiable sur l'instance : la représentation ne porte pas son
             // type. C'est la chaîne/transformation qui garantit que la représentation reçue est du type consommé
             // (typeDeRepresentation), en reliant le type de sortie d'une étape au type d'entrée de la suivante.
+            // Le suivi n'est honoré que si l'évaluation déclare supporteSuivi ; sinon il est ignoré (technologies
+            // non interruptibles, p. ex. programmation linéaire).
           }
         }
         // NOTE: le type de solution produit n'est pas déclaré (annuaire typé complet à construire, #29) ; le contrat
