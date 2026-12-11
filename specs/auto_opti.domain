@@ -870,6 +870,32 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         actif :: "Aucune opération ne peut commencer plus tôt sans en retarder une autre"
       }
 
+      enum EtatDeRetouche :: "Cycle de vie d'une session de retouche [à construire]" {
+        enEdition :: "L'utilisateur modifie la présentation"
+        enAttenteDeReevaluation :: "Modifications pas encore renvoyées au moteur"
+        reevaluee :: "Réévaluée par le moteur"
+      }
+
+      // =======================================================================
+      // Entités
+      // =======================================================================
+
+      // Quand une présentation est affichée, l'utilisateur la retouche (déplace des opérations) : il fabrique une
+      // solution modifiée qui vit et attend une réévaluation. Cycle de vie réel → entité. L'état d'affichage pur
+      // (zoom, sélection, deux vues d'un même diagramme) reste côté web, hors du domaine d'auto-opti.
+      entity SessionDeRetouche :: "Retouche par l'utilisateur d'une solution présentée, en attente de réévaluation : identité propre et cycle de vie [à construire]" {
+        identity id : string
+        fields {
+          base : Solution required :: "La solution présentée dont part la retouche"
+          representationRetouchee : Representation optional :: "Représentation issue de la présentation modifiée, en attente ; vide tant qu'on n'a pas renvoyé au moteur"
+          resultat : Solution optional :: "Solution réévaluée — pas forcément la décision brute de l'utilisateur : l'évaluation normalise"
+          etat : EtatDeRetouche required :: "Où en est la retouche"
+        }
+        // NOTE: s'appuie sur ReevaluerUnePresentation (versRepresentation puis reevaluer).
+        // NOTE: identité propre — deux retouches de la même solution sont distinctes ; un même diagramme peut
+        // d'ailleurs être affiché deux fois, chaque vue avec son propre état d'affichage (côté web).
+      }
+
       // =======================================================================
       // Valeurs
       // =======================================================================
