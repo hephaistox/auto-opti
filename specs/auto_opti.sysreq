@@ -725,13 +725,12 @@ requirements "Évaluations" scoped-to Evaluations {
 
   // À construire : contrat d'évaluation (issue #27) et exemple de démonstration (issue #28).
 
-  REQ-EVA-009 "Évaluation déterministe à adresse fixée" : event-driven
+  REQ-EVA-009 "Évaluation déterministe à graine fixée" : event-driven
     depends-on REQ-GRA-001
     source "AC-013-01 ; issue #27"
-    :: "À construire (issue #27) : une évaluation déterministe, rejouable et comparable entre solutions"
-    "Quand une évaluation reçoit une instance indexée, une représentation et une adresse, auto-opti doit lui fournir la
-     graine dérivée de l'adresse, de sorte que deux appels avec la même représentation et la même adresse donnent la
-     même solution."
+    :: "À construire (issue #27) : l'évaluation reçoit une graine — la dérivation par adresse relève de l'expérimentation — et reste rejouable et comparable entre solutions"
+    "Quand une évaluation reçoit une instance indexée, une représentation et une graine, auto-opti doit rendre la même
+     solution pour deux appels de même représentation et de même graine."
     priority should
 
   REQ-EVA-010 "Enchaînement d'évaluations" : event-driven
