@@ -554,10 +554,12 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       value Representation :: "Ce que l'optimiseur cherche : une donnée de forme déclarée par son type [rep]" {
         fields {
           type : TypeDeRepresentation required
-          contenu : map<string, string> required :: "Donnée validée par le schéma Malli du type"
+          contenu : map required :: "Opaque : forme non spécifiée ici, validée par le schéma Malli du type"
         }
-        // NOTE: le document de conception veut une représentation faite d'indices denses relatifs à une instance
-        // indexée ; le code n'a qu'un type, une graine.
+        // On ne spécifie rien du contenu : c'est le type qui porte le sens. L'enrichissement futur (vérifier
+        // qu'une représentation colle à l'évaluation qui suit, grammaire de la transformation) sera de la
+        // métadonnée sur les TYPES de représentation, via leurs registres, pas sur l'instance.
+        // Aujourd'hui le seul type est :seed, soit { :seed uuid }.
       }
 
       // source: src/cljc/auto_opti/rep.cljc (valid-rep), src/cljc/auto_opti/eval.cljc (eval-map)
@@ -571,7 +573,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_opti/eval.cljc, docs/wiki/eval.org
       value ModeleDuProbleme :: "Description du problème à résoudre, gérée par l'optimiseur, connue d'avance [model]" {
         fields {
-          donnees : map<string, string> required :: "Libre ; pour montecarloPi : rayon (radius) et nombre d'itérations (iterations), entiers"
+          donnees : map required :: "Opaque ; pour montecarloPi : rayon (radius) et nombre d'itérations (iterations), entiers"
         }
         // NOTE: c'est le plus proche de l'« instance indexée » de la conception, sans normalisation ni indices.
       }
@@ -581,7 +583,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // PresentationDesSolutions (#52, PRD FEAT-015).
       value Solution :: "Résultat de l'évaluation d'une représentation ; forme libre (pour montecarloPi, l'estimation de π)" {
         fields {
-          contenu : map<string, string> required
+          contenu : map required :: "Opaque : forme non spécifiée, dépend de l'évaluation"
         }
       }
 
@@ -602,7 +604,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           typeDeRepresentation : TypeDeRepresentation required :: "Type de représentation consommé [::opti/rep-type]"
         }
         operations {
-          validerParametres(parametres: map<string, string>, modele: ModeleDuProbleme) : RapportDeValidation :: "[::opti/valid-pars]" {
+          validerParametres(parametres: map, modele: ModeleDuProbleme) : RapportDeValidation :: "[::opti/valid-pars]" {
             safe
           }
           evaluer(representation: Representation) : Solution :: "Évalue une représentation, en appelant à chaque itération la fonction de suivi si elle est donnée [::opti/eval-fn]" {
@@ -670,7 +672,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_opti/eval.cljc
       domain service AnnuaireDesEvaluations :: "Annuaire des évaluations, à enrichir par l'utilisateur [auto-opti.eval/registry]" {
         operations {
-          construire(nom: NomDEvaluation, parametres: map<string, string>, modele: ModeleDuProbleme) : Evaluation :: "Valide les paramètres et le modèle puis renvoie l'évaluation prête à recevoir une représentation ; sinon le rapport d'erreurs [eval-map]" {
+          construire(nom: NomDEvaluation, parametres: map, modele: ModeleDuProbleme) : Evaluation :: "Valide les paramètres et le modèle puis renvoie l'évaluation prête à recevoir une représentation ; sinon le rapport d'erreurs [eval-map]" {
             safe
           }
         }
@@ -948,7 +950,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       value Optimiseur :: "Un optimiseur de l'annuaire, construit depuis une carte de paramètres [à construire]" {
         fields {
           nom : NomDOptimiseur required
-          parametres : map<string, string> optional :: "Paramètres propres à l'optimiseur"
+          parametres : map optional :: "Paramètres propres à l'optimiseur"
         }
       }
 
@@ -1003,7 +1005,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       spi interface PortDExecution :: "Ce que l'orchestrateur attend d'un support d'exécution, local ou distant ; mêmes verbes des deux côtés [à construire]" {
         describes AdaptateurLocal
         describes AdaptateurDistant
-        lancer(instance: string, donnees: map<string, string>) : string :: "Lance une instance avec ses données ; rend son identifiant"
+        lancer(instance: string, donnees: map) : string :: "Lance une instance avec ses données ; rend son identifiant"
         etat(instance: string) : EtatDInstance :: "État courant de l'instance"
         arreter(instance: string) : boolean :: "Arrête l'instance"
         recuperer(instance: string) : Solution :: "Récupère le résultat quand l'instance est terminée"
