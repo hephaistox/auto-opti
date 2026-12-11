@@ -526,6 +526,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/eval.cljc (eval-map, résultat de eval-fn)
+      // NOTE: besoin à spécifier (#52) — présentation des solutions : ordonnancement et planning (type lignes Excel) ;
+      // à concevoir, à arbitrer avec la contrainte d'indépendance du rendu.
       value Solution :: "Résultat de l'évaluation d'une représentation ; forme libre (pour montecarloPi, l'estimation de π)" {
         fields {
           contenu : map<string, string> required
