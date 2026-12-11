@@ -6,13 +6,13 @@
 // Les raisons marquées « déduite » sont à confirmer à la relecture. Les exigences « à construire » n'ont pas encore de
 // code : leur source cite l'issue qui les décrit.
 // Le système nommé dans les énoncés est « auto-opti » : la bibliothèque clj/cljs/cljc de briques d'optimisation
-// discrète et de simulation (générateurs, lois, statistiques, critères, évaluations, variables temporelles, gammes),
+// discrète et de simulation (générateurs, lois, statistiques, critères, évaluations, variables temporelles),
 // agnostique de toute technologie de rendu ou de solveur.
 // Hors périmètre, sans exigence : générateur de scénarios (#32) et programmation linéaire (#36), projets Automaton à
 // part ; exécution distribuée (#34) et artefact d'expérience (#35), projet d'accueil non décidé.
 // Contextes : Générateurs pseudo-aléatoires (PRN), Lois de probabilité (LOI), Échantillons (ECH), Mathématiques
 // portables (MAT), Comparaison de critères (CRI), Évaluations (EVA), Représentations et annuaire typé (REP), Variables
-// temporelles (VTB), Gammes (GAM), Optimiseurs (OPT), Graines par adresse (GRA), Exécution et traces (EXE),
+// temporelles (VTB), Optimiseurs (OPT), Graines par adresse (GRA), Exécution et traces (EXE),
 // exigences non fonctionnelles (NFR).
 
 // -----------------------------------------------------------------------------
@@ -345,7 +345,7 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-017 "Loi catégorielle" : ubiquitous
     source "AC-005-04 ; src/cljc/auto_opti/proba_dist/impl/category.cljc:Category ; test:
             test/cljc/auto_opti/proba_dist/impl/category_test.cljc:assembly-test"
-    :: "Choisir une catégorie (une gamme, un produit) selon des poids qui ne somment pas forcément à 1"
+    :: "Choisir une catégorie (une catégorie, un produit) selon des poids qui ne somment pas forcément à 1"
     "auto-opti doit tirer, pour la loi categorical, chaque catégorie avec une probabilité égale à son poids divisé par
      la somme des poids."
     priority must
@@ -987,60 +987,6 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     :: "Déduite : une variable agrégée hérite de la valeur par défaut de la variable qu'elle enveloppe"
     "Quand un utilisateur demande la valeur par défaut d'une variable agrégée, auto-opti doit rendre celle de la
      variable enveloppée."
-    priority should
-}
-
-// -----------------------------------------------------------------------------
-// Gammes
-// -----------------------------------------------------------------------------
-
-requirements "Gammes" scoped-to Gammes {
-  prd-source "auto_opti.prd"
-
-  REQ-GAM-001 "Gammes génériques" : ubiquitous
-    source "Constraint: Gammes génériques ; AC-021-01 ; src/cljc/auto_opti/routings.cljc ; issue #25 ; décision du mainteneur"
-    :: "Les gammes servent en simulation comme en optimisation, quelle que soit la famille de problèmes"
-    "auto-opti doit décrire un modèle de gammes comme une map d'identifiants de gamme vers une suite ordonnée
-     d'opérations, chacune avec une machine et une durée constante ou aléatoire, sans lien avec une famille de
-     problèmes particulière."
-    priority must
-
-  REQ-GAM-002 "Machines d'un modèle" : event-driven
-    source "AC-021-02 ; src/cljc/auto_opti/routings.cljc:machines ; test: test/cljc/auto_opti/routings_test.cljc:machines-test"
-    :: "Connaître les ressources d'un modèle"
-    "Quand un utilisateur demande les machines d'un modèle de gammes, auto-opti doit rendre la liste triée et sans
-     doublon des machines de toutes ses opérations, vide si le modèle n'a pas de gamme."
-    priority must
-
-  REQ-GAM-003 "Durées tirées" : event-driven
-    depends-on REQ-LOI-004
-    source "AC-021-03 ; src/cljc/auto_opti/routings.cljc:start ; test: test/cljc/auto_opti/routings_test.cljc:start-test"
-    :: "Une durée est constante ou suit une loi, au choix du modèle"
-    "Quand un modèle de gammes est démarré avec un générateur, auto-opti doit transformer la durée de chaque opération
-     en loi, une durée numérique restant constante, et ajouter à chaque gamme son identifiant."
-    priority must
-
-  REQ-GAM-004 "Loi de choix d'une gamme" : event-driven
-    depends-on REQ-LOI-017
-    source "AC-021-03 ; src/cljc/auto_opti/routings.cljc:start ; test: test/cljc/auto_opti/routings_test.cljc:start-test"
-    :: "Les produits suivent leurs gammes dans des proportions données"
-    "Quand un modèle de gammes est démarré avec un générateur, auto-opti doit lui ajouter une loi catégorielle de choix
-     de gamme, tirée avec ce générateur, de poids la probabilité de chaque gamme, 1 par défaut."
-    priority must
-
-  REQ-GAM-005 "Tirage d'une gamme" : event-driven
-    depends-on REQ-GAM-004
-    source "AC-021-04 ; src/cljc/auto_opti/routings.cljc:pick-route-id ; test: test/cljc/auto_opti/routings_test.cljc"
-    :: "Choisir la gamme d'un nouveau produit"
-    "Quand un utilisateur tire une gamme d'un modèle démarré, auto-opti doit rendre l'identifiant d'une gamme selon la
-     loi de choix du modèle."
-    priority must
-
-  REQ-GAM-006 "Schéma des gammes" : ubiquitous
-    depends-on REQ-GAM-001
-    source "AC-022-01 ; issue #25"
-    :: "À construire (issue #25) : documenter et vérifier la forme des gammes"
-    "auto-opti doit décrire par un schéma Malli documenté et testé la gamme, l'opération et la probabilité d'une gamme."
     priority should
 }
 

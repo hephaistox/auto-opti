@@ -11,7 +11,7 @@ product "auto-opti" {
 
   vision "auto-opti rassemble les briques d'optimisation discrète et de simulation d'Automaton : générateurs
           pseudo-aléatoires, lois de probabilité, statistiques, mathématiques portables, critères et leur comparaison,
-          évaluations, représentations, variables temporelles, gammes, optimiseurs, et le cadre d'assemblage qui
+          évaluations, représentations, variables temporelles, optimiseurs, et le cadre d'assemblage qui
           enchaîne ces briques en une chaîne d'optimisation. Agnostiques de toute technologie
           de rendu ou de solveur, configurées par des cartes de paramètres et des registres, elles s'assemblent en une
           chaîne représentation → évaluation → solution → évaluation de critère → critère, pilotée par un optimiseur
@@ -121,7 +121,7 @@ product "auto-opti" {
   job "Modéliser l'aléa et le temps d'une simulation" {
     persona "Développeur d'une bibliothèque Automaton"
     statement "Quand je modélise un atelier ou un flux,
-               je veux décrire ses durées, ses choix et ses grandeurs dans le temps avec des lois, des gammes et des
+               je veux décrire ses durées, ses choix et ses grandeurs dans le temps avec des lois et des
                variables temporelles prêtes à l'emploi,
                afin de me concentrer sur le modèle et non sur les outils."
     type functional
@@ -185,10 +185,9 @@ product "auto-opti" {
 
   evidence "Rétro-spécification d'auto-opti" {
     type domain-expertise
-    summary "La rétro-spécification (#12) relève 36 écarts, dont cinq cassent la reproductibilité ou la portabilité :
-             16 lois de kixi-stats ignorent le générateur (E-02), les durées des gammes ne prennent pas le générateur
-             du modèle (E-08), la loi normale fait sauter le générateur partagé (E-10), des constantes diffèrent entre
-             clj et cljs (E-19), src/cljs absent des :paths (E-25)."
+    summary "La rétro-spécification (#12) relève 36 écarts, dont quatre cassent la reproductibilité ou la portabilité :
+             16 lois de kixi-stats ignorent le générateur (E-02), la loi normale fait sauter le générateur partagé
+             (E-10), des constantes diffèrent entre clj et cljs (E-19), src/cljs absent des :paths (E-25)."
     source-reference "specs/ecarts.md ; specs/sysreq-gaps.report"
     date 2026-12-08
     confidence strong
@@ -604,33 +603,6 @@ product "auto-opti" {
     }
   }
 
-  feature FEAT-009 "Gammes" {
-    summary "Décrire des gammes génériques (suites d'opérations sur des machines, durées constantes ou aléatoires), les
-             démarrer avec un générateur et tirer la gamme d'un nouveau produit"
-    persona "Développeur d'une bibliothèque Automaton"
-    value-proposition "Un modèle de flux prêt pour la simulation comme pour l'optimisation, sans lien avec une famille de problèmes"
-    priority should
-    status delivered
-    addresses "Modéliser l'aléa et le temps d'une simulation"
-    advances "Chaîne d'optimisation de bout en bout"
-    stories {
-      US-021 "En tant que développeur, je veux décrire et démarrer un modèle de gammes,
-              afin de faire circuler des produits dans une simulation." {
-        acceptance-criteria {
-          AC-021-01 "Un modèle de gammes associe des identifiants de gamme à des suites d'opérations (machine, durée), sans référence à une famille de problèmes"
-          AC-021-02 "Les machines d'un modèle se listent, triées et sans doublon"
-          AC-021-03 "Démarrer un modèle construit, pour chaque durée, une loi (constante ou aléatoire) et une loi de choix de gamme selon la probabilité de chaque gamme — sans générateur"
-          AC-021-04 "La gamme d'un nouveau produit et l'évaluation d'un temps de process (tirage d'une durée) prennent un générateur fourni au moment du tirage ; un modèle entièrement déterministe (durées constantes, choix déterministe) se tire sans générateur ni graine"
-        }
-      }
-      US-022 "À construire (#25) — En tant que développeur, je veux que la forme d'une gamme soit documentée et vérifiée." {
-        acceptance-criteria {
-          AC-022-01 "Gamme, opération et probabilité d'une gamme sont décrites par un schéma Malli documenté et testé"
-        }
-      }
-    }
-  }
-
   feature FEAT-010 "Optimiseurs" {
     summary "Optimiseurs génériques qui ne connaissent que l'espace de représentation ; le premier est la descente
              stochastique, aujourd'hui en quarantaine"
@@ -1009,7 +981,7 @@ product "auto-opti" {
                briques sont faites pour s'assembler ; la flexibilité (changer de modèle, de méthode, de paramètres)
                prime sur la vitesse brute. auto-opti ne dépend d'aucune technologie de rendu ni d'aucun solveur"
     source organizational
-    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-014"
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-014"
   }
 
   // Source : docs/wiki/design_decisions.org, décision 1 « Optimization flexibility »
@@ -1031,12 +1003,6 @@ product "auto-opti" {
   }
 
   // Source : décision du mainteneur du 2026-12-08, issue #25
-  constraint "Gammes génériques" {
-    statement "Les gammes sont génériques, sans lien avec aucune famille de problèmes"
-    source organizational
-    constrains "FEAT-009"
-  }
-
   // Source : décision du mainteneur du 2026-12-08, issue #28
   constraint "Évaluations métier hors d'auto-opti" {
     statement "Les vraies évaluations (décodage, simulation, programmation linéaire) vivent dans les projets qui les
@@ -1076,7 +1042,7 @@ product "auto-opti" {
     statement "Les lois de probabilité sont décidées côté auto-opti et injectées dans la simulation à l'assemblage, par
                un port : auto-sim ne choisit pas ses lois"
     source organizational
-    constrains "FEAT-002", "FEAT-009"
+    constrains "FEAT-002"
   }
 
   // Source : wiki hephaistox, design/Automaton-licences-fr.md (2026-12-08), grille des licences ; PR #24
@@ -1086,7 +1052,7 @@ product "auto-opti" {
                pour l'usage fermé. Les fichiers du dépôt (LICENSE.md et pom.xml en CC BY-NC 4.0, package.json en MIT)
                sont à mettre en conformité (écart E-23)"
     source contractual
-    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-014"
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-014"
   }
 
   // Source : wiki hephaistox, home.org, « Repositories »
@@ -1104,7 +1070,7 @@ product "auto-opti" {
                chaque technologie est enveloppée dans un espace de noms dédié. Dans auto-opti, seuls les générateurs
                rapides propres à la JVM ou à JavaScript sont en clj ou en cljs"
     source organizational
-    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-014"
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-011", "FEAT-014"
   }
 
   // Source : wiki hephaistox, design/adr.org, ADR 002 « Documentation should be as close as possible from the usage »
@@ -1135,7 +1101,7 @@ product "auto-opti" {
                dépendance d'exécution inutile (REQ-LIV-003) et aucune aide de test livrée dans les sources (REQ-LIV-001,
                écart E-27). Les autres exigences du socle visent les applications : auto-opti ne l'adopte pas"
     source organizational
-    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-014"
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-014"
   }
 
   // ---------------------------------------------------------------------------
@@ -1171,7 +1137,6 @@ product "auto-opti" {
       "FEAT-006"
       "FEAT-007"
       "FEAT-008"
-      "FEAT-009"
       "FEAT-013"
     }
   }
@@ -1197,7 +1162,6 @@ product "auto-opti" {
       "FEAT-005"
       "FEAT-006"
       "FEAT-007"
-      "FEAT-009"
       "FEAT-010"
       "FEAT-011"
       "FEAT-014"
