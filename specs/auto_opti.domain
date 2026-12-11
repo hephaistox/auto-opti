@@ -627,8 +627,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         fields {
           contenu : opaque required :: "Ce qu'on compare ; forme non présumée, lue par la ComparaisonDeCriteres"
         }
-        // NOTE: la comparaison est fournie par ComparaisonDeCriteres, via l'un des comparateurs du registre par
-        // défaut (smaller, bigger, hierarchise, weightedSum, strict), et rend un ResultatDeComparaison.
+        // NOTE: la comparaison est fournie par ComparaisonDeCriteres et rend un ResultatDeComparaison. Le registre
+        // est OUVERT : smaller, bigger, hierarchise, weightedSum, strict ne sont que les comparateurs par défaut,
+        // de simples outils. La comparabilité est un contrat que les domaines métier, voire les applications,
+        // implémentent avec leurs propres comparateurs.
         // NOTE: évaluation de critère (solution → critère, agrégation des réplications) — à construire (#30) ;
         // l'exemple de bout en bout la code à la main.
       }
