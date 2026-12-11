@@ -90,6 +90,13 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
   externalSystem Clojars :: "Dépôt Maven de bibliothèques Clojure" {
     provides PublicationDeBibliotheque
   }
+  // Le Rendu web (à construire) est bâti sur le socle, comme Agora, et aligné sur sa stack et ses versions.
+  externalSystem Socle :: "Socle web d'Hephaistox (stack cljs/React, intégré comme dans Agora) sur lequel s'appuie le Rendu web [à construire]" {
+    provides StackWeb
+  }
+  externalSystem Landing :: "Site landing d'Hephaistox où sont publiés les démonstrateurs d'auto-opti (Monte-Carlo, Gantt de job shop) [à construire]" {
+    consumes RenduDesDemonstrateurs
+  }
 
   system AutoOpti :: "Bibliothèque cljc de briques d'optimisation : générateurs pseudo-aléatoires, lois de probabilité, statistiques, comparaison de critères, évaluations, représentations, variables temporelles" {
 
@@ -521,7 +528,17 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       component PortDExecution :: "Port hexagonal à quatre verbes (lancer une instance avec ses données, interroger son état, l'arrêter, récupérer son résultat), identique en local et à distance ; adaptateurs local (pool de threads) et distant (REST, attente asynchrone Clojure) [PRD FEAT-012, à construire]"
       component Transformation :: "Abstraction récursive : d'une représentation (éventuellement une population) et d'un contexte (graine, adresse) vers une solution et l'arbre des traces ; enchaîne évaluations et optimiseurs et connaît le type de chaque élément [PRD FEAT-014, à construire]"
       component Experimentation :: "Racine d'agrégat au cycle de vie long (déclarée → exécution → analyse → revue → conservation) ; dérive les graines par adresse ; porte l'optimisation en cours et les sessions de retouche [domaine, à construire]"
-      component PresentationDesSolutions :: "Présentations d'une solution (ordonnancement, planification, courbe d'avancement) reconvertibles en représentation, avec retouche utilisateur en attente de réévaluation [PRD FEAT-015, à construire]"
+      component PresentationDesSolutions :: "Présentations d'une solution (ordonnancement, planification, courbe d'avancement) reconvertibles en représentation ; interface métier (sélection du viewport, traduction inverse) implémentée dehors ; algorithmes génériques cljc : placement via l'agrégateur de tranches du moteur, coloration par registre, regroupement des lignes [PRD FEAT-015, à construire]"
+    }
+
+    // =========================================================================
+    // Rendu web — couche cljs par-dessus le noyau portable, bâtie sur le socle (à construire)
+    // =========================================================================
+    // Seul le noyau portable (cljc) est tenu à l'indépendance technologique ; le Rendu web, lui, dépend du socle. Même
+    // projet auto-opti ; séparation possible plus tard.
+    container RenduWeb :: "Couche cljs d'auto-opti, par-dessus le noyau portable et bâtie sur le socle : dessine les présentations et porte l'état d'interface ; alimente les démonstrateurs de la landing [à construire]" {
+      component GanttWeb :: "Dessin du Gantt d'ordonnancement et état d'interface local (zoom, déplacement, autofit, sélection, survol, tiroir de propriétés, chemin critique mis en évidence, animations CSS des retouches) [à construire]"
+      component DemonstrateursLanding :: "Démonstrateurs publiés sur la landing (Monte-Carlo, Gantt de job shop), bâtis avec le Rendu web [à construire]"
     }
 
     // =========================================================================
