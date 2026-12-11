@@ -18,7 +18,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
 
   // NOTE: classification to confirm — c'est la chaîne représentation → évaluation → solution → critère du document
   // de conception ; paquets rep, eval, crit-comp.
-  subdomain ExperimentationEnOptimisation core :: "Assembler la chaîne typée — représentation → évaluation → solution → critère — et comparer les solutions"
+  subdomain ExperimentationEnOptimisation core :: "À partir d'un scénario (entité commune à tous les scénarios, construite hors d'auto-opti par une factory spécialisée), assembler la chaîne typée — représentation → évaluation → solution → critère — et comparer les solutions"
+  // NOTE: l'entité Scénario (contrat commun de manipulation) est à détailler dans le modèle tactique ; les factories spécialisées (job shop…) restent hors d'auto-opti.
   // Algorithmes d'optimisation : métaheuristiques et exploration de paramètres, enchaînés par la Transformation
   // récursive (FEAT-010, FEAT-014 ; paquet iterative, en partie à construire).
   subdomain Optimisation core :: "Optimiser une solution par des métaheuristiques (descentes déterministes et stochastiques, recuit simulé, kangourou) et par exploration de paramètres, en enchaînant les briques via la Transformation récursive"

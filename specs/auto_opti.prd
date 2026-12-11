@@ -1003,11 +1003,13 @@ product "auto-opti" {
   }
 
   // Source : décisions du 2026-12-08 sur les issues #32 et #36
-  constraint "Scénarios et programmation linéaire hors d'auto-opti" {
-    statement "Le générateur de scénarios et la programmation linéaire sont des projets Automaton à part ; les issues
-               #32 et #36 y seront transférées"
+  constraint "Factories de scénarios et solveurs hors d'auto-opti" {
+    statement "auto-opti porte l'entité Scénario et sa manipulation commune (contrat commun à tous les scénarios) ; en
+               revanche, les factories spécialisées qui construisent un scénario concret (job shop…) et les solveurs
+               (programmation linéaire) restent des projets Automaton à part — auto-opti peut appeler un solveur via
+               l'adaptateur REST (FEAT-012). Les issues #32 et #36 concernent ces projets externes"
     source organizational
-    constrains "FEAT-006", "FEAT-011"
+    constrains "FEAT-006", "FEAT-011", "FEAT-012"
   }
 
   // Source : tasks.org, tâche 11 ; docstring de src/cljc/auto_opti/prng.cljc
