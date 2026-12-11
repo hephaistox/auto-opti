@@ -364,11 +364,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_opti/prng/stateful.cljc (protocole PRNG), src/cljc/auto_opti/prng/stateful_wrapper.cljc,
       //         src/cljc/auto_opti/prng/impl/xoroshiro128.cljc, src/clj/auto_opti/prng/impl/*.clj,
       //         src/cljs/auto_opti/prng/impl/xoroshiro128_js.cljs, src/cljc/auto_opti/prng/impl/built_in.cljc
-      // Identité déduite : le code n'a pas d'identifiant ; c'est la graine qui désigne le flux de tirages.
+      // Identité déduite : le code n'a pas d'identifiant. Une même graine alimente des technologies
+      // différentes qui produisent des suites différentes ; le flux de tirages est donc désigné par le
+      // couple (technologie, graine), pas par la graine seule.
       entity GenerateurPseudoAleatoire :: "Générateur pseudo-aléatoire à état : chaque tirage fait avancer l'état [protocole PRNG]. Non cryptographique." {
+        identity nomDeGenerateur : NomDeGenerateur
         identity graine : uuid
         fields {
-          nomDeGenerateur : NomDeGenerateur required immutable
           surEntreFils : boolean :: "Sûr entre fils d'exécution : vrai pour xoroshiro128 (état dans un atom), faux pour les variantes rapides"
         }
         operations {
