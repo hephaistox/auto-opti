@@ -610,9 +610,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/crit_comp.cljc, docs/wiki/crit_comp.org
-      value Critere :: "Ce que l'on compare : un nombre, ou une map de critères nommés (multicritère, explications)" {
+      value Critere :: "Ce que l'on compare entre deux solutions ; forme non présumée (un nombre, des critères nommés…), c'est la comparaison qui sait la lire" {
         fields {
-          valeurs : map<string, decimal> required
+          contenu : opaque required :: "Ce qu'on compare ; forme non présumée, lue par la ComparaisonDeCriteres"
         }
         // NOTE: évaluation de critère (solution → critère, agrégation des réplications) — à construire (#30) ;
         // l'exemple de bout en bout la code à la main.
