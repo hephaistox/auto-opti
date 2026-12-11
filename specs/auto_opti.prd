@@ -13,7 +13,7 @@ product "auto-opti" {
           pseudo-aléatoires, lois de probabilité, statistiques, mathématiques portables, critères et leur comparaison,
           évaluations, représentations, variables temporelles, optimiseurs, et le cadre d'assemblage qui
           enchaîne ces briques en une chaîne d'optimisation. Agnostiques de toute technologie
-          de rendu ou de solveur, configurées par des cartes de paramètres et des registres, elles s'assemblent en une
+          de rendu ou de solveur, configurées par des maps de paramètres et des registres, elles s'assemblent en une
           chaîne représentation → évaluation → solution → évaluation de critère → critère, pilotée par un optimiseur
           générique, et rendent à graine fixée les mêmes résultats sur la JVM et en JavaScript."
 
@@ -274,7 +274,7 @@ product "auto-opti" {
   // ---------------------------------------------------------------------------
 
   feature FEAT-001 "Générateurs pseudo-aléatoires" {
-    summary "Construire un générateur par une carte de paramètres et une graine uuid, tirer entiers et doubles,
+    summary "Construire un générateur par une map de paramètres et une graine uuid, tirer entiers et doubles,
              dupliquer, remettre à zéro, sauter ; un générateur portable aux tirages identiques sur la JVM et en
              JavaScript, et des générateurs rapides propres à une plateforme"
     persona "Développeur d'une bibliothèque Automaton"
@@ -287,7 +287,7 @@ product "auto-opti" {
       "Garantir l'équiprobabilité des n-uplets tirés — les valeurs d'un lot sont tirées l'une après l'autre (wiki prng.org)"
     }
     stories {
-      US-001 "En tant que développeur, je veux construire un générateur par une carte de paramètres,
+      US-001 "En tant que développeur, je veux construire un générateur par une map de paramètres,
               afin de changer de générateur ou de graine sans toucher au code." {
         acceptance-criteria {
           AC-001-01 "Le générateur est choisi par son nom dans le registre fourni, ou dans le registre par défaut ; sans nom, c'est le xoroshiro128 portable"
@@ -326,7 +326,7 @@ product "auto-opti" {
   }
 
   feature FEAT-002 "Lois de probabilité" {
-    summary "Construire une loi par une carte de paramètres dans un registre enrichissable, la tirer avec le générateur
+    summary "Construire une loi par une map de paramètres dans un registre enrichissable, la tirer avec le générateur
              du modèle, et lire sa médiane, sa fonction de répartition, ses bornes et ses quantiles"
     persona "Développeur d'une bibliothèque Automaton"
     value-proposition "Les lois courantes de la simulation prêtes à l'emploi, une durée fixe ou aléatoire sans code différent"
@@ -335,12 +335,12 @@ product "auto-opti" {
     addresses "Modéliser l'aléa et le temps d'une simulation", "Tirer des aléas reproductibles sur toute plateforme"
     advances "Reproductibilité des tirages"
     stories {
-      US-004 "En tant que développeur, je veux construire une loi par une carte de paramètres,
+      US-004 "En tant que développeur, je veux construire une loi par une map de paramètres,
               afin de changer de loi ou de paramètres sans toucher au code." {
         acceptance-criteria {
           AC-004-01 "La loi est choisie par son nom dans le registre fourni, ou dans le registre par défaut ; sans nom, c'est la loi uniforme"
-          AC-004-02 "La loi tire avec le générateur fourni, ou avec un générateur construit à partir du nom et de la graine de la carte"
-          AC-004-03 "Un nombre au lieu d'une carte décrit une valeur constante"
+          AC-004-02 "La loi tire avec le générateur fourni, ou avec un générateur construit à partir du nom et de la graine de la map"
+          AC-004-03 "Un nombre au lieu d'une map décrit une valeur constante"
           AC-004-04 "Un nom de loi absent du registre ne construit rien et renvoie nil, sans lever d'exception, en journalisant un avertissement (règle générale : mal configuré → nil + warn, on poursuit)"
           AC-004-05 "L'utilisateur ajoute ses lois à un registre qui offre déjà les lois courantes ; toute loi offre tirage, médiane, fonction de répartition, minimum, maximum et quantiles"
           AC-004-06 "Les lois non codées dans auto-opti viennent de kixi-stats ; une loi aux paramètres hors domaine n'est pas construite"
@@ -423,7 +423,7 @@ product "auto-opti" {
     summary "Comparer deux critères avec un comparateur choisi par paramètres (plus petit, plus grand, hiérarchique,
              somme pondérée, Pareto strict), et transformer les solutions de plusieurs réplications en un critère"
     persona "Assembleur d'une chaîne d'optimisation"
-    value-proposition "Passer d'un critère à un autre en changeant une carte de paramètres, et comparer des solutions stochastiques"
+    value-proposition "Passer d'un critère à un autre en changeant une map de paramètres, et comparer des solutions stochastiques"
     priority must
     status in-progress
     addresses "Assembler une chaîne d'optimisation", "Comparer des solutions stochastiques et rejouer un résultat"
@@ -924,7 +924,7 @@ product "auto-opti" {
         emotional-tone neutral
       }
       step 2 {
-        action "Assemble représentation, évaluation, évaluation de critère, comparateur et optimiseur par des cartes de paramètres"
+        action "Assemble représentation, évaluation, évaluation de critère, comparateur et optimiseur par des maps de paramètres"
         system-response "Vérifie la compatibilité à deux niveaux — technique (format et coercition au schéma du type) puis sémantique (le type nommé attendu, ex. « représentation par répétition d'un job shop » et non un simple vecteur d'entiers) — et refuse avant exécution un assemblage incohérent en nommant les types en cause"
         channel app
         emotional-tone anxious
@@ -997,8 +997,8 @@ product "auto-opti" {
   }
 
   // Source : docs/wiki/design_decisions.org, décision 1 « Optimization flexibility »
-  constraint "Chaîne configurée par cartes de paramètres et registres" {
-    statement "Chaque brique (générateur, loi, comparateur, évaluation, représentation) est configurée par une carte de
+  constraint "Chaîne configurée par maps de paramètres et registres" {
+    statement "Chaque brique (générateur, loi, comparateur, évaluation, représentation) est configurée par une map de
                paramètres aux clés qualifiées par auto-opti et un registre par défaut, que l'utilisateur enrichit ou
                remplace"
     source technical

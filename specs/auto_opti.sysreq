@@ -22,12 +22,12 @@
 requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
   prd-source "auto_opti.prd"
 
-  REQ-PRN-001 "Générateur construit par une carte de paramètres" : event-driven
+  REQ-PRN-001 "Générateur construit par une map de paramètres" : event-driven
     source "AC-001-01 ; src/cljc/auto_opti/prng.cljc:prng"
-    :: "Changer de générateur ou de graine doit se faire en changeant la carte de paramètres, sans toucher au code
+    :: "Changer de générateur ou de graine doit se faire en changeant la map de paramètres, sans toucher au code
         (wiki prng.org, décision 1)"
-    "Quand un utilisateur demande un générateur avec une carte de paramètres, auto-opti doit construire le générateur
-     nommé par ::opti/prng-name dans le registre ::opti/registry, ou dans le registre par défaut si la carte n'en
+    "Quand un utilisateur demande un générateur avec une map de paramètres, auto-opti doit construire le générateur
+     nommé par ::opti/prng-name dans le registre ::opti/registry, ou dans le registre par défaut si la map n'en
      donne pas."
     priority must
 
@@ -35,7 +35,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     depends-on REQ-PRN-001
     source "AC-001-01 ; src/cljc/auto_opti/prng.cljc:prng ; test: test/cljc/auto_opti/prng_test.cljc"
     :: "Le générateur par défaut est le seul dont les tirages sont identiques en Clojure et en ClojureScript"
-    "Quand la carte de paramètres ne nomme aucun générateur, auto-opti doit construire le générateur xoroshiro128
+    "Quand la map de paramètres ne nomme aucun générateur, auto-opti doit construire le générateur xoroshiro128
      portable."
     priority must
 
@@ -44,7 +44,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     source "AC-001-02 ; src/cljc/auto_opti/prng.cljc:prng ; test: test/cljc/auto_opti/prng_test.cljc:prng-test"
     :: "Décision (2026-12-10) : la graine fixe est conservée comme racine reproductible de la dérivation par adresse. La
         docstring du namespace signale le piège partout où l'unicité est supposée, et son usage est journalisé (warn)"
-    "Tant que la carte de paramètres ne donne aucune graine, auto-opti doit utiliser la graine fixe
+    "Tant que la map de paramètres ne donne aucune graine, auto-opti doit utiliser la graine fixe
      54b9758a-906f-4ec9-b1eb-1efef7f67e3b, de sorte que deux générateurs construits sans graine produisent la même
      suite."
     priority should
@@ -78,7 +78,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     :: "Aucun générateur n'est meilleur que tous les autres et de nouveaux apparaissent régulièrement : l'utilisateur
         doit pouvoir ajouter le sien (décision 1)"
     "auto-opti doit permettre à l'utilisateur de fournir son propre registre de générateurs, chaque entrée associant un
-     nom à une fonction qui construit le générateur à partir de la carte de paramètres."
+     nom à une fonction qui construit le générateur à partir de la map de paramètres."
     priority must
 
   REQ-PRN-008 "Contrat d'un générateur" : ubiquitous
@@ -219,33 +219,33 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 requirements "Lois de probabilité" scoped-to Lois {
   prd-source "auto_opti.prd"
 
-  REQ-LOI-001 "Loi construite par une carte de paramètres" : event-driven
+  REQ-LOI-001 "Loi construite par une map de paramètres" : event-driven
     source "AC-004-01 ; src/cljc/auto_opti/proba_dist.cljc:distribution"
-    :: "Changer de loi ou de paramètres en changeant la carte (décision 1)"
-    "Quand un utilisateur demande une loi avec une carte de paramètres, auto-opti doit construire la loi nommée par
+    :: "Changer de loi ou de paramètres en changeant la map (décision 1)"
+    "Quand un utilisateur demande une loi avec une map de paramètres, auto-opti doit construire la loi nommée par
      ::opti/dstb-name dans le registre ::opti/registry, ou dans le registre par défaut, avec les paramètres de la loi
-     lus dans la même carte."
+     lus dans la même map."
     priority must
 
   REQ-LOI-002 "Loi uniforme par défaut" : event-driven
     depends-on REQ-LOI-001
     source "AC-004-01 ; src/cljc/auto_opti/proba_dist.cljc:distribution ; test: test/cljc/auto_opti/proba_dist_test.cljc"
     :: "La loi la plus simple quand aucune n'est nommée"
-    "Quand la carte de paramètres ne nomme aucune loi, auto-opti doit construire une loi uniforme."
+    "Quand la map de paramètres ne nomme aucune loi, auto-opti doit construire une loi uniforme."
     priority must
 
   REQ-LOI-003 "Générateur fourni ou construit" : event-driven
     depends-on REQ-LOI-001, REQ-PRN-001
     source "AC-004-02 ; Constraint: Lois injectées dans la simulation par un port ; src/cljc/auto_opti/proba_dist.cljc:distribution ; docs/wiki/proba_dist.org"
     :: "Plusieurs lois d'un même modèle partagent une graine en partageant leur générateur"
-    "Quand la carte de paramètres fournit un générateur (::opti/prng), auto-opti doit tirer la loi avec ce générateur,
+    "Quand la map de paramètres fournit un générateur (::opti/prng), auto-opti doit tirer la loi avec ce générateur,
      et sinon en construire un à partir de ::opti/prng-name et ::opti/seed."
     priority must
 
   REQ-LOI-004 "Valeur constante" : event-driven
     source "AC-004-03 ; src/cljc/auto_opti/proba_dist.cljc:distribution, resolve"
     :: "Une durée ou un paramètre de modèle est soit fixe soit aléatoire, sans code différent pour l'utilisateur"
-    "Quand une loi est décrite par un nombre au lieu d'une carte, auto-opti doit la traiter comme une valeur constante,
+    "Quand une loi est décrite par un nombre au lieu d'une map, auto-opti doit la traiter comme une valeur constante,
      rendue telle quelle à la résolution."
     priority must
 
@@ -260,7 +260,7 @@ requirements "Lois de probabilité" scoped-to Lois {
     source "AC-004-05 ; src/cljc/auto_opti/proba_dist/registry.cljc:registry"
     :: "L'utilisateur ajoute ses propres lois sans modifier la bibliothèque"
     "auto-opti doit permettre à l'utilisateur de fournir son propre registre de lois, chaque entrée associant un nom à
-     une fonction qui construit la loi à partir du générateur et de la carte de paramètres."
+     une fonction qui construit la loi à partir du générateur et de la map de paramètres."
     priority must
 
   REQ-LOI-007 "Lois disponibles" : ubiquitous
@@ -554,10 +554,10 @@ requirements "Mathématiques portables" scoped-to Mathematiques {
 requirements "Comparaison de critères" scoped-to Criteres {
   prd-source "auto_opti.prd"
 
-  REQ-CRI-001 "Comparateur construit par une carte de paramètres" : event-driven
+  REQ-CRI-001 "Comparateur construit par une map de paramètres" : event-driven
     source "AC-009-01 ; src/cljc/auto_opti/crit_comp.cljc:crit-comp-fn ; docs/wiki/crit_comp.org"
-    :: "Passer d'un critère à un autre en changeant la carte de paramètres (décision 1)"
-    "Quand un utilisateur demande un comparateur avec une carte de paramètres, auto-opti doit rendre la fonction de
+    :: "Passer d'un critère à un autre en changeant la map de paramètres (décision 1)"
+    "Quand un utilisateur demande un comparateur avec une map de paramètres, auto-opti doit rendre la fonction de
      comparaison de deux critères nommée par ::opti/crit-comp-name dans le registre ::opti/registry, ou dans le
      registre par défaut."
     priority must
@@ -1279,10 +1279,10 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
      entier en moins de 14,4 ns en moyenne."
     priority could
 
-  REQ-NFR-011 "Cartes de paramètres et registres" : ubiquitous
-    source "Constraint: Chaîne configurée par cartes de paramètres et registres ; docs/wiki/design_decisions.org (décision 1) ; CLAUDE.md"
+  REQ-NFR-011 "Maps de paramètres et registres" : ubiquitous
+    source "Constraint: Chaîne configurée par maps de paramètres et registres ; docs/wiki/design_decisions.org (décision 1) ; CLAUDE.md"
     :: "La flexibilité prime sur la vitesse brute : changer de modèle, de méthode ou de critère par paramètres"
-    "auto-opti doit configurer chaque brique (générateur, loi, comparateur, évaluation, représentation) par une carte de
+    "auto-opti doit configurer chaque brique (générateur, loi, comparateur, évaluation, représentation) par une map de
      paramètres aux clés qualifiées par auto-opti et un registre que l'utilisateur peut remplacer."
     priority must
 
