@@ -935,6 +935,120 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
 
     } // module PresentationDesSolutions
 
+    // #########################################################################
+    // Optimisation : métaheuristiques et Transformation récursive (à construire ; FEAT-010, FEAT-014)
+    // #########################################################################
+    module Optimisation :: "Optimiser une solution : métaheuristiques et exploration de paramètres, enchaînées par la Transformation récursive [auto-opti.iterative, en partie à construire]" {
+      depends on { ChaineDOptimisation, Alea }
+
+      // =======================================================================
+      // Enums
+      // =======================================================================
+
+      // source: src/cljc/auto_opti/iterative/descent.cljc (en partie)
+      enum NomDOptimiseur :: "Optimiseurs de l'annuaire par défaut [à construire ; ::opti/optimiser-name]" {
+        descenteDeterministe :: "Descente déterministe : prend le meilleur voisin"
+        descenteStochastique :: "Descente stochastique : prend un voisin tiré au hasard"
+        recuitSimule :: "Recuit simulé : accepte parfois un voisin pire, selon une température décroissante"
+        kangourou :: "Kangourou : petit voisinage, saut sur plateau"
+        explorationParametres :: "Exploration de l'espace des paramètres (balayage systématique ou marche aléatoire)"
+      }
+
+      // =======================================================================
+      // Valeurs
+      // =======================================================================
+
+      value Optimiseur :: "Un optimiseur de l'annuaire, construit depuis une carte de paramètres [à construire]" {
+        fields {
+          nom : NomDOptimiseur required
+          parametres : map<string, string> optional :: "Paramètres propres à l'optimiseur"
+        }
+      }
+
+      value ContexteDExecution :: "Un mode d'exécution d'une transformation, non codé en dur ; p. ex. release ou debug [à construire]" {
+        fields {
+          nom : string required :: "Ex. release, debug"
+          parDefaut : boolean required :: "Contexte exécuté si aucun n'est éligible"
+        }
+      }
+
+      value Transformation :: "Abstraction unifiante et récursive : d'une représentation (éventuellement une population) et d'un contexte (graine, adresse) vers une solution unique et l'arbre des traces ; auto-descriptive [à construire ; FEAT-014]" {
+        fields {
+          typesRepresentationEntree : list<string> required :: "Métadonnées : types de représentation acceptés en entrée"
+          criteresSortie : list<string> required :: "Métadonnées : critères produits en sortie"
+          algosInternes : list<string> optional :: "Métadonnées : algorithmes internes"
+          contextes : list<ContexteDExecution> required :: "Contextes d'exécution disponibles, dont un marqué par défaut"
+        }
+        // NOTE: récursive et combinable ; une population de représentations est elle-même une représentation dont la solution est la nouvelle population (cf. FEAT-014).
+      }
+
+      // =======================================================================
+      // Services
+      // =======================================================================
+
+      domain service Optimiser :: "Applique une transformation d'optimisation [à construire]" {
+        appliquer(transformation: Transformation, representation: Representation, graine: uuid) : Solution :: "Va d'une représentation et d'un contexte (graine, adresse) vers une solution unique et l'arbre des traces ; récursive" {
+          safe
+        }
+      }
+    } // module Optimisation
+
+    // #########################################################################
+    // Exécution des calculs : orchestration et port d'exécution (à construire ; FEAT-012)
+    // #########################################################################
+    module ExecutionDesCalculs :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port [à construire ; FEAT-012]" {
+      depends on { ChaineDOptimisation }
+
+      // =======================================================================
+      // Enums
+      // =======================================================================
+
+      enum EtatDInstance :: "État d'une instance de calcul [à construire]" {
+        enCours :: "L'instance calcule encore"
+        terminee :: "L'instance a produit un résultat"
+        echouee :: "L'instance a échoué"
+      }
+
+      // =======================================================================
+      // Interfaces
+      // =======================================================================
+
+      spi interface PortDExecution :: "Ce que l'orchestrateur attend d'un support d'exécution, local ou distant ; mêmes verbes des deux côtés [à construire]" {
+        describes AdaptateurLocal
+        describes AdaptateurDistant
+        lancer(instance: string, donnees: map<string, string>) : string :: "Lance une instance avec ses données ; rend son identifiant"
+        etat(instance: string) : EtatDInstance :: "État courant de l'instance"
+        arreter(instance: string) : boolean :: "Arrête l'instance"
+        recuperer(instance: string) : Solution :: "Récupère le résultat quand l'instance est terminée"
+      }
+
+      // =======================================================================
+      // Valeurs
+      // =======================================================================
+
+      value AdaptateurLocal :: "Adaptateur local du port : un pool de threads plateforme (≈ un par cœur) pour le calcul [à construire]" {
+        fields {
+          taillePool : int optional :: "Nombre de threads ; par défaut, un par cœur"
+        }
+      }
+
+      value AdaptateurDistant :: "Adaptateur distant du port : un client REST vers des services de calcul sur d'autres serveurs ; attente en asynchrone Clojure [à construire]" {
+        fields {
+          urlDeBase : string required :: "Racine du service REST appelé"
+        }
+      }
+
+      // =======================================================================
+      // Services
+      // =======================================================================
+
+      domain service Orchestrer :: "Lance une liste de tâches selon un degré de parallélisme, remplit au fil des retours, surveille la vivacité et rejoue [à construire ; FEAT-012]" {
+        lancerEnParallele(taches: list<string>, degre: int, port: PortDExecution) : list<Solution> :: "Lance au plus « degré » tâches à la fois ; à chaque retour, lance la suivante" {
+          safe
+        }
+      }
+    } // module ExecutionDesCalculs
+
   } // context AutoOpti
 
 } // organization Hephaistox
