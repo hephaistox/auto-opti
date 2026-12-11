@@ -811,7 +811,7 @@ product "auto-opti" {
         acceptance-criteria {
           AC-041-01 "L'ordonnancement ne garde que ce qu'on affiche : des opérations (nom, durée, machine, ressources utilisées — chaque ressource renouvelable ou non, avec ses quantités) et un graphe de précédence entre opérations"
           AC-041-02 "Par-dessus les opérations, l'ordonnancement est un graphe disjonctif avec des bornes min/max"
-          AC-041-03 "Déplacer ou permuter une opération déclenche une contre-évaluation (solution → représentation) ; la représentation repasse par l'évaluation, qui recale la solution"
+          AC-041-03 "Déplacer ou permuter une opération fait évoluer la représentation sous-jacente, d'où l'on réévalue selon le mécanisme général (US-044)"
           AC-041-04 "Le recalage suit un mode d'ordonnancement : tous les ordonnancements admissibles ; semi-actifs (aucune opération ne peut commencer plus tôt sans changer l'ordre) ; actifs (aucune ne peut commencer plus tôt sans en retarder une autre)"
         }
       }
@@ -829,6 +829,14 @@ product "auto-opti" {
         acceptance-criteria {
           AC-043-01 "Les contraintes s'affichent génériquement : une ligne par contrainte, avec ses caractéristiques (machine, produit…), sans détail métier"
           AC-043-02 "Les contraintes sont générées par la factory du scénario (ex. job shop : précédence intra-job, et ordre des opérations sur une même machine)"
+        }
+      }
+      US-044 "À construire (#52) — En tant qu'utilisateur, je veux que ma modification d'une présentation soit réévaluée,
+              afin d'obtenir une solution valide qui respecte au mieux ma décision." {
+        acceptance-criteria {
+          AC-044-01 "Mécanisme général (ordonnancement comme planification) : construite à partir d'une solution, la présentation sait aussi rendre une représentation ; on réévalue à partir de cette représentation, ce qui redonne une solution puis une présentation mise à jour (le terme « contre-évaluation » n'est pas employé)"
+          AC-044-02 "L'évaluation applique toujours sa normalisation, donc la solution remontée n'est pas forcément la décision de l'utilisateur — illustrations : un ordonnanceur ne produit que du semi-actif ; un planificateur redésagrège un agrégat avec ses propres algorithmes"
+          AC-044-03 "Le mécanisme vérifie les contraintes en respectant au mieux la décision de l'utilisateur (p. ex. sans déplacer les dates qu'il a posées) — recalage fin à spécifier"
         }
       }
     }
