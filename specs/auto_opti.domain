@@ -586,6 +586,15 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         // des millions de résultats, c'est répéter un million de fois « c'est un vecteur »).
         // Le registre des types (rep.cljc) associe un type à son schéma Malli ; aujourd'hui le seul type est
         // :seed, soit { :seed uuid } — et valid-rep reçoit déjà le type à côté de la représentation.
+        // NOTE: façons de produire une représentation (une représentation n'est qu'un input, d'où plusieurs
+        // méthodes — à construire) :
+        //   1. fournie directement par l'utilisateur ;
+        //   2. dérivée d'une solution que l'utilisateur fournit (représentation construite à partir de la solution) ;
+        //   3. produite par un algorithme, typiquement glouton (greedy, GRASP) ;
+        //   4. tirée au hasard, quand l'espace est tel que la plupart des représentations sont faisables — avec
+        //      vérification de faisabilité au besoin (parfois inutile) ;
+        //   5. obtenue par voisinage déterministe ou stochastique à partir d'une autre représentation — utile aux
+        //      simulations (scénarios d'une même expérimentation) et aux algorithmes itératifs.
       }
 
       // source: src/cljc/auto_opti/rep.cljc (valid-rep), src/cljc/auto_opti/eval.cljc (eval-map)
@@ -614,10 +623,12 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/crit_comp.cljc, docs/wiki/crit_comp.org
-      value Critere :: "Ce que l'on compare entre deux solutions ; forme non présumée (un nombre, des critères nommés…), c'est la comparaison qui sait la lire" {
+      value Critere :: "Ce qui rend deux solutions comparables : un critère SE DÉFINIT par sa comparabilité (sa raison d'être, à la différence d'une représentation qui n'est qu'un input). Forme non présumée, lue par la comparaison" {
         fields {
           contenu : opaque required :: "Ce qu'on compare ; forme non présumée, lue par la ComparaisonDeCriteres"
         }
+        // NOTE: la comparaison est fournie par ComparaisonDeCriteres, via l'un des comparateurs du registre par
+        // défaut (smaller, bigger, hierarchise, weightedSum, strict), et rend un ResultatDeComparaison.
         // NOTE: évaluation de critère (solution → critère, agrégation des réplications) — à construire (#30) ;
         // l'exemple de bout en bout la code à la main.
       }
