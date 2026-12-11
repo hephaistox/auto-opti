@@ -11,12 +11,11 @@
 // et un constructeur qui prend une map de paramètres aux clés qualifiées :auto-opti/… ; l'utilisateur passe son
 // propre registre pour l'enrichir.
 // Convention de données : une chaîne ne sert qu'à l'affichage ; les noms (générateur, loi, évaluation, type de
-// représentation, comparaison, machine, gamme) sont des mots-clés, notés string faute de type mot-clé dans Specy.
+// représentation, comparaison) sont des mots-clés, notés string faute de type mot-clé dans Specy.
 // Convention d'erreur (règle générale, tout outil) : une entrée mal configurée — nom inconnu dans un registre,
 // paramètres hors domaine — ne construit rien et renvoie nil, sans lever d'exception ; elle journalise un
 // avertissement (journal cljc d'auto-core) et le traitement se poursuit.
 // Hors périmètre, décidé : vraies évaluations, simulation (auto-sim), générateur de scénarios, programmation linéaire.
-// routings = gammes génériques, pas un job shop.
 // Non modélisés, projet d'accueil non décidé : exécution distribuée, artefact d'expérience (Automaton-conception-fr.md).
 // NOTE: aucun satisfies — auto_opti.sysreq est écrit en parallèle ; les liens restent à poser quand il existera.
 
@@ -43,10 +42,9 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
   // NOTE: auto-js — main (21a2a38) épingle ddd4c4e, commit qu'aucune branche d'auto-opti ne contient plus ; la branche
   //       js2 épingle 12dc1ad (branches comp-for-js-pb et well, absent de origin/main). Le code requiert auto-opti.dstb,
   //       auto-opti.tb et auto-opti.prng/xoroshiro128, absents du code actuel.
-  externalSystem AutoJs :: "auto-js, simulation de job shop en JavaScript : générateur, lois, gammes, statistiques et variables temporelles" {
+  externalSystem AutoJs :: "auto-js, simulation de job shop en JavaScript : générateur, lois, statistiques et variables temporelles" {
     consumes GenerationAleatoire
     consumes LoisDeProbabilite
-    consumes Gammes
     consumes Statistiques
     consumes VariablesTemporelles
   }
@@ -65,7 +63,6 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     consumes Evaluations
     consumes TypesDeRepresentation
     consumes VariablesTemporelles
-    consumes Gammes
   }
   // source: deps.edn (com.github.hephaistox/auto-core :git/sha c170d425)
   externalSystem AutoCore :: "auto-core : validation Malli (auto-core.schema) et maps triées (auto-core.data.map)" {
@@ -96,7 +93,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     provides PublicationDeBibliotheque
   }
 
-  system AutoOpti :: "Bibliothèque cljc de briques d'optimisation : générateurs pseudo-aléatoires, lois de probabilité, statistiques, comparaison de critères, évaluations, représentations, variables temporelles, gammes" {
+  system AutoOpti :: "Bibliothèque cljc de briques d'optimisation : générateurs pseudo-aléatoires, lois de probabilité, statistiques, comparaison de critères, évaluations, représentations, variables temporelles" {
 
     // -------------------------------------------------------------------------
     // Types
@@ -111,7 +108,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     typedef Loi = ValeurEdn                // instance du protocole Distribution
     typedef VariableTemporelle = ValeurEdn // instance du protocole TimeBased
     typedef Agregateur = ValeurEdn         // vecteur d'éléments d'agrégation (tb-var/impl/aggregator_item)
-    typedef Seau = long                    // « bucket » : entier naturel, temps interne de la simulation
+    typedef Tranche = long                    // « bucket » : entier naturel, temps interne de la simulation
 
     // source: src/cljc/auto_opti/crit_comp.cljc (valeurs rendues par les comparateurs)
     enum ResultatDeComparaison {
@@ -172,28 +169,10 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     }
 
     // source: src/cljc/auto_opti/tb_var/impl/aggregate.cljc (schema, map fermée)
-    struct Agregat :: "Groupe homogène de seaux agrégés en un seau agrégé" {
-      1: required Seau seauDeDebut         // :auto-opti/start-bucket, ≥ 0
-      2: optional Seau seauDeFin           // :auto-opti/end-bucket, exclu ; par défaut le début de l'agrégat suivant
+    struct Agregat :: "Groupe homogène de tranches agrégées en une tranche agrégée" {
+      1: required Tranche trancheDeDebut         // :auto-opti/start-bucket, ≥ 0
+      2: optional Tranche trancheDeFin           // :auto-opti/end-bucket, exclu ; par défaut le début de l'agrégat suivant
       3: optional long pas                 // :auto-opti/step, > 0, 1 par défaut
-    }
-
-    // source: src/cljc/auto_opti/routings.cljc
-    struct OperationDeGamme {
-      1: required Nom machine              // :m
-      2: required ValeurEdn dureeOperatoire // :pt, nombre ou ParametresDeLoi, remplacé par une Loi au démarrage
-    }
-
-    // source: src/cljc/auto_opti/routings.cljc
-    struct Gamme {
-      1: required list<OperationDeGamme> operations
-      2: optional double probabilite       // :probability, 1 par défaut
-    }
-
-    // source: src/cljc/auto_opti/routings.cljc
-    struct ModeleDeGammes {
-      1: required map<Nom, Gamme> gammes   // :auto-opti/routes
-      2: optional Loi loiDesGammes         // :auto-opti/route-dstb, posée par start
     }
 
     // source: src/cljc/auto_opti/eval.cljc (eval-map)
@@ -343,37 +322,29 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     }
 
     // source: src/cljc/auto_opti/tb_var.cljc
-    interface VariablesTemporelles :: "auto-opti.tb-var : variables par seau de temps, immuables" {
+    interface VariablesTemporelles :: "auto-opti.tb-var : variables par tranche de temps, immuables" {
       safe additiveParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-additive-deltas"
       safe additiveContigue(1: optional ValeurEdn valeurParDefaut, 2: optional long taille) returns VariableTemporelle :: "tb-var-additive-contiguous"
       safe derniereParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-latest-deltas"
       safe derniereContigue(1: required ValeurEdn valeurParDefaut, 2: optional long taille) returns VariableTemporelle :: "tb-var-latest-contiguous"
       safe valeurParDefaut(1: required VariableTemporelle variable) returns ValeurEdn :: "default"
-      safe mesure(1: required VariableTemporelle variable, 2: required Seau seau) returns ValeurEdn :: "get-measure"
-      safe mesures(1: required VariableTemporelle variable, 2: required list<Seau> seaux) returns list<ValeurEdn> :: "get-measures"
-      safe mesurer(1: required VariableTemporelle variable, 2: required Seau seau, 3: required ValeurEdn donnee) returns VariableTemporelle :: "measure, rend une nouvelle variable"
+      safe mesure(1: required VariableTemporelle variable, 2: required Tranche tranche) returns ValeurEdn :: "get-measure"
+      safe mesures(1: required VariableTemporelle variable, 2: required list<Tranche> tranches) returns list<ValeurEdn> :: "get-measures"
+      safe mesurer(1: required VariableTemporelle variable, 2: required Tranche tranche, 3: required ValeurEdn donnee) returns VariableTemporelle :: "measure, rend une nouvelle variable"
       safe agregateur(1: required list<Agregat> agregats) returns Agregateur :: "aggregator"
       safe validerAgregats(1: required list<Agregat> agregats) returns map<Nom, ValeurEdn> :: "validate-aggregates : nil si valide"
-      safe versSeauAgrege(1: required Agregateur agregateur, 2: required Seau seau) returns Seau :: "to-bucket-aggregate"
-      safe versSeaux(1: required Agregateur agregateur, 2: required Seau seauAgrege) returns list<Seau> :: "to-bucket, intervalle [début; fin["
-      safe versSeauxAgreges(1: required Agregateur agregateur, 2: required list<Seau> seaux) returns list<Seau> :: "to-bucket-aggregates"
+      safe versTrancheAgregee(1: required Agregateur agregateur, 2: required Tranche tranche) returns Tranche :: "to-bucket-aggregate"
+      safe versTranches(1: required Agregateur agregateur, 2: required Tranche trancheAgregee) returns list<Tranche> :: "to-bucket, intervalle [début; fin["
+      safe versTranchesAgregees(1: required Agregateur agregateur, 2: required list<Tranche> tranches) returns list<Tranche> :: "to-bucket-aggregates"
       safe agregee(1: required Agregateur agregateur, 2: required VariableTemporelle variable) returns VariableTemporelle :: "tb-var-aggregated"
     }
 
     // source: src/cljc/auto_opti/tb_var/protocol.cljc (defprotocol TimeBased)
     interface ProtocoleDeVariableTemporelle :: "Protocole TimeBased, à implémenter pour une nouvelle sémantique de variable" {
       safe valeurParDefaut(1: required VariableTemporelle variable) returns ValeurEdn :: "default"
-      safe mesure(1: required VariableTemporelle variable, 2: required Seau seau) returns ValeurEdn :: "get-measure"
-      safe mesures(1: required VariableTemporelle variable, 2: required list<Seau> seaux) returns list<ValeurEdn> :: "get-measures"
-      safe mesurer(1: required VariableTemporelle variable, 2: required Seau seau, 3: required ValeurEdn donnee) returns VariableTemporelle :: "measure"
-    }
-
-    // source: src/cljc/auto_opti/routings.cljc
-    interface Gammes :: "auto-opti.routings : gammes génériques, chacune une suite d'opérations (machine, durée)" {
-      safe machines(1: required ModeleDeGammes modele) returns list<Nom>
-      demarrer(1: required ModeleDeGammes modele, 2: required Generateur generateur) returns ModeleDeGammes
-        :: "start : durées changées en lois, loi catégorielle des gammes sur le générateur"
-      choisirGamme(1: required ModeleDeGammes modele) returns Nom :: "pick-route-id"
+      safe mesure(1: required VariableTemporelle variable, 2: required Tranche tranche) returns ValeurEdn :: "get-measure"
+      safe mesures(1: required VariableTemporelle variable, 2: required list<Tranche> tranches) returns list<ValeurEdn> :: "get-measures"
+      safe mesurer(1: required VariableTemporelle variable, 2: required Tranche tranche, 3: required ValeurEdn donnee) returns VariableTemporelle :: "measure"
     }
 
     // source: src/cljc/auto_opti/prng/impl/test_suites.cljc
@@ -488,16 +459,11 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         requires ValidationDesDonnees
       }
       // source: src/cljc/auto_opti/tb_var.cljc, tb_var/protocol.cljc, tb_var/impl/*.cljc
-      component VariablesParSeau :: "Variables additives, dernière valeur et agrégées ; stockage par deltas (map triée) ou contigu (vecteur)" {
+      component VariablesParTranche :: "Variables additives, dernière valeur et agrégées ; stockage par deltas (map triée) ou contigu (vecteur)" {
         provides VariablesTemporelles
         provides ProtocoleDeVariableTemporelle
         requires ValidationDesDonnees
         requires StructuresDeDonnees
-      }
-      // source: src/cljc/auto_opti/routings.cljc
-      component GammesGeneriques :: "Gammes : machines, durées en lois, choix d'une gamme selon les probabilités" {
-        provides Gammes
-        requires LoisDeProbabilite
       }
       // source: src/cljc/auto_opti/prng/impl/test_suites.cljc
       // NOTE: code de test (clojure.test) livré dans src : appelé seulement par les tests.
@@ -560,8 +526,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     connect ChaineDOptimisation -> ComparateurDeCriteres.ComparaisonDeCriteres over "Appel de fonction" sync
     connect ChaineDOptimisation -> Evaluateur.Evaluations over "Appel de fonction" sync
     connect ChaineDOptimisation -> Representations.TypesDeRepresentation over "Appel de fonction" sync
-    connect ChaineDOptimisation -> VariablesParSeau.VariablesTemporelles over "Appel de fonction" sync
-    connect ChaineDOptimisation -> GammesGeneriques.Gammes over "Appel de fonction" sync
+    connect ChaineDOptimisation -> VariablesParTranche.VariablesTemporelles over "Appel de fonction" sync
 
     // source: ../auto_sim/src/cljc/auto_sim/ui/time_picker.cljc, ../auto_sim/test/demo/cljc/auto_sim/demo_*.cljc
     connect AutoSim -> Mathematiques.FonctionsMathematiques over "Appel de fonction" sync
@@ -570,9 +535,8 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // source: ../auto_js/src/cljc/auto_js/sim/{js,activity}.cljc, ../auto_js/src/cljc/auto_js/rendering/printer.cljc
     connect AutoJs -> Generateurs.GenerationAleatoire over "Appel de fonction" sync
     connect AutoJs -> Lois.LoisDeProbabilite over "Appel de fonction (ancien nom auto-opti.dstb)" sync
-    connect AutoJs -> GammesGeneriques.Gammes over "Appel de fonction" sync
     connect AutoJs -> Echantillons.Statistiques over "Appel de fonction" sync
-    connect AutoJs -> VariablesParSeau.VariablesTemporelles over "Appel de fonction (ancien nom auto-opti.tb)" sync
+    connect AutoJs -> VariablesParTranche.VariablesTemporelles over "Appel de fonction (ancien nom auto-opti.tb)" sync
 
     // source: src/cljc/auto_opti/prng.cljc (prng-registry, conditionnelles de lecture)
     connect Generateurs.GenerateurAvecEtat -> GenerateursPortables.GenerateurAvecEtat over "Registre :xoroshiro128, :built-in" sync
@@ -599,7 +563,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
 
     // source: src/cljc/auto_opti/eval.cljc (eval-map), eval/montecarlo.cljc
     // NOTE: eval-map appelle l'entrée :montecarlo-pi du registre par défaut (fournie par Evaluateur lui-même) ou une
-    //       entrée du registre passé par l'appelant (ChaineDOptimisation) ; la variable agrégée de VariablesParSeau
+    //       entrée du registre passé par l'appelant (ChaineDOptimisation) ; la variable agrégée de VariablesParTranche
     //       enveloppe de même toute variable TimeBased.
     connect Evaluateur.ContratDIterateur -> ChaineDOptimisation.ContratDIterateur over "Fonction passée en argument (iterator-fn)" sync
     connect Evaluateur.LoisDeProbabilite -> Lois.LoisDeProbabilite over "Appel de fonction" sync
@@ -607,11 +571,8 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     connect Representations.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
 
     // source: src/cljc/auto_opti/tb_var/impl/{var_aggregated,aggregates}.cljc, storage_strategy/deltas.cljc
-    connect VariablesParSeau.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
-    connect VariablesParSeau.StructuresDeDonnees -> AutoCore.StructuresDeDonnees over "Appel de fonction" sync
-
-    // source: src/cljc/auto_opti/routings.cljc
-    connect GammesGeneriques.LoisDeProbabilite -> Lois.LoisDeProbabilite over "Appel de fonction" sync
+    connect VariablesParTranche.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
+    connect VariablesParTranche.StructuresDeDonnees -> AutoCore.StructuresDeDonnees over "Appel de fonction" sync
 
     // source: src/cljc/auto_opti/prng/impl/test_suites.cljc
     connect SuitesDeTestsDesGenerateurs.GenerateurAvecEtat -> GenerateursJvm.GenerateurAvecEtat over "Protocole PRNG (tests)" sync
@@ -621,7 +582,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     connect ValidationDesCommits.SuitesDeQualite -> SuitesDeTestsDesGenerateurs.SuitesDeQualite over "Tests Clojure et ClojureScript" sync
     connect ValidationDesCommits.GenerationAleatoire -> Generateurs.GenerationAleatoire over "Tests Clojure et ClojureScript" sync
     connect ValidationDesCommits.LoisDeProbabilite -> Lois.LoisDeProbabilite over "Tests Clojure et ClojureScript" sync
-    connect ValidationDesCommits.VariablesTemporelles -> VariablesParSeau.VariablesTemporelles over "Tests Clojure et ClojureScript" sync
+    connect ValidationDesCommits.VariablesTemporelles -> VariablesParTranche.VariablesTemporelles over "Tests Clojure et ClojureScript" sync
     connect ValidationDesCommits.MesureDePerformance -> Criterium.MesureDePerformance over "Chargement du test xoroshiro128-jvm" sync
     connect PublicationClojars.PublicationDeBibliotheque -> Clojars.PublicationDeBibliotheque over "clojars-publish-action" sync
 
