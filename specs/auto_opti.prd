@@ -513,6 +513,8 @@ product "auto-opti" {
     }
   }
 
+  // NOTE: besoin à spécifier (#52) — présentation des solutions (ordonnancement, planning type lignes Excel) :
+  // feature à venir, à arbitrer avec la contrainte d'indépendance du rendu.
   feature FEAT-007 "Représentations et annuaire typé" {
     summary "Vérifier une représentation contre le schéma de son type ; à construire, un annuaire de types nommés où
              chaque brique déclare ce qu'elle consomme et produit, et une bibliothèque de représentations"
