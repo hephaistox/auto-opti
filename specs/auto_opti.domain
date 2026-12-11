@@ -495,6 +495,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes AnnuaireDesComparaisons.construire
       }
 
+      spi interface FonctionDeSuivi :: "Rappel fourni à une évaluation, appelé à chaque itération pour livrer un résultat intermédiaire ; indispensable aux évaluations longues ou sans fin [à construire]" {
+        suivre(iteration: int, solutionIntermediaire: Solution) : boolean :: "Reçoit la solution courante ; faux demande l'arrêt (utile pour une évaluation sans fin)"
+      }
+
       // =======================================================================
       // Enums
       // =======================================================================
@@ -629,7 +633,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           validerParametres(parametres: map, modele: ModeleDuProbleme) : RapportDeValidation :: "[::opti/valid-pars]" {
             safe
           }
-          evaluer(representation: Representation) : Solution :: "Évalue une représentation, en appelant à chaque itération la fonction de suivi si elle est donnée [::opti/eval-fn]" {
+          evaluer(representation: Representation, suivi: FonctionDeSuivi optional) : Solution :: "Évalue une représentation, en appelant à chaque itération la fonction de suivi si elle est donnée (résultats intermédiaires, arrêt d'une évaluation sans fin) [::opti/eval-fn]" {
             safe
             // La compatibilité de type n'est pas vérifiable sur l'instance : la représentation ne porte pas son
             // type. C'est la chaîne/transformation qui garantit que la représentation reçue est du type consommé

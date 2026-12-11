@@ -486,6 +486,7 @@ product "auto-opti" {
           AC-011-02 "Une évaluation demandée par son nom, avec ses paramètres, une fonction de suivi et un modèle, rend une fonction qui transforme une représentation en solution"
           AC-011-03 "Une évaluation inconnue ou des paramètres refusés ne construisent rien et rendent nil, en journalisant un avertissement (règle générale) ; une fonction de validation dédiée rend, à la demande, le refus décrit champ par champ — ce qui permet de vérifier un assemblage avant de l'exécuter, notamment pour la skill d'optimisation"
           AC-011-04 "auto-opti ne fournit que des évaluations d'exemple"
+          AC-011-05 "Une évaluation peut être longue ou sans fin (p. ex. une simulation) : la fonction de suivi reçoit les résultats intermédiaires à chaque itération et peut demander l'arrêt — seul moyen de récupérer un résultat d'une évaluation sans fin"
         }
       }
       US-012 "En tant qu'assembleur, je veux un exemple d'évaluation qui tourne,
