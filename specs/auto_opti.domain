@@ -1082,7 +1082,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
 
       value Transformation :: "Abstraction unifiante et récursive : d'une représentation (éventuellement une population) et d'un contexte (graine, adresse) vers une solution unique et l'arbre des traces ; auto-descriptive [à construire ; FEAT-014]" {
         fields {
-          typesRepresentationEntree : list<string> required :: "Métadonnées : types de représentation acceptés en entrée"
+          typesRepresentationEntree : list<TypeDeRepresentation> required :: "Métadonnées : types de représentation acceptés en entrée"
           criteresSortie : list<string> required :: "Métadonnées : critères produits en sortie"
           algosInternes : list<string> optional :: "Métadonnées : algorithmes internes"
           contextes : list<ContexteDExecution> required :: "Contextes d'exécution disponibles, dont un marqué par défaut"
@@ -1097,7 +1097,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // =======================================================================
 
       domain service Optimiser :: "Applique une transformation d'optimisation [à construire]" {
-        appliquer(transformation: Transformation, representation: Representation, graine: uuid) : Solution :: "Va d'une représentation et d'un contexte (graine, adresse) vers une solution unique et l'arbre des traces ; récursive" {
+        appliquer(transformation: Transformation, representation: Representation, graine: uuid, suivi: FonctionDeSuivi optional) : Solution :: "Va d'une représentation et d'un contexte (graine, adresse) vers une solution unique et l'arbre des traces ; récursive ; le suivi reçoit l'avancement (alimente OptimisationEnCours et CourbeDAvancement)" {
           safe
         }
       }
