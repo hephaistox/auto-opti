@@ -1366,4 +1366,12 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     :: "auto-opti porte la valeur commerciale de l'écosystème : l'AGPL dissuade l'usage fermé, la licence commerciale le permet contre paiement (grille des licences Automaton)"
     "auto-opti doit être distribué sous double licence : AGPL-3.0, et une licence commerciale pour l'usage fermé."
     priority should
+
+  REQ-NFR-018 "Forte volumétrie et forte charge CPU" : ubiquitous
+    source "Constraint: Forte volumétrie et forte charge CPU ; auto_opti.prd"
+    :: "L'optimisation produit beaucoup de données (représentations, solutions, traces) et sollicite fortement le CPU"
+    "auto-opti doit peser, pour chaque décision de conception, son impact sur la mémoire/volumétrie et sur le CPU, et
+     éviter les coûts répétés inutilement à grande échelle (p. ex. stocker le type dans chaque représentation) ; ce
+     principe n'inverse pas « flexibilité avant vitesse », il impose d'en mesurer le coût."
+    priority should
 }
