@@ -8,6 +8,16 @@ Chaque écart décrit l'existant relevé, sa source et l'exigence concernée. E-
 exigences (`sysreq-gaps.report`), E-25 et suivants de l'extraction de l'architecture (`architecture.notes.md`) et du
 domaine (`domain-refactoring.report`). Les écarts marqués ✔ ont été reproduits (script ou lecture directe du code).
 
+**Mise à jour 2026-12-11 (relecture #14).** Décisions qui touchent cette liste :
+- **E-08, E-09** (gammes/routings) : sans objet pour auto-opti — les gammes sont parties dans auto-sim.
+- **E-31** (convention des annuaires, « à trancher ») : tranchée — **option C** (construction → nil + avertissement ;
+  refus détaillé par une fonction de validation dédiée), généralisée à tous les registres.
+- **E-32** (eval-map ne vérifie pas le rep-type) : le type ne vit plus dans l'instance ; c'est la chaîne/transformation
+  qui garantit la compatibilité, et `valid-rep` reste la fonction de validation (reçoit le type à côté).
+- **E-33** (doublon `sample/erf` vs `maths.gamma/erf`) : suivi par l'issue #54.
+- **E-36** (vocabulaire `model`/instance) : `ModeleDuProbleme` est une donnée opaque, gérée hors d'auto-opti ; le type
+  sort de l'instance. La correction du code reste à faire (#15).
+
 ## Reproductibilité et portabilité
 
 C'est la promesse centrale de la bibliothèque (même graine → mêmes tirages, en Clojure et en ClojureScript) ; ces

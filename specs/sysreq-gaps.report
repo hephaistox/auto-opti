@@ -5,8 +5,32 @@ Base : branche specy (commit 0d024a8), code, tests, exemples docs/examples, wiki
 d'Automaton et issues #25 à #38. Chaque source commence par le critère d'acceptation ou la contrainte de
 specs/auto_opti.prd (#13) que l'exigence réalise, puis cite le code, les tests, le wiki ou les issues.
 
+## Relecture #14 — 2026-12-11 (mise à jour)
+Revue vocale du PRD, du domaine puis du sysreq (exigence par exigence). Décisions appliquées :
+- Convention d'erreur **option C** généralisée (construction → nil + avertissement ; refus détaillé par une fonction
+  de validation dédiée), y compris au registre d'évaluations (REQ-EVA-003/004) et à la graine invalide (REQ-PRN-005).
+  Exceptions assumées : une opération inexistante pour un générateur (built-in, REQ-PRN-024) lève une erreur.
+- **Type hors de l'instance** de représentation ; jeton **opaque** introduit pour les données de forme non présumée
+  (représentation, solution, modèle, critère, valeur mesurée, tirage categorical…).
+- **Fonction de suivi à la construction** de l'évaluation ; **supporteSuivi** en métadonnée de la technologie ;
+  évaluations longues ou **sans fin** (REQ-EVA-012/013).
+- **Variance et écart-type d'échantillon (n-1)** ajoutés (REQ-ECH-008/009).
+- **Optimiseurs** complétés : descente déterministe, recuit, kangourou, **marche aléatoire**, exploration de
+  paramètres, transformation récursive (REQ-OPT-006 à 011).
+- Groupe **Exécution** réaligné sur FEAT-012 (REQ-EXE-001 à 008 : port à quatre verbes, adaptateurs local/distant,
+  heartbeat, suivi par délai/rejeu, deux versions, traces).
+- **Critère encadré** (REQ-CRI-014) et **volumétrie/charge CPU** (REQ-NFR-018) ajoutés.
+- Vocabulaire : « carte » → **« map »** ; « seau » → **« tranche »** ; Box-Muller « ni réserve ni saut ».
+- **Gammes retirées d'auto-opti** (déplacées dans auto-sim) : le groupe REQ-GAM et les écarts E-08/E-09 ne concernent
+  plus auto-opti.
+- Entités dégagées au domaine (hors sysreq) : Experimentation (+ SessionDeRetouche), OptimisationEnCours,
+  TacheDExecution, Scenario redevenu valeur.
+Questions tranchées : #34 (exécution distribuée → adaptateur distant REST, REQ-EXE-003), critère encadré (REQ-CRI-014).
+Issues ouvertes pendant la revue : #53 (repasser le Specy au meilleur modèle une fois le modèle validé), #54 (doublon
+erf). Reste ouvert : licence (REQ-NFR-017, externe).
+
 ## Coverage
-Rattachement au PRD (specs/auto_opti.prd) : 155/155 exigences (100 %).
+Rattachement au PRD (specs/auto_opti.prd) : 164/164 exigences (100 %) — chiffre à jour au 2026-12-11.
   - 150 rattachées à un critère d'acceptation (AC-NNN-NN), dont 11 citent aussi une contrainte (3 d'entre elles
     citent la contrainte en premier : REQ-PRN-008, REQ-EVA-005, REQ-GAM-001) ;
   - 5 rattachées seulement à des contraintes : REQ-NFR-002 (« Mêmes résultats sur la JVM et en JavaScript »),
@@ -33,15 +57,16 @@ Issue #38 : corrigée par le commit 1bf0342 (REQ-PRN-014) mais encore ouverte su
 Hors périmètre, sans exigence : #32 (générateur de scénarios), #36 (programmation linéaire), projets Automaton à part.
 
 ## Requirement Quality
-Total requirements: 155 (fonctionnelles : 138, non fonctionnelles : 17)
-Par contexte : PRN 24, LOI 21, ECH 7, MAT 11, CRI 13, EVA 11, REP 8, VTB 22, GAM 6, OPT 5, GRA 5, EXE 5, NFR 17
+Total requirements: 164 (fonctionnelles : 146, non fonctionnelles : 18) — au 2026-12-11
+Par contexte : PRN 24, LOI 21, ECH 9, MAT 11, CRI 14, EVA 13, REP 8, VTB 22, OPT 11, GRA 5, EXE 8, NFR 18
+  (GAM retiré : les gammes sont passées dans auto-sim)
 With source traceability: 155/155 (100 %)
 With rationale (::): 155/155 (100 %)
 Rationale marquée « déduite » : 20 (REQ-PRN-003, 006, 013, 024, REQ-LOI-005, 010, 011, 014, 018, 020, 021,
   REQ-ECH-002, REQ-CRI-005, 007, 010, REQ-VTB-020, 022, REQ-NFR-010, 016, 017)
 Exigences « à construire », sans code : 26 (REQ-CRI-011 à 013, REQ-EVA-009 à 011, REQ-REP-004 à 008, REQ-GAM-006,
   REQ-OPT-002 à 005, REQ-GRA-001 à 005, REQ-EXE-001 à 005)
-Priorités : must 90, should 52, could 13
+Priorités : must 87, should 62, could 15 (au 2026-12-11)
 Dépendances (depends-on) : 66, toutes résolues. Conflits : aucun.
 UNCLEAR markers: 0 (les points incertains sont listés ci-dessous)
 
@@ -61,8 +86,8 @@ rand-normal fait sauter (2^64 pas) le générateur partagé entre les deux doubl
 E-10. Fait le 2026-12-10 : REQ-LOI-014 mis à jour (ni réserve ni saut) et renvoi à la question « Saut du générateur
 dans la loi normale » retiré de sa source.
 ### REQ-GAM-003 — Générateur des durées
-La docstring de routings/start dit que toutes les lois utilisent le générateur du modèle ; le code ne le fait que pour
-la loi de choix de gamme (écart E-08). L'exigence décrit l'existant sans préciser le générateur des durées.
+Sans objet depuis le 2026-12-11 : les gammes (routings) sont sorties d'auto-opti pour auto-sim ; le groupe REQ-GAM et
+les écarts E-08/E-09 ne concernent plus auto-opti.
 ### REQ-NFR-017 — Licence
 CC BY-NC 4.0 déclarée dans LICENSE.md et pom.xml (écart E-23). À confirmer.
 
@@ -77,11 +102,11 @@ CC BY-NC 4.0 déclarée dans LICENSE.md et pom.xml (écart E-23). À confirmer.
 - Critère encadré (meilleure solution, borne, écart), cité par l'issue #30 pour la programmation linéaire : non repris,
   la PL étant hors périmètre. Décision du 2026-12-10 : retenu comme type de critère optionnel (valeur + borne + gap),
   capturé en AC-010-05 ; la borne peut venir d'une relaxation, d'un plus court chemin ou d'une méthode exacte/bornée.
-  Question fermée. À reprendre au .sysreq lors de sa relecture.
+  Question fermée. Fait le 2026-12-11 : repris au .sysreq (REQ-CRI-014).
 
 ## Questions ouvertes
 - Exécution distribuée (#34, file Postgres et workers) : décision du 2026-12-10 — dans auto-opti, comme adaptateur
-  distant du port d'exécution (client REST) ; exigence à rédiger.
+  distant du port d'exécution (client REST). Fait le 2026-12-11 : exigence rédigée (REQ-EXE-003).
 - Artefact d'expérience (#35, blob EDN adressé par son contenu, racine des adresses) : décision du 2026-12-10 — dans
   auto-opti ; exigence à rédiger ; REQ-GRA-002 cite l'artefact comme racine des adresses.
 - Graine par défaut fixe (REQ-PRN-003) : décision du 2026-12-10 — on la garde comme racine reproductible de la
