@@ -10,7 +10,7 @@
 // Les identifiants Specy sont en ASCII ; les textes et commentaires sont en français.
 // Ce qui ne figure pas explicitement dans le code est marqué « déduite ».
 // Hors périmètre (décisions prises) : les vraies évaluations, la simulation, le générateur de scénarios, la
-// programmation linéaire et le job shop. Les gammes sont génériques.
+// programmation linéaire, le job shop et les gammes (déplacées vers auto-sim).
 // Concepts prévus sans code, mentionnés seulement : adresse (#27), annuaire typé complet (#29), évaluation de
 // critère (#30), graine par adresse (#31), réplication.
 
@@ -28,16 +28,17 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   subdomain AleaReproductible supporting :: "Tirer des nombres pseudo-aléatoires, des lois de probabilité et des statistiques descriptives, de façon reproductible à partir d'une graine"
   // NOTE: classification to confirm — c'est le paquet tb-var.
   subdomain MesuresDansLeTemps supporting :: "Mesurer une grandeur par tranche de temps, avec agrégation des tranches"
-  // NOTE: classification to confirm — c'est le paquet routings ; gammes génériques, sans lien avec le job shop.
-  subdomain Gammes supporting :: "Décrire des gammes : suites d'opérations sur des machines, avec durées aléatoires"
   // Orchestration de l'exécution et supports branchés par un port (FEAT-012, à construire) ; pas de code encore.
   subdomain ExecutionDesCalculs supporting :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port : adaptateur local en threads, adaptateur distant en REST vers des calculs lourds comme la programmation linéaire"
+  // Représentations graphiques (modèles proxy) de solutions, de critères et de transformations ; porté par le
+  // module PresentationDesSolutions (solutions, #52 ; critères et transformations à venir).
+  subdomain RepresentationGraphique supporting :: "Représenter graphiquement des solutions, des critères et des transformations : des modèles de données proxy génériques, source des rendus ; auto-opti reste indépendant du rendu"
   // Le calcul numérique portable (auto-opti.maths, maths.gamma, maths.weighted-sum) : fonctions de base identiques en
   // clj, cljc et cljs — c'est là que se tient la promesse de portabilité bit à bit.
   subdomain CalculNumeriquePortable generic :: "Fournir des fonctions mathématiques de base portables (identiques clj/cljs) : constantes, pow, log, exp, gamma, bêta, erf, bornage, somme pondérée"
 
   context AutoOpti (opti) :: "La bibliothèque auto-opti : un seul artefact deps.edn, un seul espace de noms de clés (auto-opti, alias opti)" {
-    models ExperimentationEnOptimisation, Optimisation, AleaReproductible, CalculNumeriquePortable, MesuresDansLeTemps, Gammes, ExecutionDesCalculs
+    models ExperimentationEnOptimisation, Optimisation, AleaReproductible, CalculNumeriquePortable, MesuresDansLeTemps, ExecutionDesCalculs, RepresentationGraphique
 
     // #########################################################################
     // Aléa : graines, générateurs pseudo-aléatoires, lois de probabilité
@@ -296,7 +297,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_opti/proba_dist.cljc (resolve), src/cljc/auto_opti/routings.cljc
+      // source: src/cljc/auto_opti/proba_dist.cljc (resolve)
       value ValeurAleatoire :: "Une constante ou une loi : là où le code accepte un nombre ou une loi [resolve]" {
         fields {
           constante : decimal optional
@@ -822,54 +823,6 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
     } // module VariablesTemporelles
-
-    // #########################################################################
-    // Gammes
-    // #########################################################################
-    module Gammes :: "Gammes génériques : suites ordonnées d'opérations sur des machines [auto-opti.routings]" {
-      depends on { Alea }
-
-      // source: src/cljc/auto_opti/routings.cljc
-      value OperationDeGamme :: "Une étape d'une gamme : une machine et une durée opératoire" {
-        fields {
-          machine : string required :: "[:m]"
-          dureeOperatoire : ValeurAleatoire required :: "Entier ou paramètres d'une loi [:pt]"
-        }
-      }
-
-      // source: src/cljc/auto_opti/routings.cljc
-      value Gamme :: "Suite ordonnée d'opérations, tirée avec une probabilité [route]" {
-        fields {
-          identifiant : string required :: "[route-id]"
-          probabilite : decimal default("1") :: "Poids de la gamme dans le tirage [:probability]"
-          operations : list<OperationDeGamme> required ordered
-        }
-      }
-
-      // source: src/cljc/auto_opti/routings.cljc
-      value ModeleDeGammes :: "Les gammes d'un modèle, par identifiant [::opti/routes]" {
-        fields {
-          gammes : map<string, Gamme> required
-          loiDesGammes : LoiDeProbabilite optional :: "Loi catégorielle des gammes, posée au démarrage [::opti/route-dstb]"
-        }
-        operations {
-          machines() : list<string> :: "Machines distinctes de toutes les gammes, triées" {
-            safe
-          }
-          demarrer(generateur: GenerateurPseudoAleatoire) : ModeleDeGammes :: "Transforme les durées en lois et pose la loi catégorielle des gammes, toutes sur le générateur [start]" {
-            safe
-            // NOTE: les lois sont construites par AnnuaireDesLois (module Alea).
-          }
-          tirerGamme() : string :: "Identifiant d'une gamme tirée selon les probabilités [pick-route-id]" {
-            unsafe
-            precondition demarre :: "Le modèle a été démarré" {
-              loiDesGammes is defined
-            } rejects "Tirage impossible : le modèle de gammes n'a pas été démarré"
-          }
-        }
-      }
-
-    } // module Gammes
 
     // #########################################################################
     // Présentation générique des solutions (à construire, #52 ; PRD FEAT-015)
