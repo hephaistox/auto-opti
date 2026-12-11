@@ -479,11 +479,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           borner(x: decimal, min: decimal, max: decimal) : decimal :: "Borne x dans [min; max] [clamp]" {
             safe
           }
-          sommePonderee(valeurs: list<decimal>, poids: list<decimal>) : decimal :: "[maths.weighted-sum]" {
+          sommePonderee(poids: map, valeurs: map) : decimal :: "Somme des poids[nom] × valeurs[nom], par nom de critère ; une clé absente de valeurs vaut 0 [maths.weighted-sum]" {
             safe
-            precondition memeLongueur :: "Les valeurs et les poids ont la même longueur" {
-              count(valeurs) = count(poids)
-            } rejects "Longueurs différentes : rien + un avertissement (option C)"
           }
         }
       }
