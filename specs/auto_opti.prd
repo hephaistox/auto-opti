@@ -553,7 +553,7 @@ product "auto-opti" {
   }
 
   feature FEAT-008 "Variables temporelles" {
-    summary "Mesurer une grandeur dans le temps, découpé en seaux, avec une sémantique additive, de dernière valeur ou
+    summary "Mesurer une grandeur dans le temps, découpé en tranches, avec une sémantique additive, de dernière valeur ou
              agrégée, et un stockage par écarts ou contigu"
     persona "Développeur d'une bibliothèque Automaton"
     value-proposition "Une production ou un stock mesuré au fil de la simulation et lu à la maille voulue"
@@ -564,42 +564,42 @@ product "auto-opti" {
     stories {
       US-018 "En tant que développeur, je veux enregistrer et lire une grandeur dans le temps." {
         acceptance-criteria {
-          AC-018-01 "Le temps est un seau, entier à partir de 0 ; enregistrer une mesure rend une nouvelle variable sans modifier l'ancienne"
-          AC-018-02 "Toute variable temporelle offre valeur par défaut, lecture d'un seau, lecture de plusieurs seaux et enregistrement"
-          AC-018-03 "Une variable additive ajoute chaque mesure à la valeur du seau ; un seau vide vaut la valeur par défaut, 0 à défaut"
-          AC-018-04 "Une variable à dernière valeur rend la dernière mesure jusqu'au seau mesuré suivant, quel que soit l'ordre d'enregistrement ; avant toute mesure, la valeur par défaut"
-          AC-018-05 "Plusieurs seaux se lisent en un appel, une valeur par seau demandé"
+          AC-018-01 "Le temps est une tranche, entier à partir de 0 ; enregistrer une mesure rend une nouvelle variable sans modifier l'ancienne"
+          AC-018-02 "Toute variable temporelle offre valeur par défaut, lecture d'une tranche, lecture de plusieurs tranches et enregistrement"
+          AC-018-03 "Une variable additive ajoute chaque mesure à la valeur de la tranche ; une tranche vide vaut la valeur par défaut, 0 à défaut"
+          AC-018-04 "Une variable à dernière valeur rend la dernière mesure jusqu'à la tranche mesurée suivante, quel que soit l'ordre d'enregistrement ; avant toute mesure, la valeur par défaut"
+          AC-018-05 "Plusieurs tranches se lisent en un appel, une valeur par tranche demandée"
         }
       }
       US-019 "En tant que développeur, je veux choisir le stockage selon la variable,
               sans changer ses résultats." {
         acceptance-criteria {
-          AC-019-01 "Le stockage par écarts ne garde que les seaux mesurés ; le stockage contigu garde un tableau qui s'étend au besoin"
+          AC-019-01 "Le stockage par écarts ne garde que les tranches mesurés ; le stockage contigu garde un tableau qui s'étend au besoin"
           AC-019-02 "Les valeurs rendues ne dépendent pas du stockage"
         }
       }
       US-020 "En tant que développeur, je veux lire une variable à une maille plus large." {
         acceptance-criteria {
-          AC-020-01 "Des agrégats regroupent des seaux (début, fin facultative, pas) ; définie avec des agrégats invalides, la variable agrégée ne se construit pas et rend nil + un avertissement (règle générale) ; une fonction de validation dédiée rend le refus décrit avec leurs erreurs"
-          AC-020-02 "L'agrégateur trie les agrégats, complète les fins manquantes et numérote les seaux agrégés à partir de 0"
-          AC-020-03 "Un seau se traduit en seau agrégé, un seau agrégé en plage de seaux, une suite de seaux en seaux agrégés distincts"
-          AC-020-04 "Une variable agrégée enregistre et lit au seau agrégé, ignore une mesure hors agrégat et hérite de la valeur par défaut de la variable enveloppée"
+          AC-020-01 "Des agrégats regroupent des tranches (début, fin facultative, pas) ; définie avec des agrégats invalides, la variable agrégée ne se construit pas et rend nil + un avertissement (règle générale) ; une fonction de validation dédiée rend le refus décrit avec leurs erreurs"
+          AC-020-02 "L'agrégateur trie les agrégats, complète les fins manquantes et numérote les tranches agrégées à partir de 0"
+          AC-020-03 "Un tranche se traduit en tranche agrégée, une tranche agrégée en plage de tranches, une suite de tranches en tranches agrégées distincts"
+          AC-020-04 "Une variable agrégée enregistre et lit à la tranche agrégée, ignore une mesure hors agrégat et hérite de la valeur par défaut de la variable enveloppée"
         }
       }
       US-032 "À construire (#41) — En tant que développeur, je veux faire correspondre des dates calendaires et des
-              numéros de seau, afin de décrire une simulation avec des dates réelles tout en gardant un temps interne
-              en numéros de seau." {
+              numéros de tranche, afin de décrire une simulation avec des dates réelles tout en gardant un temps interne
+              en numéros de tranche." {
         acceptance-criteria {
-          AC-032-01 "À partir d'une origine et d'un pas, une date se traduit en numéro de seau, un numéro de seau en date ou en plage de dates"
+          AC-032-01 "À partir d'une origine et d'un pas, une date se traduit en numéro de tranche, un numéro de tranche en date ou en plage de dates"
           AC-032-02 "Une date hors de la plage couverte suit la règle générale (nil + warn), sans exception"
         }
       }
       US-033 "À construire (#42) — En tant que développeur, je veux lire une grandeur à une maille plus fine que celle
-              de son enregistrement, afin de répartir une valeur agrégée sur des seaux plus petits (100 sur un mois lu
+              de son enregistrement, afin de répartir une valeur agrégée sur des tranches plus petits (100 sur un mois lu
               comme ~3 par jour)." {
         acceptance-criteria {
           AC-033-01 "Une grandeur enregistrée à une maille large se lit à une maille plus fine selon une règle de répartition (uniforme par défaut, autres règles par paramètre)"
-          AC-033-02 "Pour une variable additive en répartition uniforme, la somme des seaux fins égale la valeur du seau agrégé"
+          AC-033-02 "Pour une variable additive en répartition uniforme, la somme des tranches fines égale la valeur de la tranche agrégée"
         }
       }
     }
@@ -964,8 +964,8 @@ product "auto-opti" {
   }
 
   risk "Promesse de reproductibilité cassée" {
-    statement "Des lois, des durées de gammes ou un générateur partagé tirent hors du générateur du modèle (E-02, E-08,
-               E-10, E-01) : des résultats publiés ne se rejoueraient pas"
+    statement "Des lois ou un générateur partagé tirent hors du générateur du modèle (E-02, E-10, E-01) : des
+               résultats publiés ne se rejoueraient pas"
     likelihood high
     impact high
     mitigation mitigate

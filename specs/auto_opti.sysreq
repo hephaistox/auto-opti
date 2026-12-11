@@ -1121,7 +1121,7 @@ requirements "Optimiseurs" scoped-to Optimiseurs {
     priority should
 
   REQ-OPT-011 "Transformation récursive" : ubiquitous
-    source "AC-021-01 ; issue #14 ; PRD FEAT-014"
+    source "AC-037-01 ; issue #14 ; PRD FEAT-014"
     :: "À construire (FEAT-014) : l'abstraction unifiante qui enchaîne évaluations et optimiseurs"
     "auto-opti doit offrir une transformation qui va d'une représentation (éventuellement une population) et d'un
      contexte (graine, adresse) vers une solution unique et l'arbre des traces ; elle est récursive, auto-descriptive,
