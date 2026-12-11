@@ -258,13 +258,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           reproductible : boolean :: "déduite : vrai pour uniform, uniformInt, normal, normalInteger, exponential et categorical ; faux pour les lois de kixi.stats, tirées hors de tout générateur auto-opti"
         }
         operations {
-          tirer() : decimal :: "Une valeur suivant la loi [draw]" {
+          tirer() : opaque :: "Une valeur suivant la loi : un nombre, ou une catégorie pour categorical [draw]" {
             unsafe
             // NOTE: normal et normalInteger font sauter le générateur à chaque tirage (Box-Muller : le second
             // nombre est tiré après un saut).
             // NOTE: une loi categorical renvoie une catégorie, pas un nombre ; rien si la somme des poids est nulle.
           }
-          tirages(n: int) : list<decimal> :: "n tirages successifs [draws]" {
+          tirages(n: int) : list<opaque> :: "n tirages successifs ; nombres, ou catégories pour categorical [draws]" {
             unsafe
           }
           mediane() : decimal :: "[median]" {
