@@ -921,6 +921,20 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         versRepresentation() : Representation :: "Rend la représentation sous-jacente de la présentation (éventuellement modifiée par l'utilisateur)"
       }
 
+      // Deux couches hors de ce module : la couche métier (p. ex. auto-js) implémente PresentationMetier ; le dessin et
+      // l'état d'interface (zoom, opérations cachées, autofit, survol, tiroir de propriétés, chemin critique mis en
+      // évidence) vivent dans le Rendu web (cljs), hors du noyau portable. Sur un Gantt : une ligne par ressource, une
+      // opération multi-ressources sur sa ressource principale (les autres en caractéristiques), la charge affichée
+      // comme une courbe temporelle d'indicateur (on réutilise la représentation temporelle d'un critère).
+      //
+      // La sélection et la traduction inverse dépendent de la représentation (métier) : l'interface est ici, son
+      // implémentation dans la couche métier (p. ex. auto-js pour le job shop). Écrites en cljc, elles tournent près de
+      // la représentation — l'application décide où (navigateur pour une démo, serveur pour un gros problème).
+      spi interface PresentationMetier :: "Port métier d'une présentation : sélection du viewport et traduction inverse [à construire]" {
+        selectionner(requete: RequeteDeViewport) : list<OperationGraphique> :: "Les opérations à afficher, en nombre borné, pour ne pas tout envoyer au front"
+        versRepresentation(operations: list<OperationGraphique>) : Representation :: "Traduction inverse : les retouches du Gantt vers une représentation (US-051)"
+      }
+
       // =======================================================================
       // Enums
       // =======================================================================
@@ -935,6 +949,12 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         enEdition :: "L'utilisateur modifie la présentation"
         enAttenteDeReevaluation :: "Modifications pas encore renvoyées au moteur"
         reevaluee :: "Réévaluée par le moteur"
+      }
+
+      enum TypeDeRequeteDeViewport :: "Façon de sélectionner les opérations à afficher [à construire]" {
+        parIdentifiants :: "Une liste d'identifiants d'opérations"
+        parRessource :: "Tout ce qui est relié à une ressource"
+        parPlageDeDates :: "Tout ce qui tombe entre deux dates"
       }
 
       // =======================================================================
@@ -987,6 +1007,25 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         fields {
           avant : string required :: "Nom de l'opération qui précède"
           apres : string required :: "Nom de l'opération qui suit"
+        }
+      }
+
+      value OperationGraphique :: "Opération telle qu'affichée (couche graphique), produite par la couche métier [à construire]" {
+        fields {
+          id : string required
+          caracteristiques : map required :: "Nom, libellé et autres métadonnées (opaque) ; sert au filtrage, au regroupement et à la coloration"
+          surCheminCritique : boolean required :: "Champ structuré, à part des caractéristiques ; produit par l'évaluation sur l'ordonnancement complet, avant la sélection du viewport"
+        }
+      }
+
+      value RequeteDeViewport :: "Question posée à la sélection du viewport [à construire]" {
+        fields {
+          type : TypeDeRequeteDeViewport required
+          identifiants : list<string> optional :: "si parIdentifiants"
+          ressource : string optional :: "si parRessource"
+          dateDebut : opaque optional :: "si parPlageDeDates"
+          dateFin : opaque optional :: "si parPlageDeDates"
+          borne : int optional :: "Nombre maximal d'opérations rendues, avant tout envoi au front"
         }
       }
 
@@ -1055,6 +1094,26 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           reevaluer(representation: Representation, evaluation: Evaluation) : Solution :: "Réévalue ; l'évaluation applique sa normalisation, donc la solution rendue n'est pas forcément la décision de l'utilisateur" {
             safe
             // NOTE: vérifier les contraintes en respectant au mieux la décision (ex. sans déplacer les dates posées) — recalage fin à spécifier ; le semi-actif n'est qu'une illustration.
+          }
+        }
+        // NOTE: la réévaluation d'une retouche passe par un port à adaptateurs, comme l'exécution — local (navigateur,
+        // éventuellement web worker pour ne pas figer l'UI) et distant (REST) ; l'application choisit, auto-opti
+        // n'impose pas. Après réévaluation, on calcule la différence avant/après et le Rendu web fait glisser chaque
+        // opération déplacée par transitions CSS, suivie par son identifiant.
+        // NOTE: mode alternatif — ne rien recalculer et seulement vérifier les contraintes affichables (ContrainteAffichable),
+        // en signalant les violations ; les deux modes coexistent.
+      }
+
+      domain service AlgorithmesDePresentation :: "Algorithmes génériques de présentation, empilables et réutilisables d'une forme à l'autre ; registres enrichissables [à construire]" {
+        operations {
+          placer(operation: OperationGraphique, agregateur: Agregateur) : opaque :: "Convertit la date en position via le MÊME agrégateur de tranches que le moteur (affichage et moteur agrègent et désagrègent identiquement — on modifie aussi via l'affichage)" {
+            safe
+          }
+          colorer(operations: list<OperationGraphique>, nomDeColoration: string, parametres: map) : opaque :: "Registre d'algorithmes de coloration nommés et paramétrés (p. ex. « par machine » + chemin de la caractéristique), avec des palettes par défaut" {
+            safe
+          }
+          regrouper(operations: list<OperationGraphique>, caracteristique: string) : opaque :: "Regroupe les lignes par une caractéristique (ressource), changeable rapidement" {
+            safe
           }
         }
       }
