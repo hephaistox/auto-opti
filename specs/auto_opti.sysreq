@@ -1073,6 +1073,49 @@ requirements "Optimiseurs" scoped-to Optimiseurs {
     :: "À construire (issue #26) : le tirage du voisinage utilise une graine dérivée par adresse"
     "auto-opti doit rendre, à graine fixée, le même résultat de descente stochastique d'une exécution à l'autre."
     priority should
+
+  REQ-OPT-006 "Descente déterministe" : event-driven
+    source "AC-024-01 ; issue #26 ; src/cljc/auto_opti/iterative/descent.cljc"
+    :: "À construire (issue #26) : variante déterministe du voisinage"
+    "Quand un utilisateur lance la descente déterministe, auto-opti doit évaluer le voisinage du meilleur et garder le
+     meilleur voisin que le comparateur juge meilleur, à chaque itération."
+    priority should
+
+  REQ-OPT-007 "Recuit simulé" : event-driven
+    source "AC-024-01 ; issue #26"
+    :: "À construire (issue #26) : accepter parfois une dégradation pour sortir des optima locaux"
+    "Quand un utilisateur lance le recuit simulé, auto-opti doit accepter un voisin pire avec une probabilité qui
+     décroît selon une température, elle-même décroissante au fil des itérations."
+    priority should
+
+  REQ-OPT-008 "Kangourou" : event-driven
+    source "AC-024-01 ; issue #26"
+    :: "À construire (issue #26) : relancer la recherche quand elle stagne"
+    "Quand un utilisateur lance le kangourou, auto-opti doit explorer un petit voisinage et, sur un plateau, sauter
+     vers une représentation plus éloignée."
+    priority should
+
+  REQ-OPT-009 "Marche aléatoire" : event-driven
+    source "AC-024-01 ; issue #26"
+    :: "À construire (issue #26) : explorer ou échantillonner l'espace sans critère d'amélioration"
+    "Quand un utilisateur lance la marche aléatoire (random walk), auto-opti doit, à chaque itération, se déplacer vers
+     un voisin tiré au hasard et l'accepter sans le comparer au meilleur."
+    priority should
+
+  REQ-OPT-010 "Exploration de paramètres" : event-driven
+    source "AC-024-01 ; issue #26 ; PRD FEAT-010 US-040 (#48)"
+    :: "À construire (issue #26) : chercher dans l'espace des paramètres, pas seulement des représentations"
+    "Quand un utilisateur lance l'exploration de paramètres, auto-opti doit parcourir l'espace des paramètres par un
+     balayage systématique ou une marche aléatoire."
+    priority should
+
+  REQ-OPT-011 "Transformation récursive" : ubiquitous
+    source "AC-021-01 ; issue #14 ; PRD FEAT-014"
+    :: "À construire (FEAT-014) : l'abstraction unifiante qui enchaîne évaluations et optimiseurs"
+    "auto-opti doit offrir une transformation qui va d'une représentation (éventuellement une population) et d'un
+     contexte (graine, adresse) vers une solution unique et l'arbre des traces ; elle est récursive, auto-descriptive,
+     et c'est elle qui connaît le type de chaque élément et enchaîne les briques."
+    priority should
 }
 
 // -----------------------------------------------------------------------------

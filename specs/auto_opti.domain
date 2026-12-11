@@ -1038,6 +1038,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         descenteStochastique :: "Descente stochastique : prend un voisin tiré au hasard"
         recuitSimule :: "Recuit simulé : accepte parfois un voisin pire, selon une température décroissante"
         kangourou :: "Kangourou : petit voisinage, saut sur plateau"
+        marcheAleatoire :: "Marche aléatoire (random walk) : accepte un voisin tiré au hasard, sans critère d'amélioration (exploration / échantillonnage)"
         explorationParametres :: "Exploration de l'espace des paramètres (balayage systématique ou marche aléatoire)"
       }
 
