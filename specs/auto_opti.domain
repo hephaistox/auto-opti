@@ -30,9 +30,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   subdomain MesuresDansLeTemps supporting :: "Mesurer une grandeur par tranche de temps, avec agrégation des tranches"
   // Orchestration de l'exécution et supports branchés par un port (FEAT-012, à construire) ; pas de code encore.
   subdomain ExecutionDesCalculs supporting :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port : adaptateur local en threads, adaptateur distant en REST vers des calculs lourds comme la programmation linéaire"
-  // Représentations graphiques (modèles proxy) de solutions, de critères et de transformations ; porté par le
-  // module PresentationDesSolutions (solutions, #52 ; critères et transformations à venir).
-  subdomain RepresentationGraphique supporting :: "Représenter graphiquement des solutions, des critères et des transformations : des modèles de données proxy génériques, source des rendus ; auto-opti reste indépendant du rendu"
+  // Représentations graphiques (modèles proxy) de représentations, de solutions, de critères et de transformations ;
+  // porté par le module PresentationDesSolutions (solutions, #52 ; représentations, critères et transformations à venir).
+  subdomain RepresentationGraphique supporting :: "Représenter graphiquement des représentations, des solutions, des critères et des transformations : des modèles de données proxy génériques, source des rendus ; auto-opti reste indépendant du rendu"
   // Le calcul numérique portable (auto-opti.maths, maths.gamma, maths.weighted-sum) : fonctions de base identiques en
   // clj, cljc et cljs — c'est là que se tient la promesse de portabilité bit à bit.
   subdomain CalculNumeriquePortable generic :: "Fournir des fonctions mathématiques de base portables (identiques clj/cljs) : constantes, pow, log, exp, gamma, bêta, erf, bornage, somme pondérée"
