@@ -130,7 +130,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           valeur : uuid required :: "Par défaut, l'uuid fixe 54b9758a-906f-4ec9-b1eb-1efef7f67e3b : un générateur construit sans graine donne toujours le même flux"
         }
         // Une graine est un uuid, reçu tel quel. Aléa ne connaît pas les adresses : la dérivation d'une graine
-        // par adresse relève du scénario (cf. entité Scenario, #31).
+        // par adresse relève de l'expérimentation (cf. entité Experimentation, #31).
       }
 
       // source: src/cljc/auto_opti/prng.cljc (prng)
@@ -527,28 +527,49 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         critNc :: "Non comparable : meilleur sur un critère, pire sur un autre (strict) [:crit-nc]"
       }
 
+      enum EtatDExperimentation :: "Cycle de vie d'une expérimentation [à construire]" {
+        declaree :: "Déclarée, pas encore lancée"
+        enCours :: "En cours d'exécution"
+        enErreur :: "Une erreur est survenue pendant l'exécution"
+        terminee :: "Terminée normalement"
+        abandonnee :: "Abandonnée avant terme (l'expérimentation meurt)"
+      }
+
       // =======================================================================
       // Entités
       // =======================================================================
 
-      // Entité commune manipulée dans auto-opti ; les factories spécialisées (job shop…) restent dehors (cf. contrainte).
-      entity Scenario :: "Point de départ commun à toute expérimentation : le problème à optimiser, manipulable de façon générique [à construire ; factories spécialisées hors d'auto-opti]" {
+      // Une expérimentation a une identité propre et un cycle de vie : on la déclare, elle avance, peut échouer,
+      // se termine ou est abandonnée. Deux expérimentations de mêmes valeurs restent distinctes — d'où une entité,
+      // là où le scénario qu'elle exécute n'est qu'une définition (valeur).
+      entity Experimentation :: "Exécution d'un scénario dans le temps : identité propre, cycle de vie et état qui change [à construire]" {
         identity id : string
         fields {
-          modele : ModeleDuProbleme required :: "Le problème (instance), fourni par une factory spécialisée"
-          typeDeRepresentation : TypeDeRepresentation required :: "Type de représentation attendu en entrée de la chaîne"
-          contraintes : list<string> optional :: "Contraintes à afficher, générées par la factory (cf. ContrainteAffichable)"
+          scenario : Scenario required :: "La définition exécutée"
+          graine : uuid required :: "Graine racine de l'expérimentation [::opti/seed]"
+          etat : EtatDExperimentation required :: "Où en est l'expérimentation dans son cycle de vie"
         }
-        // NOTE: contrat commun de manipulation à détailler ; auto-opti ne fournit aucune factory.
-        // NOTE: graine par adresse (#31, à construire) — le scénario dérive la graine de chaque tâche par son
-        // adresse (graine de l'enfant = hachage de la graine du parent et du numéro de l'enfant) et ne passe à
-        // Aléa qu'un uuid dérivé ; l'entité PRNG ignore les adresses. Aujourd'hui la graine est fournie telle
+        // NOTE: graine par adresse (#31, à construire) — l'expérimentation dérive la graine de chaque tâche par
+        // son adresse (graine de l'enfant = hachage de la graine du parent et du numéro de l'enfant) et ne passe
+        // à Aléa qu'un uuid dérivé ; l'entité PRNG ignore les adresses. Aujourd'hui la graine est fournie telle
         // quelle par l'utilisateur.
       }
 
       // =======================================================================
       // Valeurs
       // =======================================================================
+
+      // Définition commune manipulée dans auto-opti ; les factories spécialisées (job shop…) restent dehors (cf. contrainte).
+      value Scenario :: "Définition d'un problème à optimiser, point de départ d'une expérimentation : manipulable de façon générique [à construire ; factories spécialisées hors d'auto-opti]" {
+        fields {
+          modele : ModeleDuProbleme required :: "Le problème (instance), fourni par une factory spécialisée"
+          typeDeRepresentation : TypeDeRepresentation required :: "Type de représentation attendu en entrée de la chaîne"
+          contraintes : list<string> optional :: "Contraintes à afficher, générées par la factory (cf. ContrainteAffichable)"
+        }
+        // NOTE: contrat commun de manipulation à détailler ; auto-opti ne fournit aucune factory. Deux scénarios
+        // de mêmes valeurs sont interchangeables — d'où une valeur ; c'est l'Experimentation qui porte l'identité
+        // et le cycle de vie.
+      }
 
       // source: src/cljc/auto_opti/rep.cljc
       value Representation :: "Ce que l'optimiseur cherche : une donnée brute (un vecteur, une graine…) ; son type n'est pas porté par l'instance [rep]" {
@@ -999,6 +1020,23 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         enCours :: "L'instance calcule encore"
         terminee :: "L'instance a produit un résultat"
         echouee :: "L'instance a échoué"
+      }
+
+      // =======================================================================
+      // Entités
+      // =======================================================================
+
+      // Une tâche d'exécution a une identité propre et un cycle de vie : lancée, elle calcule, se termine ou
+      // échoue, on peut l'arrêter et récupérer son résultat. D'où une entité.
+      entity TacheDExecution :: "Un calcul lancé sur un support d'exécution : identité propre, état qui change [à construire]" {
+        identity id : string
+        fields {
+          donnees : map optional :: "Données passées au lancement"
+          etat : EtatDInstance required :: "État courant"
+          resultat : Solution optional :: "Disponible quand l'état est terminee"
+        }
+        // NOTE: c'est elle que le port lance, surveille, arrête et récupère ; les verbes du PortDExecution et les
+        // ids passés à Orchestrer désignent des TacheDExecution.
       }
 
       // =======================================================================
