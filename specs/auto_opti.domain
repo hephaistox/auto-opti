@@ -965,6 +965,34 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         explorationParametres :: "Exploration de l'espace des paramètres (balayage systématique ou marche aléatoire)"
       }
 
+      enum EtatDOptimisation :: "Cycle de vie d'une optimisation en cours [à construire]" {
+        enCours :: "La recherche progresse (itérations)"
+        arretee :: "La recherche est arrêtée (convergence, budget épuisé, stop)"
+      }
+
+      // =======================================================================
+      // Entités
+      // =======================================================================
+
+      // L'optimiseur qui tourne a un cycle de vie propre, bien plus court que l'expérimentation : il démarre, son
+      // état évolue à chaque itération, puis il s'arrête — alors que l'expérimentation continue (calculs sur les
+      // résultats, affichage, revue humaine, conservation longue). Deux cycles de vie distincts = deux entités.
+      entity OptimisationEnCours :: "Un optimiseur en train de chercher : état métier de la recherche, qui évolue à chaque itération puis s'arrête [à construire]" {
+        identity id : string
+        fields {
+          experimentation : Experimentation required :: "L'expérimentation qui la fait tourner"
+          optimiseur : Optimiseur required :: "L'algorithme et ses paramètres (valeur, configurée)"
+          iteration : int required :: "Numéro d'itération courant"
+          meilleureSolution : Solution optional :: "Meilleure solution trouvée à ce stade"
+          etatInterne : map optional :: "État propre à l'algorithme, p. ex. température du recuit"
+          etat : EtatDOptimisation required :: "Où en est la recherche"
+        }
+        // NOTE: à ne pas confondre avec TacheDExecution, qui porte l'état TECHNIQUE (lancée, surveillée, arrêtée,
+        // sur un thread ou à distance). Ici c'est l'état MÉTIER de la recherche. Une même OptimisationEnCours peut
+        // être répartie sur plusieurs TacheDExecution.
+        // NOTE: identité propre — deux exécutions de mêmes paramètres restent deux exécutions distinctes.
+      }
+
       // =======================================================================
       // Valeurs
       // =======================================================================
