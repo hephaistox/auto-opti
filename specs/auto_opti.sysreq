@@ -1128,40 +1128,70 @@ requirements "Graines par adresse" scoped-to Graines {
 requirements "Exécution et traces" scoped-to Execution {
   prd-source "auto_opti.prd"
 
-  REQ-EXE-001 "Parallélisme local sur pool fixe" : optional
+  REQ-EXE-001 "Parallélisme par degré" : event-driven
     source "AC-026-01 ; issue #33 ; hephaistox.wiki/design/Automaton-conception-fr.md (Parallélisme)"
-    :: "À construire (issue #33) : utiliser tous les cœurs en se méfiant des limites de pmap"
-    "Là où l'utilisateur active le parallélisme local, auto-opti doit paralléliser un seul niveau choisi (scénarios,
-     runs ou réplications) sur un pool fixe de threads de la JVM."
+    :: "À construire (issue #33) : tenir un degré de parallélisme sans se fier aux limites de pmap"
+    "Quand un utilisateur lance une liste de tâches avec une règle de degré, auto-opti doit en exécuter au plus
+     « degré » à la fois et démarrer la suivante dès qu'une tâche rend son résultat."
     priority should
 
-  REQ-EXE-002 "Mêmes résultats en parallèle" : ubiquitous
-    depends-on REQ-EXE-001, REQ-GRA-002
+  REQ-EXE-002 "Port d'exécution à quatre verbes" : ubiquitous
     source "AC-026-02 ; issue #33"
-    :: "À construire (issue #33) : le parallélisme ne doit pas coûter la reproductibilité"
-    "auto-opti doit rendre exactement les mêmes résultats d'une expérience en séquentiel et en parallèle."
+    :: "À construire (issue #33) : port hexagonal, l'orchestration reste agnostique du support"
+    "auto-opti doit définir le support d'exécution d'une tâche comme un port, au sens hexagonal, à quatre verbes —
+     lancer une instance avec ses données, interroger son état, l'arrêter, récupérer son résultat —, le même en local
+     et en distant ; chaque implémentation est un adaptateur que l'appelant peut fournir ou remplacer."
     priority should
 
-  REQ-EXE-003 "Événements de début et de fin" : event-driven
-    source "AC-027-01 ; issue #37 ; hephaistox.wiki/design/Automaton-conception-fr.md (Débogage et visualisation)"
-    :: "À construire (issue #37) : voir les étapes d'un run comme des spans"
-    "Quand une brique commence ou termine son travail, auto-opti doit émettre un évènement de début ou de fin qui porte
-     son adresse, à faible coût quand les traces sont légères."
+  REQ-EXE-003 "Adaptateurs local et distant" : ubiquitous
+    depends-on REQ-EXE-002
+    source "AC-026-08 ; issue #33"
+    :: "À construire (issue #33) : deux supports fournis, d'autres possibles"
+    "auto-opti doit fournir deux adaptateurs du port : local, sur un pool de threads plateforme (≈ un par cœur) pour le
+     calcul ; distant, par un client REST vers des services de calcul sur d'autres serveurs, l'attente des réponses se
+     gérant en asynchrone Clojure (core.async / promesses) ; l'appelant peut en brancher d'autres."
     priority should
 
-  REQ-EXE-004 "Rejeu d'une adresse" : event-driven
-    depends-on REQ-EXE-003, REQ-GRA-002
-    source "AC-027-02 ; issue #37"
-    :: "À construire (issue #37) : comprendre un résultat sans relancer toute l'expérience, grâce au déterminisme"
-    "Quand un utilisateur rejoue une adresse isolée, auto-opti doit en produire la trace complète, identique au run
-     d'origine."
+  REQ-EXE-004 "Fonction de vivacité" : ubiquitous
+    depends-on REQ-EXE-002
+    source "AC-026-03 ; issue #33"
+    :: "À construire (issue #33) : la détection de vivacité dépend de la plateforme et du support"
+    "auto-opti doit recevoir la détection de vivacité (heartbeat : savoir si une tâche est encore en cours ou arrêtée)
+     comme une fonction passée en paramètre."
     priority should
 
-  REQ-EXE-005 "Traces vers tap>" : ubiquitous
-    depends-on REQ-EXE-003
-    source "AC-027-03 ; issue #37"
-    :: "À construire (issue #37) : visualisation avec Portal"
-    "auto-opti doit envoyer ses traces vers tap>, avec un niveau léger pendant le run et complet en rejeu."
+  REQ-EXE-005 "Suivi par délai et rejeu" : event-driven
+    depends-on REQ-EXE-004, REQ-GRA-002
+    source "AC-026-04 ; issue #33 ; issue #37"
+    :: "À construire (issues #33 et #37) : le suivi par délai est optionnel et progressif"
+    "Quand un utilisateur fournit un délai (et donc la fonction de vivacité), auto-opti doit, au-delà du délai,
+     interroger la tâche puis, si elle est arrêtée, la tuer et rejouer la même valeur (même adresse → même résultat) ;
+     sans délai, il lance et attend la fin, sans rejeu."
+    priority should
+
+  REQ-EXE-006 "Mêmes résultats en séquentiel et en parallèle" : ubiquitous
+    depends-on REQ-EXE-001, REQ-GRA-002
+    source "AC-026-05 ; issue #33"
+    :: "À construire (issue #33) : la reproductibilité tient des graines par adresse, pas de l'ordre d'exécution"
+    "auto-opti doit rendre exactement les mêmes résultats d'une expérience en séquentiel et en parallèle, quelle que
+     soit la stratégie."
+    priority should
+
+  REQ-EXE-007 "Deux versions : normale et debug" : ubiquitous
+    source "AC-026-06 ; issue #37"
+    :: "À construire (issue #37) : deux exécutables bâtis à l'assemblage, pas un if injecté"
+    "auto-opti doit bâtir à l'assemblage deux versions distinctes du même algorithme rendant le même résultat : la
+     version normale (sans code de trace ni test, vitesse maximale) et la version debug (le même algorithme qui
+     enregistre les traces)."
+    priority could
+
+  REQ-EXE-008 "Traces d'événements début/fin" : event-driven
+    depends-on REQ-EXE-007, REQ-GRA-002
+    source "AC-026-07 ; issue #37"
+    :: "À construire (issue #37) : léger pendant le run (tap>), complet en rejeu ; visualisation avec Portal"
+    "Quand, en version debug, une brique commence ou termine son travail, auto-opti doit émettre un évènement
+     début/fin portant son adresse, léger pendant le run via tap> et complet en rejeu ; une adresse rejouée isolément
+     reproduit la trace à l'identique."
     priority could
 }
 
