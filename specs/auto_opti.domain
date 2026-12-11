@@ -595,7 +595,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_opti/eval.cljc, docs/wiki/eval.org
       value ModeleDuProbleme :: "Description du problème à résoudre, gérée par l'optimiseur, connue d'avance [model]" {
         fields {
-          donnees : map required :: "Opaque ; pour montecarloPi : rayon (radius) et nombre d'itérations (iterations), entiers"
+          donnees : opaque required :: "Forme non présumée (map, tableau…) ; pour montecarloPi : rayon (radius) et nombre d'itérations (iterations), entiers"
         }
         // NOTE: c'est le plus proche de l'« instance indexée » de la conception, sans normalisation ni indices.
       }
