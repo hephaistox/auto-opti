@@ -582,10 +582,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/rep.cljc
-      value Representation :: "Ce que l'optimiseur cherche : une donnée brute (un vecteur, une graine…) ; son type n'est pas porté par l'instance [rep]" {
-        fields {
-          contenu : opaque required :: "Donnée brute, de forme non spécifiée (vecteur, map, graine…), validée ailleurs par le schéma Malli du type attendu"
-        }
+      value Representation :: "Ce que l'optimiseur cherche : une donnée de l'utilisateur (un vecteur, une graine…), hors d'auto-opti, qui la transporte sans la lire ; seul son TypeDeRepresentation est connu, et son schéma Malli la valide [rep]" {
+        fields { }
         // Le type n'est PAS dans l'instance : c'est la transformation qui connaît le type de chaque élément
         // (représentation, solution, critères, évaluations) et sur lequel repose toute la généricité. Stocker
         // le type dans chaque représentation serait un coût mémoire et CPU inutile à grande échelle (stocker
@@ -612,20 +610,17 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/eval.cljc, docs/wiki/eval.org
-      value ModeleDuProbleme :: "Description du problème à résoudre, gérée par l'optimiseur, connue d'avance [model]" {
-        fields {
-          donnees : opaque required :: "Forme non présumée (map, tableau…) ; pour montecarloPi : rayon (radius) et nombre d'itérations (iterations), entiers"
-        }
+      value ModeleDuProbleme :: "Description du problème à résoudre, connue d'avance : une donnée de l'utilisateur, hors d'auto-opti, qui la transporte sans la lire ; seule l'évaluation qui la reçoit sait la lire et la valider [model]" {
+        fields { }
+        // Pour montecarloPi : une map du rayon (radius) et du nombre d'itérations (iterations), entiers.
         // NOTE: c'est le plus proche de l'« instance indexée » de la conception, sans normalisation ni indices.
       }
 
       // source: src/cljc/auto_opti/eval.cljc (eval-map, résultat de eval-fn)
       // NOTE: la présentation d'une solution (ordonnancement, planification) est modélisée dans le module
       // PresentationDesSolutions (#52, PRD FEAT-015).
-      value Solution :: "Résultat de l'évaluation d'une représentation ; forme libre (pour montecarloPi, l'estimation de π)" {
-        fields {
-          contenu : opaque required :: "Donnée brute, de forme non spécifiée (dépend de l'évaluation ; π pour montecarloPi) ; son type est connu de la transformation"
-        }
+      value Solution :: "Résultat de l'évaluation d'une représentation : une donnée de l'utilisateur, hors d'auto-opti, qui la transporte sans la lire ; son type est connu de la transformation (pour montecarloPi, l'estimation de π)" {
+        fields { }
       }
 
       // source: src/cljc/auto_opti/crit_comp.cljc, docs/wiki/crit_comp.org
