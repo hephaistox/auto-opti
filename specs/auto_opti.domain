@@ -945,7 +945,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       value Ordonnancement :: "Forme discrète : opérations, graphe de précédence, et ordonnancement en graphe disjonctif (bornes min/max) [à construire]" {
         fields {
           operations : list<Operation> required
-          precedence : map<string, string> required :: "Graphe de précédence entre opérations, générique"
+          precedence : opaque required :: "Graphe de précédence entre opérations (lien d'affichage) ; forme à typer quand on travaillera dessus"
           modeRecalage : ModeDOrdonnancement default("semiActif")
         }
       }
@@ -953,7 +953,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       value LigneDePlanification :: "Ligne d'un tableau de planification : une valeur par tranche, et des caractéristiques [à construire]" {
         fields {
           id : string required
-          caracteristiques : map<string, string> required :: "Servent au filtrage et au regroupement des lignes"
+          caracteristiques : opaque required :: "Attribut → valeur, pour filtrer et regrouper les lignes ; forme à typer quand on travaillera dessus"
           valeurParTranche : map<string, decimal> required :: "Une valeur par tranche de temps (cf. VariablesTemporelles)"
         }
       }
@@ -961,7 +961,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       value Planification :: "Forme continue : tableau de lignes, colonnes par tranches de temps à durée variable reliées à leurs dates [à construire]" {
         fields {
           lignes : list<LigneDePlanification> required
-          tranches : map<string, string> required :: "Chaque tranche reliée à ses dates (durée variable) ; colonnes affichées = dates"
+          tranches : opaque required :: "Chaque tranche reliée à ses dates (durée variable) ; colonnes affichées = dates ; forme à typer quand on travaillera dessus"
         }
         // NOTE: modifier une cellule met à jour les agrégats ; modifier un agrégat redistribue sur les lignes (cf. VariablesTemporelles).
       }
@@ -969,7 +969,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       value ContrainteAffichable :: "Une contrainte à afficher : une ligne, avec ses caractéristiques [à construire]" {
         fields {
           libelle : string required
-          caracteristiques : map<string, string> required :: "Ex. machine, produit — pour filtrer et regrouper"
+          caracteristiques : opaque required :: "Attribut → valeur (ex. machine, produit), pour filtrer et regrouper ; forme à typer quand on travaillera dessus"
         }
         // NOTE: générées par la factory du scénario (ex. job shop) ; auto-opti les affiche sans détail métier.
       }
