@@ -749,6 +749,24 @@ requirements "Évaluations" scoped-to Evaluations {
      permutation, en solution avec un aléa, et qui s'enchaîne dans l'exemple de bout en bout avec un critère et un
      optimiseur."
     priority should
+
+  REQ-EVA-012 "Évaluation longue ou sans fin" : event-driven
+    depends-on REQ-EVA-002
+    source "AC-011-05 ; issue #27"
+    :: "Une simulation peut être longue, voire sans fin ; on exploite ses résultats intermédiaires par le suivi"
+    "Quand une évaluation est longue ou sans fin, auto-opti doit livrer ses résultats intermédiaires à la fonction de
+     suivi (donnée à la construction) à chaque itération, et permettre à celle-ci de demander l'arrêt — seul moyen de
+     récupérer un résultat d'une évaluation sans fin."
+    priority should
+
+  REQ-EVA-013 "Support du suivi selon la technologie" : ubiquitous
+    depends-on REQ-EVA-002
+    source "AC-011-06"
+    :: "Toutes les technologies ne peuvent pas appeler un hook ni s'arrêter en cours (p. ex. certains solveurs de
+        programmation linéaire)"
+    "auto-opti doit porter, en métadonnée de chaque évaluation, si sa technologie permet la fonction de suivi et
+     l'arrêt en cours ; le suivi n'est honoré que pour les évaluations qui le déclarent."
+    priority should
 }
 
 // -----------------------------------------------------------------------------

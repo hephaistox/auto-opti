@@ -653,7 +653,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           validerParametres(parametres: map, modele: ModeleDuProbleme) : RapportDeValidation :: "[::opti/valid-pars]" {
             safe
           }
-          evaluer(representation: Representation, suivi: FonctionDeSuivi optional) : Solution :: "Évalue une représentation, en appelant à chaque itération la fonction de suivi si elle est donnée (résultats intermédiaires, arrêt d'une évaluation sans fin) [::opti/eval-fn]" {
+          evaluer(representation: Representation) : Solution :: "Évalue une représentation, en appelant à chaque itération la fonction de suivi donnée à la construction, si elle l'a été (résultats intermédiaires, arrêt d'une évaluation sans fin) [::opti/eval-fn]" {
             safe
             // La compatibilité de type n'est pas vérifiable sur l'instance : la représentation ne porte pas son
             // type. C'est la chaîne/transformation qui garantit que la représentation reçue est du type consommé
@@ -720,7 +720,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_opti/eval.cljc
       domain service AnnuaireDesEvaluations :: "Annuaire des évaluations, à enrichir par l'utilisateur [auto-opti.eval/registry]" {
         operations {
-          construire(nom: NomDEvaluation, parametres: map, modele: ModeleDuProbleme) : Evaluation :: "Renvoie l'évaluation prête à recevoir une représentation ; paramètres ou modèle invalides → rien + un avertissement (option C). Le refus détaillé vient d'une fonction de validation dédiée (validerParametres), appelée avant l'assemblage ; on n'y passe pas pour évaluer [eval-map]" {
+          construire(nom: NomDEvaluation, parametres: map, modele: ModeleDuProbleme, suivi: FonctionDeSuivi optional) : Evaluation :: "Renvoie l'évaluation prête à recevoir une représentation, configurée avec sa fonction de suivi éventuelle ; paramètres ou modèle invalides → rien + un avertissement (option C). Le refus détaillé vient d'une fonction de validation dédiée (validerParametres), appelée avant l'assemblage ; on n'y passe pas pour évaluer [eval-map]" {
             safe
           }
         }
