@@ -551,15 +551,16 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // =======================================================================
 
       // source: src/cljc/auto_opti/rep.cljc
-      value Representation :: "Ce que l'optimiseur cherche : une donnée de forme déclarée par son type [rep]" {
+      value Representation :: "Ce que l'optimiseur cherche : une donnée brute (un vecteur, une graine…) ; son type n'est pas porté par l'instance [rep]" {
         fields {
-          type : TypeDeRepresentation required
-          contenu : map required :: "Opaque : forme non spécifiée ici, validée par le schéma Malli du type"
+          contenu : opaque required :: "Donnée brute, de forme non spécifiée (vecteur, map, graine…), validée ailleurs par le schéma Malli du type attendu"
         }
-        // On ne spécifie rien du contenu : c'est le type qui porte le sens. L'enrichissement futur (vérifier
-        // qu'une représentation colle à l'évaluation qui suit, grammaire de la transformation) sera de la
-        // métadonnée sur les TYPES de représentation, via leurs registres, pas sur l'instance.
-        // Aujourd'hui le seul type est :seed, soit { :seed uuid }.
+        // Le type n'est PAS dans l'instance : c'est la transformation qui connaît le type de chaque élément
+        // (représentation, solution, critères, évaluations) et sur lequel repose toute la généricité. Stocker
+        // le type dans chaque représentation serait un coût mémoire et CPU inutile à grande échelle (stocker
+        // des millions de résultats, c'est répéter un million de fois « c'est un vecteur »).
+        // Le registre des types (rep.cljc) associe un type à son schéma Malli ; aujourd'hui le seul type est
+        // :seed, soit { :seed uuid } — et valid-rep reçoit déjà le type à côté de la représentation.
       }
 
       // source: src/cljc/auto_opti/rep.cljc (valid-rep), src/cljc/auto_opti/eval.cljc (eval-map)
@@ -583,7 +584,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // PresentationDesSolutions (#52, PRD FEAT-015).
       value Solution :: "Résultat de l'évaluation d'une représentation ; forme libre (pour montecarloPi, l'estimation de π)" {
         fields {
-          contenu : map required :: "Opaque : forme non spécifiée, dépend de l'évaluation"
+          contenu : opaque required :: "Donnée brute, de forme non spécifiée (dépend de l'évaluation ; π pour montecarloPi) ; son type est connu de la transformation"
         }
       }
 
@@ -609,9 +610,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
           evaluer(representation: Representation) : Solution :: "Évalue une représentation, en appelant à chaque itération la fonction de suivi si elle est donnée [::opti/eval-fn]" {
             safe
-            precondition typeConsomme :: "déduite : la représentation est du type consommé par l'évaluation" {
-              representation.type = typeDeRepresentation
-            } rejects "Représentation d'un type que l'évaluation ne consomme pas"
+            // La compatibilité de type n'est pas vérifiable sur l'instance : la représentation ne porte pas son
+            // type. C'est la chaîne/transformation qui garantit que la représentation reçue est du type consommé
+            // (typeDeRepresentation), en reliant le type de sortie d'une étape au type d'entrée de la suivante.
           }
         }
         // NOTE: le type de solution produit n'est pas déclaré (annuaire typé complet à construire, #29) ; le contrat
@@ -969,6 +970,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           contextes : list<ContexteDExecution> required :: "Contextes d'exécution disponibles, dont un marqué par défaut"
         }
         // NOTE: récursive et combinable ; une population de représentations est elle-même une représentation dont la solution est la nouvelle population (cf. FEAT-014).
+        // NOTE: c'est la transformation qui connaît le type de chaque élément (représentation, solution, critères,
+        // évaluations) ; les instances ne portent pas leur type, et toute la généricité s'appuie là-dessus.
       }
 
       // =======================================================================
