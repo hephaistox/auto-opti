@@ -68,8 +68,8 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
   REQ-PRN-006 "Générateur inconnu" : unwanted
     depends-on REQ-PRN-001
     source "AC-001-04 ; src/cljc/auto_opti/prng.cljc:prng"
-    :: "Déduite : comportement observé, commun aux registres des générateurs, des lois et des comparateurs (le
-        registre des évaluations rend, lui, une erreur décrite)"
+    :: "Déduite : comportement commun à tous les registres (générateurs, lois, comparateurs, évaluations) — option C :
+        la construction rend nil, le refus détaillé vient d'une fonction de validation dédiée"
     "Si le générateur nommé est absent du registre, alors auto-opti doit rendre nil sans lever d'erreur."
     priority should
 
@@ -677,16 +677,17 @@ requirements "Évaluations" scoped-to Evaluations {
   REQ-EVA-003 "Évaluation inconnue" : unwanted
     depends-on REQ-EVA-002
     source "AC-011-03 ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/cljc/auto_opti/eval_test.cljc:eval-map-test"
-    :: "Dire ce qui manque plutôt que d'échouer plus loin"
-    "Si l'évaluation demandée est absente du registre, alors auto-opti doit rendre {:error :not-found :kw <nom>}."
+    :: "Option C : la construction ne rend rien ; le détail (nom inconnu) vient d'une fonction de validation dédiée"
+    "Si l'évaluation demandée est absente du registre, alors auto-opti doit ne rien construire, rendre nil et
+     journaliser un avertissement ; une fonction de validation dédiée doit, à la demande, signaler le nom inconnu."
     priority must
 
   REQ-EVA-004 "Paramètres refusés" : unwanted
     depends-on REQ-EVA-002
     source "AC-011-03 ; src/cljc/auto_opti/eval.cljc:eval-map"
-    :: "Une évaluation mal paramétrée n'est pas lancée"
-    "Si la validation des paramètres d'une évaluation trouve des erreurs, alors auto-opti doit rendre ces erreurs au
-     lieu de la fonction d'évaluation."
+    :: "Option C : une évaluation mal paramétrée n'est pas construite ; le refus détaillé vient de la validation dédiée"
+    "Si les paramètres d'une évaluation sont refusés, alors auto-opti doit ne rien construire, rendre nil et
+     journaliser un avertissement ; une fonction de validation dédiée doit rendre, à la demande, les erreurs champ par champ."
     priority must
 
   REQ-EVA-005 "Évaluations d'exemple seulement" : ubiquitous
