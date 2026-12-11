@@ -650,6 +650,15 @@ requirements "Comparaison de critères" scoped-to Criteres {
     "auto-opti doit offrir l'évaluation de critère sous forme d'un registre, avec un contrat typé qui transforme une ou
      plusieurs solutions en critère."
     priority could
+
+  REQ-CRI-014 "Critère encadré" : event-driven
+    depends-on REQ-CRI-011
+    source "AC-010-05 ; issue #30"
+    :: "À construire (issue #30) : un critère qui porte sa propre qualité et aide à décider quand arrêter, y compris au bout d'une chaîne longue"
+    "auto-opti doit offrir un critère « encadré » optionnel portant la meilleure valeur trouvée, une borne connue
+     (relaxation, plus court chemin, méthode exacte ou bornée) et l'écart (gap) entre les deux ; il se compare comme
+     les autres critères."
+    priority could
 }
 
 // -----------------------------------------------------------------------------
