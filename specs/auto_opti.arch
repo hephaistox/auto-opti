@@ -1,4 +1,5 @@
-// Architecture d'auto-opti, déduite du code de la branche specy (2026-12-08).
+// Architecture d'auto-opti, extraite du code de la branche specy (2026-12-08) puis validée à la relecture (#14,
+// 2026-12-11).
 // auto-opti n'est pas un service : c'est une bibliothèque chargée par les projets Hephaistox (deps.edn, :git/sha),
 // dans leur processus — JVM pour les traitements et les tests, JavaScript dans le navigateur et sous Node.js. Ses
 // composants s'appellent par fonction ; les technologies (xoroshiro128, kixi.stats, auto-core) sont atteintes par des
@@ -449,8 +450,9 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         requires ValidationDesDonnees
       }
       // source: src/cljc/auto_opti/rep.cljc
-      // NOTE: aucun appel depuis eval : le lien entre :auto-opti/rep-type d'une évaluation et ce registre est une
-      //       convention (déduite), pas un appel.
+      // NOTE: aucun appel depuis eval (E-32 tranché) : le type ne vit pas dans l'instance de représentation ; c'est la
+      //       chaîne (la transformation) qui garantit la compatibilité des types, et valid-rep reste la fonction de
+      //       validation, qui reçoit le type à côté de l'instance.
       component Representations :: "Registre des types de représentation vers leur schéma" {
         provides TypesDeRepresentation
         requires ValidationDesDonnees

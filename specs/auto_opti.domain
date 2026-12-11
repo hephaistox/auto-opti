@@ -1,4 +1,5 @@
-// Modèle de domaine d'auto-opti, déduit du code existant (branche specy, commit 0d024a8).
+// Modèle de domaine d'auto-opti, extrait du code existant (branche specy, commit 0d024a8) puis validé à la relecture
+// (#14, 2026-12-11).
 // auto-opti est une bibliothèque, pas un service : ses briques sont des fonctions et des enregistrements Clojure
 // (cljc), appelés dans le processus de l'utilisateur, sur la JVM comme en JavaScript. Il n'y a donc ni commande, ni
 // événement, ni dépôt : le comportement est porté par des opérations internes de valeurs, d'une entité et de
@@ -8,7 +9,6 @@
 // Motif récurrent : un annuaire (registre : mot-clé → constructeur) et un constructeur qui lit une map de paramètres
 // aux clés « ::opti/… » ; un nom absent de l'annuaire ne lève pas d'erreur, le constructeur renvoie nil.
 // Les identifiants Specy sont en ASCII ; les textes et commentaires sont en français.
-// Ce qui ne figure pas explicitement dans le code est marqué « déduite ».
 // Hors périmètre (décisions prises) : les vraies évaluations, la simulation, le générateur de scénarios, la
 // programmation linéaire, le job shop et les gammes (déplacées vers auto-sim).
 // Concepts prévus sans code, mentionnés seulement : adresse (#27), annuaire typé complet (#29), évaluation de
@@ -255,7 +255,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           nomDeLoi : NomDeLoi required
           parametres : ParametresDeLoi required
           generateur : uuid optional :: "Graine du générateur utilisé ; ignoré par les lois de kixi.stats"
-          reproductible : boolean :: "déduite : vrai pour uniform, uniformInt, normal, normalInteger, exponential et categorical ; faux pour les lois de kixi.stats, tirées hors de tout générateur auto-opti"
+          reproductible : boolean :: "Vrai pour uniform, uniformInt, normal, normalInteger, exponential et categorical ; faux pour les lois de kixi.stats, tirées hors de tout générateur auto-opti"
         }
         operations {
           tirer() : opaque :: "Une valeur suivant la loi : un nombre, ou une catégorie pour categorical [draw]" {
@@ -310,7 +310,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
         }
         invariants {
-          constanteOuLoi :: "déduite : une valeur aléatoire est soit une constante, soit une loi" {
+          constanteOuLoi :: "Une valeur aléatoire est soit une constante, soit une loi" {
             (constante is defined and loi is not defined) or (constante is not defined and loi is defined)
             enforcement rejection
           }
@@ -364,7 +364,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_opti/prng/stateful.cljc (protocole PRNG), src/cljc/auto_opti/prng/stateful_wrapper.cljc,
       //         src/cljc/auto_opti/prng/impl/xoroshiro128.cljc, src/clj/auto_opti/prng/impl/*.clj,
       //         src/cljs/auto_opti/prng/impl/xoroshiro128_js.cljs, src/cljc/auto_opti/prng/impl/built_in.cljc
-      // Identité déduite : le code n'a pas d'identifiant. Une même graine alimente des technologies
+      // Identité : le code n'a pas d'identifiant. Une même graine alimente des technologies
       // différentes qui produisent des suites différentes ; le flux de tirages est donc désigné par le
       // couple (technologie, graine), pas par la graine seule.
       entity GenerateurPseudoAleatoire :: "Générateur pseudo-aléatoire à état : chaque tirage fait avancer l'état [protocole PRNG]. Non cryptographique." {
@@ -689,15 +689,15 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
         }
         invariants {
-          hierarchieOrdonnee :: "déduite (params-schema) : une hiérarchie a un ordre" {
+          hierarchieOrdonnee :: "Une hiérarchie a un ordre" {
             if nom = hierarchise { ordre is defined }
             enforcement rejection
           }
-          sommePonderee :: "déduite (params-schema) : une somme pondérée a des poids" {
+          sommePonderee :: "Une somme pondérée a des poids" {
             if nom = weightedSum { poids is defined }
             enforcement rejection
           }
-          strictNomme :: "déduite (params-schema) : une comparaison stricte nomme ses critères" {
+          strictNomme :: "Une comparaison stricte nomme ses critères" {
             if nom = strict { nomsDeCriteres is defined }
             enforcement rejection
           }
@@ -852,7 +852,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
         }
         invariants {
-          agregeeAvecAgregateur :: "déduite : une variable agrégée a un agrégateur" {
+          agregeeAvecAgregateur :: "Une variable agrégée a un agrégateur" {
             if semantique = agregee { agregateur is defined }
             enforcement rejection
           }
