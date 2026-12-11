@@ -714,7 +714,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_opti/eval.cljc
       domain service AnnuaireDesEvaluations :: "Annuaire des évaluations, à enrichir par l'utilisateur [auto-opti.eval/registry]" {
         operations {
-          construire(nom: NomDEvaluation, parametres: map, modele: ModeleDuProbleme) : Evaluation :: "Valide les paramètres et le modèle puis renvoie l'évaluation prête à recevoir une représentation ; sinon le rapport d'erreurs [eval-map]" {
+          construire(nom: NomDEvaluation, parametres: map, modele: ModeleDuProbleme) : Evaluation :: "Renvoie l'évaluation prête à recevoir une représentation ; paramètres ou modèle invalides → rien + un avertissement (option C). Le refus détaillé vient d'une fonction de validation dédiée (validerParametres), appelée avant l'assemblage ; on n'y passe pas pour évaluer [eval-map]" {
             safe
           }
         }
@@ -729,7 +729,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
               rayon is defined and iterations is defined
             } rejects "Modèle invalide : rayon et itérations entiers attendus"
             // NOTE: tire ses points avec une loi uniform sur [-rayon; rayon[, construite par AnnuaireDesLois avec la graine
-            // de la représentation ; fait iterations + 1 tirages.
+            // reçue en paramètre ; fait iterations + 1 tirages.
           }
         }
       }
