@@ -15,7 +15,10 @@ product "auto-opti" {
           enchaîne ces briques en une chaîne d'optimisation. Agnostiques de toute technologie
           de rendu ou de solveur, configurées par des maps de paramètres et des registres, elles s'assemblent en une
           chaîne représentation → évaluation → solution → évaluation de critère → critère, pilotée par un optimiseur
-          générique, et rendent à graine fixée les mêmes résultats sur la JVM et en JavaScript."
+          générique, et rendent à graine fixée les mêmes résultats sur la JVM et en JavaScript. auto-opti se compose
+          de deux couches dans un même projet : un noyau portable (cljc), agnostique de toute technologie de rendu et
+          de solveur, et un rendu web (cljs) posé par-dessus, bâti sur le socle, qui dessine les présentations des
+          solutions et alimente des démonstrateurs publiés sur la landing."
 
   problem {
     situation "Hephaistox outille la décision industrielle par l'optimisation et la simulation (wiki hephaistox,
@@ -38,7 +41,7 @@ product "auto-opti" {
     "Fournir un moteur de simulation (ordonnanceur d'événements, ressources, sémaphores) — cela relève d'auto-sim"
     "Générer des scénarios ou résoudre des programmes linéaires — projets Automaton à part (décisions du 2026-12-08, #32 et #36)"
     "Le job shop, ni comme famille de problèmes ni comme validation (reproduire les résultats de la thèse) — il relève du dépôt auto-js (décision du 2026-12-08, #25)"
-    "Dépendre d'une technologie de rendu ou d'un solveur — auto-opti fournit des briques, l'utilisateur les assemble (décision 0)"
+    "Faire dépendre le noyau portable (cljc) d'une technologie de rendu ou d'un solveur — il fournit des briques agnostiques que l'utilisateur assemble ; le rendu, lui, vit dans la couche Rendu web (cljs) du même projet (décision 0, précisée le 2026-12-11)"
     "Fournir un hasard sûr pour la cryptographie (clés, jetons, sels, nonces) — les générateurs sont prévisibles par construction (tasks.org, tâche 11)"
     "Chercher la vitesse brute au prix de la flexibilité — la vitesse est optionnelle, par des générateurs propres à une plateforme (décision 0)"
   }
@@ -774,8 +777,9 @@ product "auto-opti" {
 
   feature FEAT-015 "Présentation générique d'une solution" {
     summary "Une solution se présente de façon générique, pas par un rendu spécialisé par modèle : un modèle de données
-             proxy, générique avant performant, qui ne garde que ce qu'on affiche et sert de source aux rendus (React…),
-             auto-opti restant indépendant du rendu"
+             proxy, générique avant performant, qui ne garde que ce qu'on affiche et sert de source aux rendus ; le
+             noyau portable (cljc) reste indépendant du rendu, et le dessin se fait dans le Rendu web (cljs), dans le
+             même projet auto-opti"
     persona "Assembleur d'une chaîne d'optimisation"
     priority should
     status proposed
@@ -811,6 +815,57 @@ product "auto-opti" {
           AC-044-01 "Mécanisme général (ordonnancement comme planification) : construite à partir d'une solution, la présentation sait aussi rendre une représentation ; on réévalue à partir de cette représentation, ce qui redonne une solution puis une présentation mise à jour (le terme « contre-évaluation » n'est pas employé)"
           AC-044-02 "L'évaluation applique toujours sa normalisation, donc la solution remontée n'est pas forcément la décision de l'utilisateur — illustrations : un ordonnanceur ne produit que du semi-actif ; un planificateur redésagrège un agrégat avec ses propres algorithmes"
           AC-044-03 "Le mécanisme vérifie les contraintes en respectant au mieux la décision de l'utilisateur (p. ex. sans déplacer les dates qu'il a posées) — recalage fin à spécifier"
+        }
+      }
+      // NOTE: les US-045 à 051 détaillent la forme discrète (Gantt d'ordonnancement). La planification et les autres
+      // formes restent à détailler au même niveau.
+      US-045 "À construire (#52) — En tant qu'assembleur, je veux une représentation graphique en couches, afin de réutiliser les mêmes algorithmes d'une présentation à l'autre." {
+        acceptance-criteria {
+          AC-045-01 "Trois couches : une couche métier (hors auto-opti, p. ex. auto-js pour le job shop) qui traduit le modèle et la représentation en opérations graphiques ; des algorithmes génériques dans auto-opti (sélection, placement, coloration, regroupement), empilables et réutilisables ; le dessin dans le Rendu web"
+          AC-045-02 "auto-opti fournit l'interface des opérations métier (sélection, traduction inverse) ; l'implémentation est dans la couche métier (p. ex. auto-js)"
+        }
+      }
+      US-046 "À construire (#52) — En tant qu'utilisateur, je veux une opération graphique riche, afin de la lire et de la colorer." {
+        acceptance-criteria {
+          AC-046-01 "Une opération graphique a un identifiant et une map de caractéristiques (nom, libellé et autres métadonnées)"
+          AC-046-02 "Le fait d'être sur le chemin critique est un champ structuré, à part de la map de caractéristiques ; il est produit par l'évaluation sur l'ordonnancement complet (avant la sélection du viewport), le Gantt se contentant de l'afficher"
+        }
+      }
+      US-047 "À construire (#52) — En tant qu'utilisateur, je veux ne charger que ce que je regarde, afin de tenir un très grand ordonnancement." {
+        acceptance-criteria {
+          AC-047-01 "La sélection est métier (dépend de la représentation) : son interface est dans auto-opti, son implémentation dans la couche métier ; elle répond à des questions — une liste d'identifiants, ce qui est relié à une ressource, ce qui est entre deux dates — et rend un ensemble d'opérations du viewport"
+          AC-047-02 "Une borne limite le nombre d'opérations rendues, appliquée avant tout envoi au front-end"
+          AC-047-03 "La sélection est écrite en cljc et tourne à côté de la représentation, là où l'application décide (navigateur pour une démo, serveur pour un gros problème) ; auto-opti n'impose pas où"
+          AC-047-04 "Deux niveaux de filtre distincts : le viewport (ce qu'on a prévu de regarder, calculé par la sélection) et l'état d'interface (zoom, opérations cachées par l'utilisateur), ce dernier local et sans aller-retour"
+        }
+      }
+      US-048 "À construire (#52) — En tant qu'utilisateur, je veux placer et colorer les opérations par des règles génériques, afin d'adapter la lecture." {
+        acceptance-criteria {
+          AC-048-01 "Le placement convertit une date en position via le même agrégateur de tranches que le moteur d'évaluation (affichage et moteur agrègent et désagrègent identiquement — indispensable puisqu'on modifie aussi via l'affichage)"
+          AC-048-02 "La coloration est un registre d'algorithmes nommés et paramétrés (p. ex. « colorer par machine » avec le chemin de la caractéristique à lire), avec des palettes par défaut"
+          AC-048-03 "Le regroupement des lignes est paramétrable — on choisit quelle ressource définit les lignes et on en change rapidement — par un algorithme générique sur les caractéristiques"
+        }
+      }
+      US-049 "À construire (#52) — En tant qu'utilisateur, je veux voir les ressources sur le Gantt, afin de lire l'occupation." {
+        acceptance-criteria {
+          AC-049-01 "Une ligne par ressource ; une opération qui utilise plusieurs ressources n'est dessinée que sur sa ressource principale (machine), les secondaires figurant dans ses caractéristiques (survol) ; coloration ou badges par ressource pour quelques ressources"
+          AC-049-02 "La charge d'une ressource (capacité > 1) s'affiche comme une courbe temporelle d'indicateur ; dans un premier temps on réutilise la représentation temporelle d'un critère qui est une variable temporelle (sans fusionner avec la courbe d'avancement)"
+        }
+      }
+      US-050 "À construire (#52) — En tant qu'utilisateur, je veux une ergonomie de Gantt complète, afin de naviguer et d'inspecter." {
+        acceptance-criteria {
+          AC-050-01 "État d'interface local, dans le Rendu web, sans aller-retour : zoom, déplacement du point de référence, autofit (ajusté à ce qui est encore visible après les filtres) — distinct du viewport"
+          AC-050-02 "Clic gauche : sélection et mise en évidence de l'opération ; sélection multiple (Ctrl ou rectangle)"
+          AC-050-03 "Panneau de propriétés rétractable (tiroir) montrant les caractéristiques de l'opération"
+          AC-050-04 "Mise en évidence des liens prédécesseurs et successeurs, ceux du chemin critique spécialement ; légende des couleurs et badges ; curseur temporel suivant la souris ; raccourcis clavier (zoom, autofit, navigation)"
+        }
+      }
+      US-051 "À construire (#52) — En tant qu'utilisateur, je veux que ma retouche se réévalue, afin de voir ce qu'elle entraîne." {
+        acceptance-criteria {
+          AC-051-01 "La traduction inverse (Gantt → représentation) est métier, écrite en cljc (p. ex. auto-js) ; elle tourne là où l'application décide, y compris dans le navigateur, puis on relance l'évaluation (US-044)"
+          AC-051-02 "La réévaluation passe par un port à adaptateurs — local (navigateur, éventuellement web worker pour ne pas figer l'interface) et distant (REST) — l'application choisissant selon la taille du problème ; auto-opti n'impose pas où"
+          AC-051-03 "On calcule la différence avant/après ; chaque opération déplacée glisse de son ancienne à sa nouvelle position par des transitions CSS, suivie par son identifiant"
+          AC-051-04 "Mode alternatif : transformer le problème en liste de contraintes affichables (US-043) et seulement vérifier puis signaler les violations, sans recalcul ; les deux modes coexistent"
         }
       }
     }
@@ -981,9 +1036,20 @@ product "auto-opti" {
   constraint "Bibliothèque d'optimisation dédiée, flexibilité avant vitesse" {
     statement "Les besoins propres à l'optimisation sont rassemblés dans une bibliothèque dédiée, auto-opti, dont les
                briques sont faites pour s'assembler ; la flexibilité (changer de modèle, de méthode, de paramètres)
-               prime sur la vitesse brute. auto-opti ne dépend d'aucune technologie de rendu ni d'aucun solveur"
+               prime sur la vitesse brute. Le noyau portable ne dépend d'aucune technologie de rendu ni d'aucun solveur"
     source organizational
     constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-014"
+  }
+
+  constraint "Deux couches : noyau portable (cljc) et rendu web (cljs)" {
+    statement "auto-opti se compose, dans un même projet, de deux couches : un noyau portable (cljc), le cœur agnostique
+               de toute technologie de rendu et de solveur ; et un rendu web (cljs) posé par-dessus, qui dessine les
+               présentations. Seul le noyau portable est tenu à l'indépendance technologique. Le rendu web est bâti sur
+               le socle et aligné sur sa stack et ses versions ; le noyau portable n'en dépend pas. Les séparer en deux
+               projets pourra se faire plus tard si besoin, et un portage (p. ex. Android) partirait des technologies
+               web. Des démonstrateurs (Monte-Carlo, Gantt de job shop) sont publiés sur la landing"
+    source organizational
+    constrains "FEAT-015"
   }
 
   constraint "Forte volumétrie et forte charge CPU" {
