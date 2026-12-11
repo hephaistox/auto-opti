@@ -984,6 +984,16 @@ product "auto-opti" {
     constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-014"
   }
 
+  constraint "Forte volumétrie et forte charge CPU" {
+    statement "L'optimisation génère une forte volumétrie (représentations, solutions, traces produites et stockées
+               en grand nombre) et une forte charge processeur. Toute décision de conception pèse son impact sur ces
+               deux axes — mémoire/volumétrie et CPU — et évite tout coût répété inutilement à grande échelle, par
+               exemple stocker le type dans chaque représentation plutôt que de le laisser porter par la chaîne. Ce
+               principe n'inverse pas « flexibilité avant vitesse » : il impose d'en mesurer le coût, pas de l'abandonner"
+    source organizational
+    constrains "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-010", "FEAT-012", "FEAT-014", "FEAT-015"
+  }
+
   // Source : docs/wiki/design_decisions.org, décision 1 « Optimization flexibility »
   constraint "Chaîne configurée par cartes de paramètres et registres" {
     statement "Chaque brique (générateur, loi, comparateur, évaluation, représentation) est configurée par une carte de
