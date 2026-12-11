@@ -1073,7 +1073,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // Valeurs
       // =======================================================================
 
-      value Optimiseur :: "Un optimiseur de l'annuaire, construit depuis une carte de paramètres [à construire]" {
+      value Optimiseur :: "Un optimiseur de l'annuaire, construit depuis une map de paramètres [à construire]" {
         fields {
           nom : NomDOptimiseur required
           parametres : map optional :: "Paramètres propres à l'optimiseur"
