@@ -890,6 +890,19 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       depends on { ChaineDOptimisation, VariablesTemporelles }
 
       // =======================================================================
+      // Interfaces
+      // =======================================================================
+
+      // Règle posée une seule fois : toute présentation, quel que soit son rendu (y compris un terminal), peut se
+      // reconvertir en la représentation sous-jacente. Chaque forme de présentation en fournit sa propre
+      // implémentation ; la liste est ouverte (ordonnancement et planification pour commencer).
+      spi interface Presentation :: "Une présentation d'une solution, reconvertible en sa représentation sous-jacente [à construire]" {
+        describes Ordonnancement
+        describes Planification
+        versRepresentation() : Representation :: "Rend la représentation sous-jacente de la présentation (éventuellement modifiée par l'utilisateur)"
+      }
+
+      // =======================================================================
       // Enums
       // =======================================================================
 
@@ -963,7 +976,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         fields {
           id : string required
           caracteristiques : opaque required :: "Attribut → valeur, pour filtrer et regrouper les lignes ; forme à typer quand on travaillera dessus"
-          valeurParTranche : map<string, decimal> required :: "Une valeur par tranche de temps (cf. VariablesTemporelles)"
+          valeurParTranche : map<string, opaque> required :: "Une valeur par tranche de temps ; forme non présumée, comme une VariableTemporelle (cf. VariablesTemporelles)"
         }
       }
 
@@ -997,14 +1010,11 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // Services
       // =======================================================================
 
-      domain service ReevaluerUnePresentation :: "Mécanisme général : une présentation se construit d'une solution et rend une représentation d'où l'on réévalue [à construire]" {
+      domain service ReevaluerUnePresentation :: "Mécanisme général : une présentation se construit d'une solution, puis se reconvertit en représentation (via l'interface Presentation) d'où l'on réévalue [à construire]" {
         presenterOrdonnancement(solution: Solution) : Ordonnancement :: "Présente une solution sous forme discrète" {
           safe
         }
         presenterPlanification(solution: Solution) : Planification :: "Présente une solution sous forme continue" {
-          safe
-        }
-        versRepresentation(ordonnancement: Ordonnancement) : Representation :: "Rend la représentation sous-jacente d'une présentation modifiée (même principe pour une planification)" {
           safe
         }
         reevaluer(representation: Representation, evaluation: Evaluation) : Solution :: "Réévalue ; l'évaluation applique sa normalisation, donc la solution rendue n'est pas forcément la décision de l'utilisateur" {
