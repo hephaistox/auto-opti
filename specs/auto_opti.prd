@@ -513,8 +513,7 @@ product "auto-opti" {
     }
   }
 
-  // NOTE: besoin à spécifier (#52) — présentation des solutions (ordonnancement, planning type lignes Excel) :
-  // feature à venir, à arbitrer avec la contrainte d'indépendance du rendu.
+  // NOTE: la présentation des solutions (ordonnancement discret, planification continue) est traitée en FEAT-015 (#52).
   feature FEAT-007 "Représentations et annuaire typé" {
     summary "Vérifier une représentation contre le schéma de son type ; à construire, un annuaire de types nommés où
              chaque brique déclare ce qu'elle consomme et produit, et une bibliothèque de représentations"
@@ -794,6 +793,42 @@ product "auto-opti" {
           AC-038-02 "Une transformation porte une liste de contextes d'exécution (p. ex. release et debug), non codés en dur ; chaque contexte est paramétré"
           AC-038-03 "Un contexte est marqué par défaut ; une règle de sélection choisit parmi les contextes éligibles, et si aucun n'est éligible, le contexte marqué par défaut est exécuté"
           AC-038-04 "Les versions release et debug rendent le même résultat ; la version debug enregistre en plus les traces (cf. US-026, deux exécutables distincts)"
+        }
+      }
+    }
+  }
+
+  feature FEAT-015 "Présentation générique d'une solution" {
+    summary "Une solution se présente de façon générique, pas par un rendu spécialisé par modèle : un modèle de données
+             proxy, générique avant performant, qui ne garde que ce qu'on affiche et sert de source aux rendus (React…),
+             auto-opti restant indépendant du rendu"
+    persona "Assembleur d'une chaîne d'optimisation"
+    priority should
+    status proposed
+    stories {
+      US-041 "À construire (#52) — En tant qu'utilisateur, je veux la forme discrète (ordonnancement) d'une solution,
+              afin de la lire et de la manipuler." {
+        acceptance-criteria {
+          AC-041-01 "L'ordonnancement ne garde que ce qu'on affiche : des opérations (nom, durée, machine, ressources utilisées — chaque ressource renouvelable ou non, avec ses quantités) et un graphe de précédence entre opérations"
+          AC-041-02 "Par-dessus les opérations, l'ordonnancement est un graphe disjonctif avec des bornes min/max"
+          AC-041-03 "Déplacer ou permuter une opération déclenche une contre-évaluation (solution → représentation) ; la représentation repasse par l'évaluation, qui recale la solution"
+          AC-041-04 "Le recalage suit un mode d'ordonnancement : tous les ordonnancements admissibles ; semi-actifs (aucune opération ne peut commencer plus tôt sans changer l'ordre) ; actifs (aucune ne peut commencer plus tôt sans en retarder une autre)"
+        }
+      }
+      US-042 "À construire (#52) — En tant qu'utilisateur, je veux la forme continue (planification) d'une solution,
+              afin de la lire et d'ajuster des quantités." {
+        acceptance-criteria {
+          AC-042-01 "La planification est un tableau : une ligne par identifiant, portant ses caractéristiques et une valeur par tranche (variables temporelles, FEAT-008)"
+          AC-042-02 "Les tranches, de durée variable, sont reliées à leurs dates ; les colonnes affichent les dates"
+          AC-042-03 "Les lignes se filtrent et se regroupent par caractéristiques"
+          AC-042-04 "Modifier une cellule met à jour les agrégats ; modifier un agrégat redistribue les quantités sur les lignes (cf. lecture à maille plus fine, US-033)"
+        }
+      }
+      US-043 "À construire (#52) — En tant qu'utilisateur, je veux voir les contraintes qui s'exercent sur la solution,
+              afin de comprendre ce qui la lie." {
+        acceptance-criteria {
+          AC-043-01 "Les contraintes s'affichent génériquement : une ligne par contrainte, avec ses caractéristiques (machine, produit…), sans détail métier"
+          AC-043-02 "Les contraintes sont générées par la factory du scénario (ex. job shop : précédence intra-job, et ordre des opérations sur une même machine)"
         }
       }
     }
