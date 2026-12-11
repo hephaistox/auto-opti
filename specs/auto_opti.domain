@@ -481,6 +481,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
           sommePonderee(valeurs: list<decimal>, poids: list<decimal>) : decimal :: "[maths.weighted-sum]" {
             safe
+            precondition memeLongueur :: "Les valeurs et les poids ont la même longueur" {
+              count(valeurs) = count(poids)
+            } rejects "Longueurs différentes : rien + un avertissement (option C)"
           }
         }
       }
