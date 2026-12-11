@@ -50,7 +50,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
   }
   // Code d'assemblage du développeur : il fournit les fonctions que les registres et les évaluations appellent.
   // source: src/cljc/auto_opti/eval.cljc (registry « que les utilisateurs enrichissent »), docs/wiki/design_decisions.org (décision 1)
-  externalSystem ChaineDOptimisation :: "Code qui assemble les briques (projet consommateur, REPL, exemples) ; enrichit les registres et passe ses fonctions" {
+  externalSystem CodeDAssemblage :: "Code qui assemble les briques (projet consommateur, REPL, exemples) ; enrichit les registres et passe ses fonctions" {
     provides ContratDIterateur
     provides ContratDEvaluation
     provides ContratDeComparaison
@@ -85,9 +85,6 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
   externalSystem Criterium :: "Mesure de performance sur la JVM ; requise par un test seulement" {
     provides MesureDePerformance
   }
-  // source: deps.edn (com.hypirion/clj-xchart 0.2.0)
-  // NOTE: clj-xchart n'apparaît que dans des blocs (comment …) des tests : aucun connecteur.
-  externalSystem CljXchart :: "Graphiques sur la JVM ; déclarée dans :deps, inutilisée"
   // source: .github/workflows/deploy_clojar.yml
   externalSystem Clojars :: "Dépôt Maven de bibliothèques Clojure" {
     provides PublicationDeBibliotheque
@@ -516,17 +513,27 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     }
 
     // =========================================================================
+    // Cible — à construire (hors code actuel), modélisée pour fixer l'intention
+    // =========================================================================
+    container Cible :: "Briques à construire : exécution orchestrée, transformation récursive, expérimentation et présentation [à construire]" {
+      component PortDExecution :: "Port hexagonal à quatre verbes (lancer une instance avec ses données, interroger son état, l'arrêter, récupérer son résultat), identique en local et à distance ; adaptateurs local (pool de threads) et distant (REST, attente asynchrone Clojure) [PRD FEAT-012, à construire]"
+      component Transformation :: "Abstraction récursive : d'une représentation (éventuellement une population) et d'un contexte (graine, adresse) vers une solution et l'arbre des traces ; enchaîne évaluations et optimiseurs et connaît le type de chaque élément [PRD FEAT-014, à construire]"
+      component Experimentation :: "Racine d'agrégat au cycle de vie long (déclarée → exécution → analyse → revue → conservation) ; dérive les graines par adresse ; porte l'optimisation en cours et les sessions de retouche [domaine, à construire]"
+      component PresentationDesSolutions :: "Présentations d'une solution (ordonnancement, planification, courbe d'avancement) reconvertibles en représentation, avec retouche utilisateur en attente de réévaluation [PRD FEAT-015, à construire]"
+    }
+
+    // =========================================================================
     // Connecteurs
     // =========================================================================
     // source: docs/examples/*.org (bb examples)
-    connect Developpeur -> ChaineDOptimisation over "REPL, exemples org, code du projet" sync
-    connect ChaineDOptimisation -> Generateurs.GenerationAleatoire over "Appel de fonction" sync
-    connect ChaineDOptimisation -> Lois.LoisDeProbabilite over "Appel de fonction" sync
-    connect ChaineDOptimisation -> Echantillons.Statistiques over "Appel de fonction" sync
-    connect ChaineDOptimisation -> ComparateurDeCriteres.ComparaisonDeCriteres over "Appel de fonction" sync
-    connect ChaineDOptimisation -> Evaluateur.Evaluations over "Appel de fonction" sync
-    connect ChaineDOptimisation -> Representations.TypesDeRepresentation over "Appel de fonction" sync
-    connect ChaineDOptimisation -> VariablesParTranche.VariablesTemporelles over "Appel de fonction" sync
+    connect Developpeur -> CodeDAssemblage over "REPL, exemples org, code du projet" sync
+    connect CodeDAssemblage -> Generateurs.GenerationAleatoire over "Appel de fonction" sync
+    connect CodeDAssemblage -> Lois.LoisDeProbabilite over "Appel de fonction" sync
+    connect CodeDAssemblage -> Echantillons.Statistiques over "Appel de fonction" sync
+    connect CodeDAssemblage -> ComparateurDeCriteres.ComparaisonDeCriteres over "Appel de fonction" sync
+    connect CodeDAssemblage -> Evaluateur.Evaluations over "Appel de fonction" sync
+    connect CodeDAssemblage -> Representations.TypesDeRepresentation over "Appel de fonction" sync
+    connect CodeDAssemblage -> VariablesParTranche.VariablesTemporelles over "Appel de fonction" sync
 
     // source: ../auto_sim/src/cljc/auto_sim/ui/time_picker.cljc, ../auto_sim/test/demo/cljc/auto_sim/demo_*.cljc
     connect AutoSim -> Mathematiques.FonctionsMathematiques over "Appel de fonction" sync
@@ -563,9 +570,9 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
 
     // source: src/cljc/auto_opti/eval.cljc (eval-map), eval/montecarlo.cljc
     // NOTE: eval-map appelle l'entrée :montecarlo-pi du registre par défaut (fournie par Evaluateur lui-même) ou une
-    //       entrée du registre passé par l'appelant (ChaineDOptimisation) ; la variable agrégée de VariablesParTranche
+    //       entrée du registre passé par l'appelant (CodeDAssemblage) ; la variable agrégée de VariablesParTranche
     //       enveloppe de même toute variable TimeBased.
-    connect Evaluateur.ContratDIterateur -> ChaineDOptimisation.ContratDIterateur over "Fonction passée en argument (iterator-fn)" sync
+    connect Evaluateur.ContratDIterateur -> CodeDAssemblage.ContratDIterateur over "Fonction passée en argument (iterator-fn)" sync
     connect Evaluateur.LoisDeProbabilite -> Lois.LoisDeProbabilite over "Appel de fonction" sync
     connect Evaluateur.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
     connect Representations.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
