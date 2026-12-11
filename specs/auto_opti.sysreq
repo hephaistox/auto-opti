@@ -1252,6 +1252,104 @@ requirements "Exécution et traces" scoped-to Execution {
 // Exigences non fonctionnelles
 // -----------------------------------------------------------------------------
 
+// -----------------------------------------------------------------------------
+// Présentation des solutions — trace FEAT-015 (à construire, #52). Détaillé pour la
+// forme discrète (Gantt d'ordonnancement) ; planification et autres formes à compléter.
+// -----------------------------------------------------------------------------
+requirements "Présentation des solutions" scoped-to PresentationDesSolutions {
+  prd-source "auto_opti.prd"
+
+  REQ-PRE-001 "Forme discrète (ordonnancement)" : event-driven
+    source "AC-041-01 ; AC-041-02 ; AC-041-04 ; issue #52"
+    :: "À construire (#52) : ne garder que ce qu'on affiche"
+    "Quand un utilisateur demande la forme discrète d'une solution, auto-opti doit rendre un ordonnancement — des
+     opérations (nom, durée, machine, ressources renouvelables ou non avec leurs quantités) et un graphe de précédence,
+     vu comme graphe disjonctif à bornes min/max — dont le recalage suit un mode (tous, semi-actifs, actifs)."
+    priority should
+
+  REQ-PRE-002 "Forme continue (planification)" : event-driven
+    source "AC-042-01 ; AC-042-02 ; AC-042-03 ; AC-042-04 ; issue #52"
+    :: "À construire (#52) : un tableau de lignes par tranche"
+    "Quand un utilisateur demande la forme continue d'une solution, auto-opti doit rendre une planification : un tableau
+     d'une ligne par identifiant, portant ses caractéristiques et une valeur par tranche (variables temporelles), les
+     tranches reliées à leurs dates ; modifier une cellule met à jour les agrégats, modifier un agrégat redistribue."
+    priority should
+
+  REQ-PRE-003 "Contraintes affichables" : event-driven
+    source "AC-043-01 ; AC-043-02 ; issue #52"
+    :: "À construire (#52) : montrer ce qui lie la solution, sans détail métier"
+    "Quand un utilisateur demande les contraintes d'une solution, auto-opti doit les afficher génériquement (une ligne
+     par contrainte, avec ses caractéristiques), à partir des contraintes générées par la factory du scénario."
+    priority should
+
+  REQ-PRE-004 "Réévaluation d'une présentation modifiée" : event-driven
+    source "AC-044-01 ; AC-044-02 ; AC-044-03 ; issue #52"
+    :: "À construire (#52) : mécanisme général, ordonnancement comme planification"
+    "Quand un utilisateur modifie une présentation, auto-opti doit la reconvertir en représentation puis réévaluer, ce
+     qui redonne une solution normalisée (pas forcément la décision de l'utilisateur) et une présentation à jour."
+    priority should
+
+  REQ-PRE-005 "Trois couches de représentation graphique" : ubiquitous
+    source "AC-045-01 ; AC-045-02 ; issue #52"
+    :: "À construire (#52) : interface métier dans auto-opti, implémentation dehors"
+    "auto-opti doit séparer trois couches : une couche métier (hors auto-opti) qui traduit modèle et représentation en
+     opérations graphiques, des algorithmes génériques dans auto-opti (sélection, placement, coloration, regroupement),
+     et le dessin dans le Rendu web ; l'interface des opérations métier est dans auto-opti, l'implémentation dehors."
+    priority should
+
+  REQ-PRE-006 "Opération graphique et chemin critique" : event-driven
+    source "AC-046-01 ; AC-046-02 ; issue #52"
+    :: "À construire (#52) : une opération riche, le chemin critique à part"
+    "auto-opti doit représenter une opération graphique par un identifiant et une map de caractéristiques (nom, libellé,
+     métadonnées), et porter le chemin critique comme champ structuré à part, produit par l'évaluation sur
+     l'ordonnancement complet avant toute sélection de viewport."
+    priority should
+
+  REQ-PRE-007 "Sélection par viewport" : event-driven
+    source "AC-047-01 ; AC-047-02 ; AC-047-03 ; AC-047-04 ; issue #52"
+    :: "À construire (#52) : ne charger que ce qu'on regarde"
+    "Quand un utilisateur demande un viewport (une liste d'identifiants, ce qui est relié à une ressource, ou une plage
+     de dates), auto-opti doit rendre un ensemble borné d'opérations graphiques ; la sélection est métier (interface
+     dans auto-opti), écrite en cljc, et tourne près de la représentation là où l'application décide ; l'état
+     d'interface (zoom, opérations cachées) reste local, distinct du viewport."
+    priority should
+
+  REQ-PRE-008 "Placement, coloration et regroupement génériques" : event-driven
+    source "AC-048-01 ; AC-048-02 ; AC-048-03 ; issue #52"
+    :: "À construire (#52) : des algos empilables, réutilisables"
+    "auto-opti doit placer une opération en convertissant sa date via le même agrégateur de tranches que le moteur,
+     colorer par un registre d'algorithmes nommés et paramétrés (avec palettes par défaut), et regrouper les lignes par
+     une caractéristique choisie (changeable rapidement)."
+    priority should
+
+  REQ-PRE-009 "Ressources sur le Gantt" : event-driven
+    source "AC-049-01 ; AC-049-02 ; issue #52"
+    :: "À construire (#52) : une ligne par ressource"
+    "Sur un Gantt, auto-opti doit dessiner une ligne par ressource, placer une opération multi-ressources sur sa
+     ressource principale (les autres dans ses caractéristiques), et afficher la charge d'une ressource comme une courbe
+     temporelle d'indicateur (en réutilisant la représentation temporelle d'un critère)."
+    priority could
+
+  REQ-PRE-010 "Ergonomie du Gantt" : ubiquitous
+    source "AC-050-01 ; AC-050-02 ; AC-050-03 ; AC-050-04 ; issue #52"
+    :: "À construire (#52) : état d'interface local, dans le Rendu web"
+    "Le Rendu web doit offrir, en local et sans aller-retour, le zoom, le déplacement, l'autofit (sur ce qui reste
+     visible), la sélection et la mise en évidence d'une opération (simple ou multiple), un panneau de propriétés
+     rétractable, la mise en évidence des liens prédécesseurs/successeurs (ceux du chemin critique spécialement), une
+     légende, un curseur temporel et des raccourcis clavier."
+    priority could
+
+  REQ-PRE-011 "Cycle de retouche et réévaluation" : event-driven
+    source "AC-051-01 ; AC-051-02 ; AC-051-03 ; AC-051-04 ; issue #52"
+    :: "À construire (#52) : réévaluer où l'application décide"
+    "Quand un utilisateur retouche le Gantt, auto-opti doit traduire la retouche en représentation (code métier cljc,
+     exécuté là où l'application décide), réévaluer via un port à adaptateurs local (navigateur, éventuellement web
+     worker) et distant (REST), puis exposer la différence avant/après pour que le Rendu web anime les opérations
+     déplacées (transitions CSS, suivi par identifiant) ; un mode alternatif vérifie seulement les contraintes
+     affichables sans recalcul, les deux modes coexistant."
+    priority should
+}
+
 requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
   prd-source "auto_opti.prd"
 
@@ -1341,8 +1439,9 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-012 "Indépendance technologique" : ubiquitous
     source "Constraint: Bibliothèque d'optimisation dédiée, flexibilité avant vitesse ; CLAUDE.md ; docs/wiki/design_decisions.org (décision 0)"
-    :: "auto-opti fournit des briques que l'utilisateur assemble ; rendu et solveurs relèvent d'autres projets"
-    "auto-opti doit ne dépendre d'aucune technologie de rendu ni d'aucun solveur."
+    :: "Le noyau portable (cljc) fournit des briques agnostiques ; le rendu vit dans la couche Rendu web (cljs) du même projet"
+    "Le noyau portable d'auto-opti doit ne dépendre d'aucune technologie de rendu ni d'aucun solveur ; la couche Rendu
+     web (cljs), elle, assure le dessin et peut dépendre du socle."
     priority must
 
   REQ-NFR-013 "Exemples exécutables" : event-driven
