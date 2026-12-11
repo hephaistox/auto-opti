@@ -23,27 +23,26 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   // Algorithmes d'optimisation : métaheuristiques et exploration de paramètres, enchaînés par la Transformation
   // récursive (FEAT-010, FEAT-014 ; paquet iterative, en partie à construire).
   subdomain Optimisation core :: "Optimiser une solution par des métaheuristiques (descentes déterministes et stochastiques, recuit simulé, kangourou) et par exploration de paramètres, en enchaînant les briques via la Transformation récursive"
-  // NOTE: classification to confirm — c'est le paquet prng ; la reproductibilité JVM/JS est une exigence propre
-  // (décision 2 du wiki). Les lois de probabilité sont passées au sous-domaine Mathematiques.
-  subdomain AleaReproductible supporting :: "Tirer des nombres pseudo-aléatoires de façon reproductible à partir d'une graine ; les lois consomment ce générateur"
+  // NOTE: classification to confirm — ce sont les paquets prng, proba-dist et sample ; la reproductibilité JVM/JS est
+  // une exigence propre (décision 2 du wiki).
+  subdomain AleaReproductible supporting :: "Tirer des nombres pseudo-aléatoires, des lois de probabilité et des statistiques descriptives, de façon reproductible à partir d'une graine"
   // NOTE: classification to confirm — c'est le paquet tb-var.
   subdomain MesuresDansLeTemps supporting :: "Mesurer une grandeur par tranche de temps, avec agrégation des tranches"
   // NOTE: classification to confirm — c'est le paquet routings ; gammes génériques, sans lien avec le job shop.
   subdomain Gammes supporting :: "Décrire des gammes : suites d'opérations sur des machines, avec durées aléatoires"
   // Orchestration de l'exécution et supports branchés par un port (FEAT-012, à construire) ; pas de code encore.
   subdomain ExecutionDesCalculs supporting :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port : adaptateur local en threads, adaptateur distant en REST vers des calculs lourds comme la programmation linéaire"
-  // Regroupe le calcul numérique portable (auto-opti.maths, maths.gamma, maths.weighted-sum), les lois de probabilité
-  // (auto-opti.proba-dist) et les statistiques descriptives (auto-opti.sample, enveloppe kixi.stats). Les fonctions de
-  // base (pow, log, exp, gamma, erf, somme pondérée) sont codées portables : mêmes résultats en clj, cljc et cljs.
-  subdomain Mathematiques core :: "Fournir le socle numérique : fonctions mathématiques de base portables (identiques clj/cljs), lois de probabilité et statistiques descriptives"
+  // Le calcul numérique portable (auto-opti.maths, maths.gamma, maths.weighted-sum) : fonctions de base identiques en
+  // clj, cljc et cljs — c'est là que se tient la promesse de portabilité bit à bit.
+  subdomain CalculNumeriquePortable generic :: "Fournir des fonctions mathématiques de base portables (identiques clj/cljs) : constantes, pow, log, exp, gamma, bêta, erf, bornage, somme pondérée"
 
   context AutoOpti (opti) :: "La bibliothèque auto-opti : un seul artefact deps.edn, un seul espace de noms de clés (auto-opti, alias opti)" {
-    models ExperimentationEnOptimisation, Optimisation, Mathematiques, AleaReproductible, MesuresDansLeTemps, Gammes, ExecutionDesCalculs
+    models ExperimentationEnOptimisation, Optimisation, AleaReproductible, CalculNumeriquePortable, MesuresDansLeTemps, Gammes, ExecutionDesCalculs
 
     // #########################################################################
     // Aléa : graines, générateurs pseudo-aléatoires, lois de probabilité
     // #########################################################################
-    module Alea :: "Générateurs pseudo-aléatoires et lois de probabilité [auto-opti.prng, auto-opti.proba-dist]" {
+    module Alea :: "Générateurs pseudo-aléatoires, lois de probabilité et statistiques descriptives [auto-opti.prng, auto-opti.proba-dist, auto-opti.sample]" {
       exposes { TirerAuHasard }
       requires { LoisTierces }
 
@@ -408,12 +407,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         // sauter renvoie une suite au lieu du générateur, tirerEntier renvoie un réel.
       }
 
-    } // module Alea
-
-    // #########################################################################
-    // Échantillons
-    // #########################################################################
-    module Echantillons :: "Statistiques sur un échantillon de nombres [auto-opti.sample]" {
+      // =======================================================================
+      // Statistiques descriptives (sample)
+      // =======================================================================
 
       // source: src/cljc/auto_opti/sample.cljc
       domain service StatistiquesDEchantillon :: "Statistiques descriptives d'un échantillon [auto-opti.sample]" {
@@ -444,11 +440,43 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
         }
       }
-      // NOTE: sample/erf (approximation d'Abramowitz et Stegun) double maths.gamma/erf.
-      // NOTE: auto-opti.maths, maths.gamma et maths.weighted-sum sont des fonctions mathématiques portables (constantes,
-      // fonctions gamma et bêta, erf, bornage, somme pondérée) : outillage numérique, pas des concepts du domaine.
+      // NOTE: sample/erf (approximation d'Abramowitz et Stegun) double maths.gamma/erf (module CalculNumeriquePortable).
 
-    } // module Echantillons
+    } // module Alea
+
+    // #########################################################################
+    // Calcul numérique portable
+    // #########################################################################
+    module CalculNumeriquePortable :: "Fonctions mathématiques de base portables, identiques clj/cljs [auto-opti.maths, auto-opti.maths.gamma, auto-opti.maths.weighted-sum]" {
+
+      // source: src/cljc/auto_opti/maths.cljc, src/cljc/auto_opti/maths/gamma.cljc, src/cljc/auto_opti/maths/weighted_sum.cljc
+      domain service FonctionsMathematiques :: "Constantes et fonctions de base codées pour rendre le même résultat sur la JVM et en JavaScript" {
+        operations {
+          puissance(base: decimal, exposant: decimal) : decimal :: "[pow]" {
+            safe
+          }
+          logarithme(x: decimal) : decimal :: "Logarithme naturel [log, log1p]" {
+            safe
+          }
+          exponentielle(x: decimal) : decimal :: "[exp]" {
+            safe
+          }
+          gamma(x: decimal) : decimal :: "Fonctions gamma et bêta [maths.gamma]" {
+            safe
+          }
+          erf(x: decimal) : decimal :: "Fonction d'erreur [maths.gamma/erf]" {
+            safe
+          }
+          borner(x: decimal, min: decimal, max: decimal) : decimal :: "Borne x dans [min; max] [clamp]" {
+            safe
+          }
+          sommePonderee(valeurs: list<decimal>, poids: list<decimal>) : decimal :: "[maths.weighted-sum]" {
+            safe
+          }
+        }
+      }
+
+    } // module CalculNumeriquePortable
 
     // #########################################################################
     // Chaîne d'optimisation
