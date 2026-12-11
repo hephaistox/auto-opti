@@ -129,8 +129,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         fields {
           valeur : uuid required :: "Par défaut, l'uuid fixe 54b9758a-906f-4ec9-b1eb-1efef7f67e3b : un générateur construit sans graine donne toujours le même flux"
         }
-        // NOTE: graine par adresse (graine de l'enfant = hachage de la graine du parent et du numéro de l'enfant) —
-        // à construire (#31) ; aujourd'hui la graine est fournie telle quelle par l'utilisateur.
+        // Une graine est un uuid, reçu tel quel. Aléa ne connaît pas les adresses : la dérivation d'une graine
+        // par adresse relève du scénario (cf. entité Scenario, #31).
       }
 
       // source: src/cljc/auto_opti/prng.cljc (prng)
@@ -540,6 +540,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           contraintes : list<string> optional :: "Contraintes à afficher, générées par la factory (cf. ContrainteAffichable)"
         }
         // NOTE: contrat commun de manipulation à détailler ; auto-opti ne fournit aucune factory.
+        // NOTE: graine par adresse (#31, à construire) — le scénario dérive la graine de chaque tâche par son
+        // adresse (graine de l'enfant = hachage de la graine du parent et du numéro de l'enfant) et ne passe à
+        // Aléa qu'un uuid dérivé ; l'entité PRNG ignore les adresses. Aujourd'hui la graine est fournie telle
+        // quelle par l'utilisateur.
       }
 
       // =======================================================================
