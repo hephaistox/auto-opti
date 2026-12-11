@@ -17,6 +17,9 @@ domaine (`domain-refactoring.report`). Les écarts marqués ✔ ont été reprod
 - **E-33** (doublon `sample/erf` vs `maths.gamma/erf`) : suivi par l'issue #54.
 - **E-36** (vocabulaire `model`/instance) : `ModeleDuProbleme` est une donnée opaque, gérée hors d'auto-opti ; le type
   sort de l'instance. La correction du code reste à faire (#15).
+- **Marques « déduite »** du `.sysreq`, du `.domain` et du `.arch` : toutes validées. REQ-PRN-006, REQ-LOI-005,
+  REQ-LOI-011 et REQ-CRI-010 ajoutent l'avertissement journalisé de l'option C ; REQ-LOI-020 et REQ-LOI-021 exigent
+  l'exposition publique du résumé et de la valeur critique (E-37).
 
 ## Reproductibilité et portabilité
 
@@ -53,7 +56,7 @@ C'est la promesse centrale de la bibliothèque (même graine → mêmes tirages,
 | Id | Constat | Source | Exigence concernée |
 |----|---------|--------|--------------------|
 | E-14 ✔ | Les `:params-schema` de crit-comp utilisent des clés non qualifiées (`:order`, `:weights`), le code lit `::opti/order`, `::opti/weights` : le schéma ne valide pas ce que le code consomme. | `src/cljc/auto_opti/crit_comp.cljc:default-registry` | REQ-CRI-009 |
-| E-31 | Les cinq annuaires n'ont pas la même forme : clés qualifiées ou non ; un nom inconnu rend nil (générateurs, lois, comparateurs) ou `{:error :not-found}` (évaluations, représentations) ; les erreurs sont signalées de trois façons (nil, map d'erreur, exception). Convention à trancher. | `prng.cljc`, `proba_dist.cljc`, `crit_comp.cljc`, `eval.cljc`, `rep.cljc` | REQ-PRN-006, REQ-LOI-005, REQ-CRI-010 ; #29 |
+| E-31 | Les cinq annuaires n'ont pas la même forme : clés qualifiées ou non ; un nom inconnu rend nil (générateurs, lois, comparateurs) ou `{:error :not-found}` (évaluations, représentations) ; les erreurs sont signalées de trois façons (nil, map d'erreur, exception). Tranché : option C, nil et avertissement, validation dédiée ; reste à aligner le code (#15). | `prng.cljc`, `proba_dist.cljc`, `crit_comp.cljc`, `eval.cljc`, `rep.cljc` | REQ-PRN-006, REQ-LOI-005, REQ-CRI-010 ; #29 |
 | E-32 | `eval-map` ne vérifie jamais la représentation contre le `::opti/rep-type` déclaré par l'évaluation : `rep/valid-rep` n'est appelée nulle part. | `src/cljc/auto_opti/eval.cljc:eval-map`, `rep.cljc:valid-rep` | #29 (annuaire typé) |
 | E-13 | La loi exponentielle entière est codée et testée mais absente du registre. | `src/cljc/auto_opti/proba_dist/impl/exponential_integer.cljc`, `registry.cljc` | REQ-LOI-007 |
 
@@ -85,3 +88,4 @@ C'est la promesse centrale de la bibliothèque (même graine → mêmes tirages,
 | E-24 | `CLAUDE.md` (`:paths`, exemples en `.clj`), README des exemples (« kixi JVM-only ») et `tasks.org` décrivent un état dépassé. | `CLAUDE.md`, `docs/examples/README.org`, `tasks.org` | REQ-NFR-004, REQ-NFR-013 |
 | E-35 | Noms trompeurs : `duplicate` repart de la graine au lieu de copier l'état courant ; `:xoroshiro256-jvm` implémente xoshiro256+ ; `:worst` pour *worse* ; le wiki dit que crit-comp « compare deux solutions » alors qu'il compare des critères. | `prng/stateful.cljc`, `prng.cljc:prng-registry`, `crit_comp.cljc`, `docs/wiki/crit_comp.org` | REQ-PRN-016, REQ-CRI-001 |
 | E-36 | Vocabulaire de la chaîne : `model` (code, wiki) n'est pas l'« instance indexée » de la conception ; `iterations` de Monte-Carlo sont des tirages, pas des réplications, et la réplication n'existe pas dans le code ; `home.org` place l'évaluation de critère après le critère. | `eval.cljc`, `eval/montecarlo.cljc`, `docs/wiki/home.org`, conception Automaton | #27, #30 |
+| E-37 | Le résumé d'une loi (`summary`, `iqr`) et la valeur critique (`critical-value`) sont codés et testés, mais pas exposés par le namespace public `auto-opti.proba-dist`. | `src/cljc/auto_opti/proba_dist/distribution_protocol.cljc` | REQ-LOI-020, REQ-LOI-021 |

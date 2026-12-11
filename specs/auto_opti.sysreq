@@ -1,9 +1,9 @@
 // auto-opti — Exigences système
-// Exigences déduites du code existant (branche specy) : code, tests, exemples exécutables, wiki du projet, document
+// Exigences extraites du code existant (branche specy) puis validées à la relecture (#14, 2026-12-11) : code, tests, exemples exécutables, wiki du projet, document
 // de conception d'Automaton et issues GitHub #25 à #38. Chaque source commence par le critère d'acceptation (AC-…) ou
 // la contrainte (Constraint: …) d'auto_opti.prd que l'exigence réalise, éventuellement la question ouverte du PRD qui
 // la concerne, puis la source d'origine : code (fichier:fonction), tests, wiki ou issues.
-// Les raisons marquées « déduite » sont à confirmer à la relecture. Les exigences « à construire » n'ont pas encore de
+// Les exigences « à construire » n'ont pas encore de
 // code : leur source cite l'issue qui les décrit.
 // Le système nommé dans les énoncés est « auto-opti » : la bibliothèque clj/cljs/cljc de briques d'optimisation
 // discrète et de simulation (générateurs, lois, statistiques, critères, évaluations, variables temporelles),
@@ -68,9 +68,10 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
   REQ-PRN-006 "Générateur inconnu" : unwanted
     depends-on REQ-PRN-001
     source "AC-001-04 ; src/cljc/auto_opti/prng.cljc:prng"
-    :: "Déduite : comportement commun à tous les registres (générateurs, lois, comparateurs, évaluations) — option C :
+    :: "Comportement commun à tous les registres (générateurs, lois, comparateurs, évaluations) — option C :
         la construction rend nil, le refus détaillé vient d'une fonction de validation dédiée"
-    "Si le générateur nommé est absent du registre, alors auto-opti doit rendre nil sans lever d'erreur."
+    "Si le générateur nommé est absent du registre, alors auto-opti doit rendre nil sans lever d'erreur et journaliser
+     un avertissement."
     priority should
 
   REQ-PRN-007 "Registre de générateurs enrichissable" : ubiquitous
@@ -120,7 +121,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-013 "Borne absente" : unwanted
     source "AC-002-03 ; src/cljc/auto_opti/prng.cljc:as-int, as-double, as-ints, as-doubles"
-    :: "Déduite : un paramètre manquant ne doit ni lever d'erreur ni consommer de tirage"
+    :: "Un paramètre manquant ne doit ni lever d'erreur ni consommer de tirage"
     "Si une borne du tirage, ou le nombre de valeurs demandées, est absente, alors auto-opti doit rendre nil sans faire
      avancer le générateur."
     priority should
@@ -206,7 +207,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-024 "Générateur de la plateforme" : optional
     source "AC-002-05 ; src/cljc/auto_opti/prng/impl/built_in.cljc:Builtin ; docs/wiki/prng.org"
-    :: "Déduite : comparer au générateur natif ; il n'a pas de graine, ses résultats changent à chaque exécution"
+    :: "Comparer au générateur natif ; il n'a pas de graine, ses résultats changent à chaque exécution"
     "Là où l'utilisateur choisit le générateur built-in, auto-opti doit tirer avec le générateur aléatoire de la
      plateforme, sans graine, et refuser par une erreur la duplication, la remise à zéro et la lecture de la graine."
     priority could
@@ -252,8 +253,8 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-005 "Loi inconnue" : unwanted
     depends-on REQ-LOI-001
     source "AC-004-04 ; src/cljc/auto_opti/proba_dist/impl/factory.cljc:build"
-    :: "Déduite : même convention que les autres registres, nil sans erreur"
-    "Si la loi nommée est absente du registre, alors auto-opti doit rendre nil."
+    :: "Même convention que les autres registres (option C) : nil sans erreur, avec un avertissement"
+    "Si la loi nommée est absente du registre, alors auto-opti doit rendre nil et journaliser un avertissement."
     priority should
 
   REQ-LOI-006 "Registre de lois enrichissable" : ubiquitous
@@ -291,16 +292,16 @@ requirements "Lois de probabilité" scoped-to Lois {
 
   REQ-LOI-010 "Lois de kixi-stats" : ubiquitous
     source "AC-004-06 ; src/cljc/auto_opti/proba_dist/impl/kixi_stats.cljc:Kixi"
-    :: "Déduite : réutiliser une bibliothèque éprouvée plutôt que réécrire chaque loi"
+    :: "Réutiliser une bibliothèque éprouvée plutôt que réécrire chaque loi"
     "auto-opti doit calculer les autres lois du registre par défaut avec la bibliothèque kixi-stats."
     priority should
 
   REQ-LOI-011 "Paramètres hors domaine" : unwanted
     depends-on REQ-LOI-010
     source "AC-004-06 ; src/cljc/auto_opti/proba_dist/impl/kixi_stats.cljc:make-bernoulli, make-beta, make-poisson…"
-    :: "Déduite : une loi mal paramétrée ne doit pas être construite"
+    :: "Une loi mal paramétrée ne doit pas être construite"
     "Si un paramètre d'une loi de kixi-stats sort de son domaine, comme une probabilité hors de [0 ; 1] ou une échelle
-     négative ou nulle, alors auto-opti doit rendre nil au lieu de la loi."
+     négative ou nulle, alors auto-opti doit rendre nil au lieu de la loi et journaliser un avertissement."
     priority should
 
   REQ-LOI-012 "Loi uniforme" : ubiquitous
@@ -355,7 +356,7 @@ requirements "Lois de probabilité" scoped-to Lois {
     depends-on REQ-LOI-017
     source "AC-005-04 ; src/cljc/auto_opti/proba_dist/impl/category.cljc:Category ; test:
             test/cljc/auto_opti/proba_dist/impl/category_test.cljc:make-test"
-    :: "Déduite : aucune catégorie ne peut être tirée"
+    :: "Aucune catégorie ne peut être tirée"
     "Si la somme des poids d'une loi categorical n'est pas strictement positive, alors auto-opti doit rendre nil au
      tirage."
     priority should
@@ -370,7 +371,7 @@ requirements "Lois de probabilité" scoped-to Lois {
     depends-on REQ-LOI-008
     source "AC-006-01 ; src/cljc/auto_opti/proba_dist/distribution_protocol.cljc:summary, iqr ; test:
             test/cljc/auto_opti/proba_dist/distribution_protocol_test.cljc"
-    :: "Déduite : décrire une loi par ses cinq nombres ; la fonction n'est pas exposée par le namespace public"
+    :: "Décrire une loi par ses cinq nombres ; à exposer dans auto-opti.proba-dist (E-37)"
     "Quand un utilisateur demande le résumé d'une loi, auto-opti doit rendre son minimum, ses premier et troisième
      quartiles, sa médiane, son maximum et son écart interquartile."
     priority could
@@ -379,7 +380,7 @@ requirements "Lois de probabilité" scoped-to Lois {
     depends-on REQ-LOI-008
     source "AC-006-02 ; src/cljc/auto_opti/proba_dist/distribution_protocol.cljc:critical-value ; test:
             test/cljc/auto_opti/proba_dist/distribution_protocol_test.cljc:critical-value-test"
-    :: "Déduite : seuil d'un test statistique ; la fonction n'est pas exposée par le namespace public"
+    :: "Seuil d'un test statistique ; à exposer dans auto-opti.proba-dist (E-37)"
     "Quand un utilisateur demande la valeur critique d'une loi au risque α, auto-opti doit rendre le quantile 1-α/2
      pour un test bilatéral, α pour un test à gauche et 1-α pour un test à droite, avec α = 0,05 et un test bilatéral
      par défaut."
@@ -584,7 +585,7 @@ requirements "Comparaison de critères" scoped-to Criteres {
   REQ-CRI-005 "Critère absent" : unwanted
     depends-on REQ-CRI-003, REQ-CRI-004
     source "AC-009-02 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :smaller, :bigger"
-    :: "Déduite : une solution sans critère n'est ni meilleure ni pire"
+    :: "Une solution sans critère n'est ni meilleure ni pire"
     "Si l'un des deux critères est absent, alors auto-opti doit rendre :nc pour les comparateurs :smaller et :bigger."
     priority should
 
@@ -600,7 +601,7 @@ requirements "Comparaison de critères" scoped-to Criteres {
     depends-on REQ-MAT-010
     source "AC-009-03 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :weighted-sum ; test:
             test/cljc/auto_opti/crit_comp_test.cljc"
-    :: "Déduite : la plus petite somme pondérée est la meilleure (minimisation)"
+    :: "La plus petite somme pondérée est la meilleure (minimisation)"
     "auto-opti doit comparer, pour le comparateur :weighted-sum, les sommes pondérées des deux critères par
      ::opti/weights, en ignorant les poids nuls ou absents, et juger meilleure la plus petite somme."
     priority must
@@ -623,8 +624,9 @@ requirements "Comparaison de critères" scoped-to Criteres {
   REQ-CRI-010 "Comparateur inconnu" : unwanted
     depends-on REQ-CRI-001
     source "AC-009-04 ; src/cljc/auto_opti/crit_comp.cljc:crit-comp-fn"
-    :: "Déduite : même convention que les autres registres"
-    "Si le comparateur nommé est absent du registre, alors auto-opti doit rendre nil."
+    :: "Même convention que les autres registres (option C) : nil sans erreur, avec un avertissement"
+    "Si le comparateur nommé est absent du registre, alors auto-opti doit rendre nil et journaliser un
+     avertissement."
     priority should
 
   // À construire : évaluation de critère (issue #30).
@@ -1011,7 +1013,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     depends-on REQ-VTB-019
     source "AC-020-04 ; src/cljc/auto_opti/tb_var/impl/var_aggregated.cljc:TbVarAggregated ; test:
             test/cljc/auto_opti/tb_var/impl/var_aggregated_test.cljc"
-    :: "Déduite : une mesure hors de l'horizon agrégé est ignorée"
+    :: "Une mesure hors de l'horizon agrégé est ignorée"
     "Si une mesure est enregistrée à une tranche hors de tout agrégat, alors auto-opti doit rendre la variable agrégée
      inchangée, et nil à la lecture de cette tranche."
     priority should
@@ -1028,7 +1030,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
   REQ-VTB-022 "Valeur par défaut d'une variable agrégée" : event-driven
     depends-on REQ-VTB-019
     source "AC-020-04 ; src/cljc/auto_opti/tb_var/impl/var_aggregated.cljc:TbVarAggregated default"
-    :: "Déduite : une variable agrégée hérite de la valeur par défaut de la variable qu'elle enveloppe"
+    :: "Une variable agrégée hérite de la valeur par défaut de la variable qu'elle enveloppe"
     "Quand un utilisateur demande la valeur par défaut d'une variable agrégée, auto-opti doit rendre celle de la
      variable enveloppée."
     priority should
@@ -1325,7 +1327,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-010 "Rapidité des générateurs JVM" : ubiquitous
     source "AC-002-06 ; test: test/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj:xoro-time-efficiency"
-    :: "Déduite : seuils du benchmark, dépendants de la machine et exclus des tests ordinaires (-e :benchmark)"
+    :: "Seuils du benchmark, dépendants de la machine et exclus des tests ordinaires (-e :benchmark)"
     "auto-opti doit tirer avec xoroshiro128-jvm une valeur brute ou un double en moins de 10,1 ns en moyenne, et un
      entier en moins de 14,4 ns en moyenne."
     priority could
@@ -1366,7 +1368,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-016 "Dépendances utilisées seulement" : ubiquitous
     source "AC-029-01 ; Constraint: Règles du socle applicables à une bibliothèque ; deps.edn"
-    :: "Déduite : chaque dépendance est transmise aux projets qui utilisent auto-opti"
+    :: "Chaque dépendance est transmise aux projets qui utilisent auto-opti"
     "auto-opti doit ne déclarer comme dépendance d'exécution que des bibliothèques que son code source utilise."
     priority should
 
