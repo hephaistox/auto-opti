@@ -834,21 +834,21 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         fields {
           semantique : SemantiqueTemporelle required
           stockage : StrategieDeStockage optional :: "Absent pour une variable agrégée, qui délègue à une variable interne"
-          valeurParDefaut : string optional :: "Valeur des tranches sans mesure ; 0 par défaut pour une variable additive [default]"
+          valeurParDefaut : opaque optional :: "Valeur des tranches sans mesure ; forme non présumée (nombre…), lue par la sémantique ; 0 par défaut pour une variable additive [default]"
           agregateur : Agregateur optional :: "(agregee) seulement"
         }
         operations {
-          mesurer(tranche: int, donnee: string) : VariableTemporelle :: "Nouvelle variable avec la donnée mesurée à la tranche, selon la sémantique [measure]" {
+          mesurer(tranche: int, donnee: opaque) : VariableTemporelle :: "Nouvelle variable avec la donnée mesurée à la tranche, selon la sémantique [measure]" {
             safe
             // NOTE: sur une variable agrégée, une tranche hors de tout agrégat laisse la variable inchangée.
           }
-          mesureA(tranche: int) : string :: "Valeur à la tranche, ou la valeur par défaut [get-measure]" {
+          mesureA(tranche: int) : opaque :: "Valeur à la tranche, ou la valeur par défaut [get-measure]" {
             safe
           }
-          mesuresSur(tranches: list<int>) : list<string> :: "Valeurs pour chaque tranche [get-measures]" {
+          mesuresSur(tranches: list<int>) : list<opaque> :: "Valeurs pour chaque tranche [get-measures]" {
             safe
           }
-          defaut() : string :: "[default]" {
+          defaut() : opaque :: "[default]" {
             safe
             // NOTE: sur une variable agrégée, l'appel est défaillant (il applique le protocole lui-même à la
             // variable interne) et n'est pas testé.
@@ -866,7 +866,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_opti/tb_var.cljc
       domain service FabriqueDeVariablesTemporelles :: "Constructeurs des variables temporelles [tb-var-additive-deltas, tb-var-additive-contiguous, tb-var-latest-deltas, tb-var-latest-contiguous, tb-var-aggregated, aggregator]" {
         operations {
-          creer(semantique: SemantiqueTemporelle, stockage: StrategieDeStockage, valeurParDefaut: string) : VariableTemporelle :: "Capacité initiale 10 pour le stockage contigu" {
+          creer(semantique: SemantiqueTemporelle, stockage: StrategieDeStockage, valeurParDefaut: opaque) : VariableTemporelle :: "Capacité initiale 10 pour le stockage contigu" {
             safe
           }
           creerAgregee(agregateur: Agregateur, variable: VariableTemporelle) : VariableTemporelle :: "[tb-var-aggregated]" {
