@@ -250,6 +250,19 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/proba_dist/distribution_protocol.cljc, src/cljc/auto_opti/proba_dist/impl/*.cljc
+      value Tirage :: "Valeur tirée d'une loi : un nombre, ou une catégorie pour la loi categorical" {
+        fields {
+          nombre : decimal optional
+          categorie : string optional :: "Clé de categoryProbabilities"
+        }
+        invariants {
+          nombreOuCategorie :: "Un tirage est soit un nombre, soit une catégorie" {
+            (nombre is defined and categorie is not defined) or (nombre is not defined and categorie is defined)
+            enforcement rejection
+          }
+        }
+      }
+
       value LoiDeProbabilite :: "Loi de probabilité adossée à un générateur [protocole Distribution] ; tirer fait avancer le générateur" {
         fields {
           nomDeLoi : NomDeLoi required
@@ -258,13 +271,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           reproductible : boolean :: "Vrai pour uniform, uniformInt, normal, normalInteger, exponential et categorical ; faux pour les lois de kixi.stats, tirées hors de tout générateur auto-opti"
         }
         operations {
-          tirer() : opaque :: "Une valeur suivant la loi : un nombre, ou une catégorie pour categorical [draw]" {
+          tirer() : Tirage :: "Une valeur suivant la loi : un nombre, ou une catégorie pour categorical [draw]" {
             unsafe
             // NOTE: normal et normalInteger (Box-Muller) consomment deux uniformes par tirage et jettent la
             // seconde valeur — ni réserve ni saut du générateur (décision 2026-12-10, corrige E-10).
             // NOTE: une loi categorical renvoie une catégorie, pas un nombre ; rien si la somme des poids est nulle.
           }
-          tirages(n: int) : list<opaque> :: "n tirages successifs ; nombres, ou catégories pour categorical [draws]" {
+          tirages(n: int) : list<Tirage> :: "n tirages successifs ; nombres, ou catégories pour categorical [draws]" {
             unsafe
           }
           mediane() : decimal :: "[median]" {
@@ -298,13 +311,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/proba_dist.cljc (resolve)
-      value ValeurAleatoire :: "Une constante ou une loi, là où le code accepte l'une ou l'autre ; forme non présumée (nombre ou catégorie), connue de l'appelant [resolve]" {
+      value ValeurAleatoire :: "Une constante ou une loi, là où le code accepte l'une ou l'autre ; un nombre ou une catégorie (Tirage) [resolve]" {
         fields {
-          constante : opaque optional
+          constante : Tirage optional
           loi : LoiDeProbabilite optional
         }
         operations {
-          resoudre() : opaque :: "La constante, ou un tirage de la loi (nombre ou catégorie) [auto-opti.proba-dist/resolve]" {
+          resoudre() : Tirage :: "La constante, ou un tirage de la loi (nombre ou catégorie) [auto-opti.proba-dist/resolve]" {
             unsafe
             returns constante ?: loi.tirer()
           }
@@ -367,9 +380,15 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // Identité : le code n'a pas d'identifiant. Une même graine alimente des technologies
       // différentes qui produisent des suites différentes ; le flux de tirages est donc désigné par le
       // couple (technologie, graine), pas par la graine seule.
+      value IdentiteDeGenerateur :: "Couple (technologie, graine) qui désigne un flux de tirages" {
+        fields {
+          nomDeGenerateur : NomDeGenerateur required
+          graine : uuid required
+        }
+      }
+
       entity GenerateurPseudoAleatoire :: "Générateur pseudo-aléatoire à état : chaque tirage fait avancer l'état [protocole PRNG]. Non cryptographique." {
-        identity nomDeGenerateur : NomDeGenerateur
-        identity graine : uuid
+        identity identifiant : IdentiteDeGenerateur
         fields {
           surEntreFils : boolean :: "Sûr entre fils d'exécution : vrai pour xoroshiro128 (état dans un atom), faux pour les variantes rapides"
         }
@@ -479,7 +498,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           borner(x: decimal, min: decimal, max: decimal) : decimal :: "Borne x dans [min; max] [clamp]" {
             safe
           }
-          sommePonderee(poids: map, valeurs: map) : decimal :: "Somme des poids[nom] × valeurs[nom], par nom de critère ; une clé absente de valeurs vaut 0 [maths.weighted-sum]" {
+          sommePonderee(poids: map<string, decimal>, valeurs: map<string, decimal>) : decimal :: "Somme des poids[nom] × valeurs[nom], par nom de critère ; une clé absente de valeurs vaut 0 [maths.weighted-sum]" {
             safe
           }
         }
@@ -624,10 +643,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/crit_comp.cljc, docs/wiki/crit_comp.org
-      value Critere :: "Ce qui rend deux solutions comparables : un critère SE DÉFINIT par sa comparabilité (sa raison d'être, à la différence d'une représentation qui n'est qu'un input). Forme non présumée, lue par la comparaison" {
-        fields {
-          contenu : opaque required :: "Ce qu'on compare ; forme non présumée, lue par la ComparaisonDeCriteres"
-        }
+      value Critere :: "Ce qui rend deux solutions comparables : un critère SE DÉFINIT par sa comparabilité (sa raison d'être, à la différence d'une représentation qui n'est qu'un input). Hors d'auto-opti, seule la comparaison le lit" {
+        fields { }
+        // Donnée de l'utilisateur : seul le comparateur sait la lire. Formes lues par les comparateurs par défaut :
+        // un nombre (smaller, bigger), des critères nommés (hierarchise, weightedSum, strict).
         // NOTE: la comparaison est fournie par ComparaisonDeCriteres et rend un ResultatDeComparaison. Le registre
         // est OUVERT : smaller, bigger, hierarchise, weightedSum, strict ne sont que les comparateurs par défaut,
         // de simples outils. La comparabilité est un contrat que les domaines métier, voire les applications,
@@ -637,6 +656,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/eval.cljc (registry, registry-schema)
+      value ParametresDEvaluation :: "Paramètres d'une évaluation : donnée de l'utilisateur, hors d'auto-opti ; seule l'évaluation sait les lire et les valider [valid-pars]" {
+        fields { }
+      }
+
       value Evaluation :: "Transformation d'une représentation en solution ; entrée de l'annuaire des évaluations" {
         fields {
           nom : NomDEvaluation required
@@ -645,7 +668,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           supporteSuivi : boolean required :: "Métadonnée de la technologie : vrai si l'évaluation peut appeler la fonction de suivi et être arrêtée en cours ; faux pour des technologies non interruptibles (p. ex. certains solveurs de programmation linéaire)"
         }
         operations {
-          validerParametres(parametres: map, modele: ModeleDuProbleme) : RapportDeValidation :: "[::opti/valid-pars]" {
+          validerParametres(parametres: ParametresDEvaluation, modele: ModeleDuProbleme) : RapportDeValidation :: "[::opti/valid-pars]" {
             safe
           }
           evaluer(representation: Representation) : Solution :: "Évalue une représentation, en appelant à chaque itération la fonction de suivi donnée à la construction, si elle l'a été (résultats intermédiaires, arrêt d'une évaluation sans fin) [::opti/eval-fn]" {
@@ -715,7 +738,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_opti/eval.cljc
       domain service AnnuaireDesEvaluations :: "Annuaire des évaluations, à enrichir par l'utilisateur [auto-opti.eval/registry]" {
         operations {
-          construire(nom: NomDEvaluation, parametres: map, modele: ModeleDuProbleme, suivi: FonctionDeSuivi optional) : Evaluation :: "Renvoie l'évaluation prête à recevoir une représentation, configurée avec sa fonction de suivi éventuelle ; paramètres ou modèle invalides → rien + un avertissement (option C). Le refus détaillé vient d'une fonction de validation dédiée (validerParametres), appelée avant l'assemblage ; on n'y passe pas pour évaluer [eval-map]" {
+          construire(nom: NomDEvaluation, parametres: ParametresDEvaluation, modele: ModeleDuProbleme, suivi: FonctionDeSuivi) : Evaluation :: "Renvoie l'évaluation prête à recevoir une représentation, configurée avec sa fonction de suivi éventuelle ; paramètres ou modèle invalides → rien + un avertissement (option C). Le refus détaillé vient d'une fonction de validation dédiée (validerParametres), appelée avant l'assemblage ; on n'y passe pas pour évaluer [eval-map]" {
             safe
           }
         }
@@ -822,25 +845,29 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/tb_var/protocol.cljc, src/cljc/auto_opti/tb_var/impl/var_*.cljc
+      value Mesure :: "Donnée mesurée à une tranche : donnée de l'utilisateur, hors d'auto-opti ; seule la sémantique sait la combiner (somme pour additive, dernière valeur pour latest)" {
+        fields { }
+      }
+
       value VariableTemporelle :: "Valeur mesurée par tranche de temps ; une mesure renvoie une nouvelle variable [protocole TimeBased]" {
         fields {
           semantique : SemantiqueTemporelle required
           stockage : StrategieDeStockage optional :: "Absent pour une variable agrégée, qui délègue à une variable interne"
-          valeurParDefaut : opaque optional :: "Valeur des tranches sans mesure ; forme non présumée (nombre…), lue par la sémantique ; 0 par défaut pour une variable additive [default]"
+          valeurParDefaut : Mesure optional :: "Valeur des tranches sans mesure, lue par la sémantique ; 0 par défaut pour une variable additive [default]"
           agregateur : Agregateur optional :: "(agregee) seulement"
         }
         operations {
-          mesurer(tranche: int, donnee: opaque) : VariableTemporelle :: "Nouvelle variable avec la donnée mesurée à la tranche, selon la sémantique [measure]" {
+          mesurer(tranche: int, donnee: Mesure) : VariableTemporelle :: "Nouvelle variable avec la donnée mesurée à la tranche, selon la sémantique [measure]" {
             safe
             // NOTE: sur une variable agrégée, une tranche hors de tout agrégat laisse la variable inchangée.
           }
-          mesureA(tranche: int) : opaque :: "Valeur à la tranche, ou la valeur par défaut [get-measure]" {
+          mesureA(tranche: int) : Mesure :: "Valeur à la tranche, ou la valeur par défaut [get-measure]" {
             safe
           }
-          mesuresSur(tranches: list<int>) : list<opaque> :: "Valeurs pour chaque tranche [get-measures]" {
+          mesuresSur(tranches: list<int>) : list<Mesure> :: "Valeurs pour chaque tranche [get-measures]" {
             safe
           }
-          defaut() : opaque :: "[default]" {
+          defaut() : Mesure :: "[default]" {
             safe
             // NOTE: sur une variable agrégée, l'appel est défaillant (il applique le protocole lui-même à la
             // variable interne) et n'est pas testé.
@@ -858,7 +885,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_opti/tb_var.cljc
       domain service FabriqueDeVariablesTemporelles :: "Constructeurs des variables temporelles [tb-var-additive-deltas, tb-var-additive-contiguous, tb-var-latest-deltas, tb-var-latest-contiguous, tb-var-aggregated, aggregator]" {
         operations {
-          creer(semantique: SemantiqueTemporelle, stockage: StrategieDeStockage, valeurParDefaut: opaque) : VariableTemporelle :: "Capacité initiale 10 pour le stockage contigu" {
+          creer(semantique: SemantiqueTemporelle, stockage: StrategieDeStockage, valeurParDefaut: Mesure) : VariableTemporelle :: "Capacité initiale 10 pour le stockage contigu" {
             safe
           }
           creerAgregee(agregateur: Agregateur, variable: VariableTemporelle) : VariableTemporelle :: "[tb-var-aggregated]" {
@@ -879,7 +906,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Présentation générique des solutions (à construire, #52 ; PRD FEAT-015)
     // #########################################################################
     module PresentationDesSolutions :: "Présentation générique d'une solution — discrète (ordonnancement), continue (planification) ou avancement d'une optimisation (courbe) —, source des rendus ; auto-opti reste indépendant du rendu [à construire, #52]" {
-      depends on { ChaineDOptimisation, VariablesTemporelles }
+      depends on { ChaineDOptimisation VariablesTemporelles }
 
       // =======================================================================
       // Interfaces
@@ -956,10 +983,17 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
+      value Precedence :: "Arc du graphe de précédence : l'opération avant doit précéder l'opération après [à construire]" {
+        fields {
+          avant : string required :: "Nom de l'opération qui précède"
+          apres : string required :: "Nom de l'opération qui suit"
+        }
+      }
+
       value Ordonnancement :: "Forme discrète : opérations, graphe de précédence, et ordonnancement en graphe disjonctif (bornes min/max) [à construire]" {
         fields {
           operations : list<Operation> required
-          precedence : opaque required :: "Graphe de précédence entre opérations (lien d'affichage) ; forme à typer quand on travaillera dessus"
+          precedence : list<Precedence> required :: "Graphe de précédence entre opérations (lien d'affichage)"
           modeRecalage : ModeDOrdonnancement default("semiActif")
         }
       }
@@ -967,15 +1001,23 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       value LigneDePlanification :: "Ligne d'un tableau de planification : une valeur par tranche, et des caractéristiques [à construire]" {
         fields {
           id : string required
-          caracteristiques : opaque required :: "Attribut → valeur, pour filtrer et regrouper les lignes ; forme à typer quand on travaillera dessus"
-          valeurParTranche : map<string, opaque> required :: "Une valeur par tranche de temps ; forme non présumée, comme une VariableTemporelle (cf. VariablesTemporelles)"
+          caracteristiques : map<string, string> required :: "Attribut → valeur, pour filtrer et regrouper les lignes"
+          valeurParTranche : map<string, decimal> required :: "Une valeur par tranche de temps (cf. VariablesTemporelles)"
+        }
+      }
+
+      value TrancheDatee :: "Tranche de temps reliée à ses dates ; durée variable [à construire]" {
+        fields {
+          numero : int required
+          debut : datetime required
+          fin : datetime required
         }
       }
 
       value Planification :: "Forme continue : tableau de lignes, colonnes par tranches de temps à durée variable reliées à leurs dates [à construire]" {
         fields {
           lignes : list<LigneDePlanification> required
-          tranches : opaque required :: "Chaque tranche reliée à ses dates (durée variable) ; colonnes affichées = dates ; forme à typer quand on travaillera dessus"
+          tranches : list<TrancheDatee> required :: "Colonnes affichées = dates"
         }
         // NOTE: modifier une cellule met à jour les agrégats ; modifier un agrégat redistribue sur les lignes (cf. VariablesTemporelles).
       }
@@ -983,7 +1025,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       value ContrainteAffichable :: "Une contrainte à afficher : une ligne, avec ses caractéristiques [à construire]" {
         fields {
           libelle : string required
-          caracteristiques : opaque required :: "Attribut → valeur (ex. machine, produit), pour filtrer et regrouper ; forme à typer quand on travaillera dessus"
+          caracteristiques : map<string, string> required :: "Attribut → valeur (ex. machine, produit), pour filtrer et regrouper"
         }
         // NOTE: générées par la factory du scénario (ex. job shop) ; auto-opti les affiche sans détail métier.
       }
@@ -1003,15 +1045,17 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // =======================================================================
 
       domain service ReevaluerUnePresentation :: "Mécanisme général : une présentation se construit d'une solution, puis se reconvertit en représentation (via l'interface Presentation) d'où l'on réévalue [à construire]" {
-        presenterOrdonnancement(solution: Solution) : Ordonnancement :: "Présente une solution sous forme discrète" {
-          safe
-        }
-        presenterPlanification(solution: Solution) : Planification :: "Présente une solution sous forme continue" {
-          safe
-        }
-        reevaluer(representation: Representation, evaluation: Evaluation) : Solution :: "Réévalue ; l'évaluation applique sa normalisation, donc la solution rendue n'est pas forcément la décision de l'utilisateur" {
-          safe
-          // NOTE: vérifier les contraintes en respectant au mieux la décision (ex. sans déplacer les dates posées) — recalage fin à spécifier ; le semi-actif n'est qu'une illustration.
+        operations {
+          presenterOrdonnancement(solution: Solution) : Ordonnancement :: "Présente une solution sous forme discrète" {
+            safe
+          }
+          presenterPlanification(solution: Solution) : Planification :: "Présente une solution sous forme continue" {
+            safe
+          }
+          reevaluer(representation: Representation, evaluation: Evaluation) : Solution :: "Réévalue ; l'évaluation applique sa normalisation, donc la solution rendue n'est pas forcément la décision de l'utilisateur" {
+            safe
+            // NOTE: vérifier les contraintes en respectant au mieux la décision (ex. sans déplacer les dates posées) — recalage fin à spécifier ; le semi-actif n'est qu'une illustration.
+          }
         }
       }
 
@@ -1021,7 +1065,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // Optimisation : métaheuristiques et Transformation récursive (à construire ; FEAT-010, FEAT-014)
     // #########################################################################
     module Optimisation :: "Optimiser une solution : métaheuristiques et exploration de paramètres, enchaînées par la Transformation récursive [auto-opti.iterative, en partie à construire]" {
-      depends on { ChaineDOptimisation, Alea }
+      depends on { ChaineDOptimisation Alea }
 
       // =======================================================================
       // Enums
@@ -1046,6 +1090,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // Entités
       // =======================================================================
 
+      value EtatDOptimiseur :: "État propre à un algorithme (p. ex. température du recuit) : seul l'optimiseur sait le lire" {
+        fields { }
+      }
+
       // L'optimiseur qui tourne a un cycle de vie propre, bien plus court que l'expérimentation : il démarre, son
       // état évolue à chaque itération, puis il s'arrête — alors que l'expérimentation continue (calculs sur les
       // résultats, affichage, revue humaine, conservation longue). Deux cycles de vie distincts = deux entités.
@@ -1056,7 +1104,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           optimiseur : Optimiseur required :: "L'algorithme et ses paramètres (valeur, configurée)"
           iteration : int required :: "Numéro d'itération courant"
           meilleureSolution : Solution optional :: "Meilleure solution trouvée à ce stade"
-          etatInterne : map optional :: "État propre à l'algorithme, p. ex. température du recuit"
+          etatInterne : EtatDOptimiseur optional :: "État propre à l'algorithme, p. ex. température du recuit"
           etat : EtatDOptimisation required :: "Où en est la recherche"
         }
         // NOTE: à ne pas confondre avec TacheDExecution, qui porte l'état TECHNIQUE (lancée, surveillée, arrêtée,
@@ -1069,10 +1117,14 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // Valeurs
       // =======================================================================
 
+      value ParametresDOptimiseur :: "Paramètres propres à un optimiseur : seul l'optimiseur sait les lire" {
+        fields { }
+      }
+
       value Optimiseur :: "Un optimiseur de l'annuaire, construit depuis une map de paramètres [à construire]" {
         fields {
           nom : NomDOptimiseur required
-          parametres : map optional :: "Paramètres propres à l'optimiseur"
+          parametres : ParametresDOptimiseur optional :: "Paramètres propres à l'optimiseur"
         }
       }
 
@@ -1100,8 +1152,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // =======================================================================
 
       domain service Optimiser :: "Applique une transformation d'optimisation [à construire]" {
-        appliquer(transformation: Transformation, representation: Representation, graine: uuid, suivi: FonctionDeSuivi optional) : Solution :: "Va d'une représentation et d'un contexte (graine, adresse) vers une solution unique et l'arbre des traces ; récursive ; le suivi reçoit l'avancement (alimente OptimisationEnCours et CourbeDAvancement)" {
-          safe
+        operations {
+          appliquer(transformation: Transformation, representation: Representation, graine: uuid, suivi: FonctionDeSuivi) : Solution :: "Va d'une représentation et d'un contexte (graine, adresse) vers une solution unique et l'arbre des traces ; récursive ; le suivi reçoit l'avancement (alimente OptimisationEnCours et CourbeDAvancement)" {
+            safe
+          }
         }
       }
     } // module Optimisation
@@ -1126,12 +1180,16 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // Entités
       // =======================================================================
 
+      value DonneesDeTache :: "Données passées au lancement d'une tâche : donnée de l'utilisateur, transportée sans être lue" {
+        fields { }
+      }
+
       // Une tâche d'exécution a une identité propre et un cycle de vie : lancée, elle calcule, se termine ou
       // échoue, on peut l'arrêter et récupérer son résultat. D'où une entité.
       entity TacheDExecution :: "Un calcul lancé sur un support d'exécution : identité propre, état qui change [à construire]" {
         identity id : string
         fields {
-          donnees : map optional :: "Données passées au lancement"
+          donnees : DonneesDeTache optional :: "Données passées au lancement"
           etat : EtatDInstance required :: "État courant"
           resultat : Solution optional :: "Disponible quand l'état est terminee"
         }
@@ -1146,7 +1204,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       spi interface PortDExecution :: "Ce que l'orchestrateur attend d'un support d'exécution, local ou distant ; mêmes verbes des deux côtés [à construire]" {
         describes AdaptateurLocal
         describes AdaptateurDistant
-        lancer(instance: string, donnees: map) : string :: "Lance une instance avec ses données ; rend son identifiant"
+        lancer(instance: string, donnees: DonneesDeTache) : string :: "Lance une instance avec ses données ; rend son identifiant"
         etat(instance: string) : EtatDInstance :: "État courant de l'instance"
         arreter(instance: string) : boolean :: "Arrête l'instance"
         recuperer(instance: string) : Solution :: "Récupère le résultat quand l'instance est terminée"
@@ -1173,8 +1231,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // =======================================================================
 
       domain service Orchestrer :: "Lance une liste de tâches selon un degré de parallélisme, remplit au fil des retours, surveille la vivacité et rejoue [à construire ; FEAT-012]" {
-        lancerEnParallele(taches: list<string>, degre: int, port: PortDExecution) : list<Solution> :: "Lance au plus « degré » tâches à la fois ; à chaque retour, lance la suivante" {
-          safe
+        operations {
+          lancerEnParallele(taches: list<string>, degre: int, port: PortDExecution) : list<Solution> :: "Lance au plus « degré » tâches à la fois ; à chaque retour, lance la suivante" {
+            safe
+          }
         }
       }
     } // module ExecutionDesCalculs
