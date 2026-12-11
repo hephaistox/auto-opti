@@ -330,7 +330,7 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-015 "Loi normale entière" : ubiquitous
     depends-on REQ-LOI-014
     source "AC-005-02 ; src/cljc/auto_opti/proba_dist/impl/normal.cljc:NormalInteger"
-    :: "Une durée en nombre entier de seaux"
+    :: "Une durée en nombre entier de tranches"
     "auto-opti doit rendre, pour la loi normal-integer, la partie entière d'un tirage de la loi normale de mêmes
      paramètres."
     priority should

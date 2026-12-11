@@ -260,8 +260,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         operations {
           tirer() : opaque :: "Une valeur suivant la loi : un nombre, ou une catégorie pour categorical [draw]" {
             unsafe
-            // NOTE: normal et normalInteger font sauter le générateur à chaque tirage (Box-Muller : le second
-            // nombre est tiré après un saut).
+            // NOTE: normal et normalInteger (Box-Muller) consomment deux uniformes par tirage et jettent la
+            // seconde valeur — ni réserve ni saut du générateur (décision 2026-12-10, corrige E-10).
             // NOTE: une loi categorical renvoie une catégorie, pas un nombre ; rien si la somme des poids est nulle.
           }
           tirages(n: int) : list<opaque> :: "n tirages successifs ; nombres, ou catégories pour categorical [draws]" {
