@@ -857,7 +857,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // #########################################################################
     // Présentation générique des solutions (à construire, #52 ; PRD FEAT-015)
     // #########################################################################
-    module PresentationDesSolutions :: "Présentation générique d'une solution — discrète (ordonnancement) ou continue (planification) —, source des rendus ; auto-opti reste indépendant du rendu [à construire, #52]" {
+    module PresentationDesSolutions :: "Présentation générique d'une solution — discrète (ordonnancement), continue (planification) ou avancement d'une optimisation (courbe) —, source des rendus ; auto-opti reste indépendant du rendu [à construire, #52]" {
       depends on { ChaineDOptimisation, VariablesTemporelles }
 
       // =======================================================================
@@ -948,6 +948,16 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           caracteristiques : map<string, string> required :: "Ex. machine, produit — pour filtrer et regrouper"
         }
         // NOTE: générées par la factory du scénario (ex. job shop) ; auto-opti les affiche sans détail métier.
+      }
+
+      value CourbeDAvancement :: "Forme « avancement » : l'évolution d'un critère au fil des itérations d'une optimisation (p. ex. le makespan qui décroît sur un job shop) [à construire]" {
+        fields {
+          serie : VariableTemporelle required :: "Série mesurée par itération (la tranche = l'itération) ; contenu = valeur du critère suivi [tb-var]"
+          critere : string required :: "Grandeur portée en ordonnée, p. ex. le makespan"
+        }
+        // NOTE: distincte d'un ordonnancement ou d'une planification — en abscisse ce sont les itérations de
+        // l'optimisation, pas le temps d'un planning. Mesure l'avancement d'une OptimisationEnCours, et s'appuie
+        // sur une VariableTemporelle (tb-var), pas sur un planning.
       }
 
       // =======================================================================
