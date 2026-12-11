@@ -58,10 +58,11 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
   REQ-PRN-005 "Graine invalide" : unwanted
     depends-on REQ-PRN-004
     source "AC-001-03 ; Constraint: Aide au plus près de l'usage ; src/cljc/auto_opti/prng.cljc:->uuid"
-    :: "Une graine mal formée doit échouer à la construction, avec un message clair, et non plus loin avec une erreur
-        obscure"
-    "Si la graine n'est ni un uuid ni une chaîne qui représente un uuid, alors auto-opti doit refuser la construction
-     du générateur par une erreur qui donne la graine reçue et le schéma attendu."
+    :: "Convention d'erreur (option C) : une graine mal formée ne construit rien et est signalée, sans erreur obscure
+        plus loin ; le détail du refus (graine reçue, schéma attendu) vient d'une fonction de validation dédiée"
+    "Si la graine n'est ni un uuid ni une chaîne qui représente un uuid, alors auto-opti doit ne pas construire le
+     générateur, rendre nil et journaliser un avertissement ; une fonction de validation dédiée doit, à la demande,
+     rendre le refus décrit avec la graine reçue et le schéma attendu."
     priority must
 
   REQ-PRN-006 "Générateur inconnu" : unwanted
