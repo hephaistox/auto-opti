@@ -402,7 +402,7 @@ requirements "Échantillons" scoped-to Echantillons {
 
   REQ-ECH-002 "Variance de population" : event-driven
     source "AC-007-01 ; src/cljc/auto_opti/sample.cljc:variance ; test: test/cljc/auto_opti/sample_test.cljc"
-    :: "Déduite : le code divise par n (variance de population) et non par n-1 (variance d'échantillon)"
+    :: "La forme de population divise par n ; la forme d'échantillon (÷ n-1) est REQ-ECH-008 (AC-007-01)"
     "Quand un utilisateur demande la variance d'une collection de nombres, auto-opti doit rendre la moyenne des carrés
      moins le carré de la moyenne, et nil pour une collection vide."
     priority must
@@ -441,6 +441,22 @@ requirements "Échantillons" scoped-to Echantillons {
     :: "Approximation polynomiale d'Abramowitz et Stegun (7.1.26)"
     "auto-opti doit calculer une approximation de la fonction d'erreur erf avec une erreur maximale de 1,5·10^-7."
     priority could
+
+  REQ-ECH-008 "Variance d'échantillon (n-1)" : event-driven
+    depends-on REQ-ECH-002
+    source "AC-007-01 ; src/cljc/auto_opti/sample.cljc"
+    :: "Estimateur sans biais (division par n-1) ; c'est lui qui résume des réplications [à construire]"
+    "Quand un utilisateur demande la variance d'échantillon d'une collection de nombres, auto-opti doit rendre la
+     somme des carrés des écarts à la moyenne divisée par n-1, et nil pour moins de deux valeurs."
+    priority must
+
+  REQ-ECH-009 "Écart-type d'échantillon (n-1)" : event-driven
+    depends-on REQ-ECH-008
+    source "AC-007-01 ; src/cljc/auto_opti/sample.cljc"
+    :: "Racine de la variance d'échantillon (n-1) ; pour résumer des réplications [à construire]"
+    "Quand un utilisateur demande l'écart-type d'échantillon d'une collection de nombres, auto-opti doit rendre la
+     racine carrée de sa variance d'échantillon, et nil pour moins de deux valeurs."
+    priority must
 }
 
 // -----------------------------------------------------------------------------
