@@ -428,7 +428,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           variance(echantillon: list<decimal>) : decimal :: "Variance de population (division par n), rien pour un échantillon vide [variance]" {
             safe
           }
-          ecartType(echantillon: list<decimal>) : decimal :: "Racine de la variance [standard-deviation]" {
+          varianceEchantillon(echantillon: list<decimal>) : decimal :: "Variance d'échantillon sans biais (division par n-1) ; estimateur qui résume des réplications ; rien si moins de deux éléments [à construire, cf. PRD AC-007-01]" {
+            safe
+          }
+          ecartType(echantillon: list<decimal>) : decimal :: "Racine de la variance de population (n) [standard-deviation]" {
+            safe
+          }
+          ecartTypeEchantillon(echantillon: list<decimal>) : decimal :: "Racine de la variance d'échantillon (n-1) ; pour résumer des réplications [à construire, cf. PRD AC-007-01]" {
             safe
           }
           mediane(echantillon: list<decimal>) : decimal :: "Moyenne des deux valeurs centrales pour un effectif pair [median]" {
