@@ -835,8 +835,10 @@ requirements "Représentations et annuaire typé" scoped-to Representations {
     depends-on REQ-REP-004
     source "AC-017-01 ; issue #29 ; hephaistox.wiki/design/Automaton-conception-fr.md (Familles de problèmes)"
     :: "À construire (issue #29) : l'optimiseur ne connaît que l'espace de représentation"
-    "auto-opti doit offrir, pour chaque type de représentation, la génération aléatoire d'une représentation valide,
-     ses voisinages et ses opérateurs applicables."
+    "auto-opti doit offrir, pour chaque type de représentation, les façons d'en produire une : fournie par
+     l'utilisateur, dérivée d'une solution fournie, produite par un algorithme glouton (GRASP), tirée au hasard puis
+     vérifiée, ou obtenue par voisinage déterministe ou stochastique à partir d'une autre ; avec ses voisinages et ses
+     opérateurs applicables."
     priority could
 }
 
@@ -847,10 +849,10 @@ requirements "Représentations et annuaire typé" scoped-to Representations {
 requirements "Variables temporelles" scoped-to VariablesTemporelles {
   prd-source "auto_opti.prd"
 
-  REQ-VTB-001 "Temps en seaux" : ubiquitous
+  REQ-VTB-001 "Temps en tranches" : ubiquitous
     source "AC-018-01 ; src/cljc/auto_opti/tb_var.cljc (docstring du namespace)"
     :: "Le temps interne d'une simulation est discret"
-    "auto-opti doit repérer le temps d'une variable temporelle par un seau, entier naturel qui commence à 0."
+    "auto-opti doit repérer le temps d'une variable temporelle par une tranche, entier naturel qui commence à 0."
     priority must
 
   REQ-VTB-002 "Mesure sans modification" : event-driven
@@ -864,38 +866,37 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     source "AC-018-02 ; src/cljc/auto_opti/tb_var/protocol.cljc:TimeBased"
     :: "D'autres variantes peuvent être ajoutées par l'utilisateur"
     "auto-opti doit définir le contrat d'une variable temporelle par quatre opérations : rendre la valeur par défaut,
-     lire un seau, lire plusieurs seaux et enregistrer une mesure."
+     lire une tranche, lire plusieurs tranches et enregistrer une mesure."
     priority should
 
   REQ-VTB-004 "Variable additive" : event-driven
     source "AC-018-03 ; src/cljc/auto_opti/tb_var/impl/var_additive.cljc:TbVarAdditive ; test: test/cljc/auto_opti/tb_var_test.cljc"
-    :: "Une production enregistrée dans un seau s'ajoute aux précédentes"
-    "Quand une mesure est enregistrée dans un seau d'une variable additive, auto-opti doit l'ajouter à la valeur du
-     seau, ou à la valeur par défaut si le seau est vide, sans effet sur les autres seaux."
+    :: "Une production enregistrée dans une tranche s'ajoute aux précédentes"
+    "Quand une mesure est enregistrée dans une tranche d'une variable additive, auto-opti doit l'ajouter à la valeur du
+     tranche, ou à la valeur par défaut si la tranche est vide, sans effet sur les autres tranches."
     priority must
 
-  REQ-VTB-005 "Seau vide d'une variable additive" : state-driven
+  REQ-VTB-005 "Tranche vide d'une variable additive" : state-driven
     depends-on REQ-VTB-004
     source "AC-018-03 ; src/cljc/auto_opti/tb_var/impl/var_additive.cljc:TbVarAdditive ; test:
             test/cljc/auto_opti/tb_var_test.cljc"
     :: "La valeur par défaut est le zéro de l'addition, 0 si l'utilisateur n'en donne pas"
-    "Tant qu'un seau d'une variable additive n'a reçu aucune mesure, auto-opti doit rendre pour ce seau la valeur par
+    "Tant qu'une tranche d'une variable additive n'a reçu aucune mesure, auto-opti doit rendre pour cette tranche la valeur par
      défaut de la variable, 0 par défaut."
     priority must
 
   REQ-VTB-006 "Variable à dernière valeur" : event-driven
     source "AC-018-04 ; src/cljc/auto_opti/tb_var/impl/var_latest.cljc:TbVarLatest ; test: test/cljc/auto_opti/tb_var_test.cljc"
     :: "Un niveau de stock vaut la dernière valeur mesurée"
-    "Quand une mesure est enregistrée au seau b d'une variable à dernière valeur, auto-opti doit rendre cette valeur
-     pour b et pour chaque seau suivant jusqu'au prochain seau mesuré, en remplaçant une mesure antérieure du même
-     seau."
+    "Quand une mesure est enregistrée à la tranche b d'une variable à dernière valeur, auto-opti doit rendre cette valeur
+     pour b et pour chaque tranche suivante jusqu'au prochaine tranche mesurée, en remplaçant une mesure antérieure de la même tranche."
     priority must
 
   REQ-VTB-007 "Avant la première mesure" : state-driven
     depends-on REQ-VTB-006
     source "AC-018-04 ; src/cljc/auto_opti/tb_var/impl/var_latest.cljc:TbVarLatest ; test: test/cljc/auto_opti/tb_var_test.cljc"
     :: "Rien n'a encore été mesuré"
-    "Tant qu'aucune mesure n'est enregistrée à un seau inférieur ou égal au seau lu, auto-opti doit rendre la valeur
+    "Tant qu'aucune mesure n'est enregistrée à une tranche inférieure ou égale à la tranche lue, auto-opti doit rendre la valeur
      par défaut de la variable à dernière valeur, nil si l'utilisateur n'en donne pas."
     priority must
 
@@ -904,13 +905,13 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     source "AC-018-04 ; src/cljc/auto_opti/tb_var/impl/var_latest.cljc (docstring) ; docs/wiki/tb_var.org"
     :: "Une simulation n'enregistre pas toujours ses mesures dans l'ordre chronologique"
     "auto-opti doit rendre les mêmes valeurs d'une variable à dernière valeur quel que soit l'ordre dans lequel ses
-     mesures à des seaux différents ont été enregistrées."
+     mesures à des tranches différents ont été enregistrées."
     priority must
 
-  REQ-VTB-009 "Lecture de plusieurs seaux" : event-driven
+  REQ-VTB-009 "Lecture de plusieurs tranches" : event-driven
     source "AC-018-05 ; src/cljc/auto_opti/tb_var.cljc:get-measures ; test: test/cljc/auto_opti/tb_var_test.cljc"
     :: "Extraire une série pour un rapport ou un graphique"
-    "Quand un utilisateur lit plusieurs seaux d'une variable temporelle, auto-opti doit rendre une valeur par seau
+    "Quand un utilisateur lit plusieurs tranches d'une variable temporelle, auto-opti doit rendre une valeur par tranche
      demandé, dans l'ordre donné."
     priority must
 
@@ -918,15 +919,15 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     source "AC-019-01 ; src/cljc/auto_opti/tb_var/impl/storage_strategy/deltas.cljc ; src/cljc/auto_opti/tb_var.cljc:
             tb-var-additive-deltas, tb-var-latest-deltas"
     :: "Économe pour une variable qui change rarement sur l'horizon"
-    "Là où l'utilisateur choisit le stockage par écarts (deltas), auto-opti doit ne stocker que les seaux mesurés."
+    "Là où l'utilisateur choisit le stockage par écarts (deltas), auto-opti doit ne stocker que les tranches mesurées."
     priority must
 
   REQ-VTB-011 "Stockage contigu" : optional
     source "AC-019-01 ; src/cljc/auto_opti/tb_var/impl/storage_strategy/contiguous.cljc ; test:
             test/cljc/auto_opti/tb_var/impl/storage_strategy/contiguous_test.cljc"
-    :: "Efficace pour une variable qui change à presque chaque seau"
-    "Là où l'utilisateur choisit le stockage contigu, auto-opti doit stocker les seaux dans un tableau de capacité
-     initiale donnée, 10 par défaut, étendu jusqu'au seau mesuré et d'un bloc de seaux au-delà quand une mesure dépasse
+    :: "Efficace pour une variable qui change à presque chaque tranche"
+    "Là où l'utilisateur choisit le stockage contigu, auto-opti doit stocker les tranches dans un tableau de capacité
+     initiale donnée, 10 par défaut, étendu jusqu'à la tranche mesurée et d'un bloc de tranches au-delà quand une mesure dépasse
      la capacité."
     priority must
 
@@ -939,19 +940,19 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
      contiguë."
     priority must
 
-  REQ-VTB-013 "Agrégats de seaux" : ubiquitous
+  REQ-VTB-013 "Agrégats de tranches" : ubiquitous
     source "AC-020-01 ; src/cljc/auto_opti/tb_var/impl/aggregate.cljc ; src/cljc/auto_opti/tb_var.cljc:aggregator"
     :: "Passer d'une maille fine (le jour) à une maille plus large (la semaine)"
-    "auto-opti doit regrouper des seaux en seaux agrégés selon des agrégats, chacun défini par un seau de début, un
-     seau de fin exclu facultatif et un pas, 1 par défaut."
+    "auto-opti doit regrouper des tranches en tranches agrégées selon des agrégats, chacun défini par une tranche de début, une
+     tranche de fin exclue facultative et un pas, 1 par défaut."
     priority must
 
   REQ-VTB-014 "Agrégats invalides" : unwanted
     depends-on REQ-VTB-013
     source "AC-020-01 ; src/cljc/auto_opti/tb_var/impl/aggregates.cljc:validate ; test:
             test/cljc/auto_opti/tb_var/impl/aggregates_test.cljc:validate-test"
-    :: "Un agrégat mal défini rend la traduction des seaux fausse"
-    "Si un agrégat n'a pas de seau de début entier positif ou nul, a un pas inférieur à 1 ou porte une clé inconnue,
+    :: "Un agrégat mal défini rend la traduction des tranches fausse"
+    "Si un agrégat n'a pas de tranche de début entière positive ou nulle, a un pas inférieur à 1 ou porte une clé inconnue,
      alors auto-opti doit rendre les erreurs de validation des agrégats."
     priority must
 
@@ -960,34 +961,33 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     source "AC-020-02 ; src/cljc/auto_opti/tb_var/impl/aggregates.cljc:make-aggregator ; test:
             test/cljc/auto_opti/tb_var/impl/aggregates_test.cljc:make-aggregator-test"
     :: "Les agrégats se déclarent dans n'importe quel ordre et sans répéter les fins"
-    "Quand un utilisateur construit un agrégateur, auto-opti doit trier les agrégats par seau de début, fixer la fin
-     d'un agrégat qui n'en a pas au début du suivant, et numéroter les seaux agrégés à la suite les uns des autres à
+    "Quand un utilisateur construit un agrégateur, auto-opti doit trier les agrégats par tranche de début, fixer la fin
+     d'un agrégat qui n'en a pas au début du suivant, et numéroter les tranches agrégées à la suite les unes des autres à
      partir de 0."
     priority must
 
-  REQ-VTB-016 "Seau vers seau agrégé" : event-driven
+  REQ-VTB-016 "Tranche vers tranche agrégée" : event-driven
     depends-on REQ-VTB-015
     source "AC-020-03 ; src/cljc/auto_opti/tb_var/impl/aggregator.cljc:bucket-aggregate ; test:
             test/cljc/auto_opti/tb_var_test.cljc:aggregator-assembly-test"
     :: "Retrouver la maille large d'un instant"
-    "Quand un utilisateur traduit un seau en seau agrégé, auto-opti doit rendre le seau agrégé de l'agrégat qui contient
-     le seau, et nil si aucun agrégat ne le contient."
+    "Quand un utilisateur traduit une tranche en tranche agrégée, auto-opti doit rendre la tranche agrégée de l'agrégat qui contient
+     la tranche, et nil si aucun agrégat ne la contient."
     priority must
 
-  REQ-VTB-017 "Seau agrégé vers seaux" : event-driven
+  REQ-VTB-017 "Tranche agrégée vers tranches" : event-driven
     depends-on REQ-VTB-015
     source "AC-020-03 ; src/cljc/auto_opti/tb_var/impl/aggregator.cljc:bucket-range"
     :: "Retrouver les instants d'une maille large"
-    "Quand un utilisateur traduit un seau agrégé en seaux, auto-opti doit rendre la paire [premier seau ; seau de fin
-     exclu] qu'il regroupe, et nil si aucun agrégat ne le contient."
+    "Quand un utilisateur traduit une tranche agrégée en tranches, auto-opti doit rendre la paire [première tranche ; tranche de fin exclue] qu'elle regroupe, et nil si aucun agrégat ne la contient."
     priority must
 
-  REQ-VTB-018 "Plage de seaux vers seaux agrégés" : event-driven
+  REQ-VTB-018 "Plage de tranches vers tranches agrégées" : event-driven
     depends-on REQ-VTB-016
     source "AC-020-03 ; src/cljc/auto_opti/tb_var/impl/aggregator.cljc:bucket-aggregates"
     :: "Traduire une période entière"
-    "Quand un utilisateur traduit une suite de seaux, auto-opti doit rendre une seule fois chaque seau agrégé concerné,
-     sans ceux des seaux hors de tout agrégat."
+    "Quand un utilisateur traduit une suite de tranches, auto-opti doit rendre une seule fois chaque tranche agrégée concernée,
+     sans celles des tranches hors de tout agrégat."
     priority should
 
   REQ-VTB-019 "Mesure dans une variable agrégée" : event-driven
@@ -995,8 +995,8 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     source "AC-020-04 ; src/cljc/auto_opti/tb_var/impl/var_aggregated.cljc:TbVarAggregated ; test:
             test/cljc/auto_opti/tb_var/impl/var_aggregated_test.cljc"
     :: "Les mesures fines s'accumulent dans la maille large"
-    "Quand une mesure est enregistrée à un seau d'une variable agrégée, auto-opti doit l'enregistrer, dans la variable
-     enveloppée, au seau agrégé de ce seau."
+    "Quand une mesure est enregistrée à une tranche d'une variable agrégée, auto-opti doit l'enregistrer, dans la variable
+     enveloppée, à la tranche agrégée de cette tranche."
     priority must
 
   REQ-VTB-020 "Mesure hors agrégat" : unwanted
@@ -1004,17 +1004,17 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     source "AC-020-04 ; src/cljc/auto_opti/tb_var/impl/var_aggregated.cljc:TbVarAggregated ; test:
             test/cljc/auto_opti/tb_var/impl/var_aggregated_test.cljc"
     :: "Déduite : une mesure hors de l'horizon agrégé est ignorée"
-    "Si une mesure est enregistrée à un seau hors de tout agrégat, alors auto-opti doit rendre la variable agrégée
-     inchangée, et nil à la lecture de ce seau."
+    "Si une mesure est enregistrée à une tranche hors de tout agrégat, alors auto-opti doit rendre la variable agrégée
+     inchangée, et nil à la lecture de cette tranche."
     priority should
 
   REQ-VTB-021 "Lecture d'une variable agrégée" : event-driven
     depends-on REQ-VTB-019
     source "AC-020-04 ; src/cljc/auto_opti/tb_var/impl/var_aggregated.cljc:TbVarAggregated ; test:
             test/cljc/auto_opti/tb_var/impl/var_aggregated_test.cljc"
-    :: "Tous les seaux d'un même agrégat partagent la valeur agrégée"
-    "Quand un utilisateur lit un seau d'une variable agrégée, auto-opti doit rendre la valeur de son seau agrégé dans la
-     variable enveloppée ; pour plusieurs seaux, une valeur par seau agrégé distinct."
+    :: "Toutes les tranches d'un même agrégat partagent la valeur agrégée"
+    "Quand un utilisateur lit une tranche d'une variable agrégée, auto-opti doit rendre la valeur de sa tranche agrégée dans la
+     variable enveloppée ; pour plusieurs tranches, une valeur par tranche agrégée distincte."
     priority must
 
   REQ-VTB-022 "Valeur par défaut d'une variable agrégée" : event-driven
