@@ -298,13 +298,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/proba_dist.cljc (resolve)
-      value ValeurAleatoire :: "Une constante ou une loi : là où le code accepte un nombre ou une loi [resolve]" {
+      value ValeurAleatoire :: "Une constante ou une loi, là où le code accepte l'une ou l'autre ; forme non présumée (nombre ou catégorie), connue de l'appelant [resolve]" {
         fields {
-          constante : decimal optional
+          constante : opaque optional
           loi : LoiDeProbabilite optional
         }
         operations {
-          resoudre() : decimal :: "La constante, ou un tirage de la loi [auto-opti.proba-dist/resolve]" {
+          resoudre() : opaque :: "La constante, ou un tirage de la loi (nombre ou catégorie) [auto-opti.proba-dist/resolve]" {
             unsafe
             returns constante ?: loi.tirer()
           }
