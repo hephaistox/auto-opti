@@ -1013,7 +1013,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       value OperationGraphique :: "Opération telle qu'affichée (couche graphique), produite par la couche métier [à construire]" {
         fields {
           id : string required
-          caracteristiques : map required :: "Nom, libellé et autres métadonnées (opaque) ; sert au filtrage, au regroupement et à la coloration"
+          caracteristiques : map<string, string> required :: "Nom, libellé et autres métadonnées (attribut → valeur) ; sert au filtrage, au regroupement et à la coloration"
           surCheminCritique : boolean required :: "Champ structuré, à part des caractéristiques ; produit par l'évaluation sur l'ordonnancement complet, avant la sélection du viewport"
         }
       }
@@ -1023,10 +1023,22 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           type : TypeDeRequeteDeViewport required
           identifiants : list<string> optional :: "si parIdentifiants"
           ressource : string optional :: "si parRessource"
-          dateDebut : opaque optional :: "si parPlageDeDates"
-          dateFin : opaque optional :: "si parPlageDeDates"
+          dateDebut : datetime optional :: "si parPlageDeDates"
+          dateFin : datetime optional :: "si parPlageDeDates"
           borne : int optional :: "Nombre maximal d'opérations rendues, avant tout envoi au front"
         }
+      }
+
+      value PositionGraphique :: "Place d'une opération à l'écran, convertie de ses dates par l'agrégateur de tranches [à construire]" {
+        fields {
+          operation : string required :: "Identifiant de l'OperationGraphique placée"
+          debut : decimal required :: "Position du début, dans l'unité de l'axe affiché"
+          fin : decimal required :: "Position de la fin, dans l'unité de l'axe affiché"
+        }
+      }
+
+      value ParametresDeColoration :: "Paramètres d'un algorithme de coloration (p. ex. le chemin de la caractéristique) : donnée de l'utilisateur ; seul l'algorithme nommé sait les lire" {
+        fields { }
       }
 
       value Ordonnancement :: "Forme discrète : opérations, graphe de précédence, et ordonnancement en graphe disjonctif (bornes min/max) [à construire]" {
@@ -1106,13 +1118,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
 
       domain service AlgorithmesDePresentation :: "Algorithmes génériques de présentation, empilables et réutilisables d'une forme à l'autre ; registres enrichissables [à construire]" {
         operations {
-          placer(operation: OperationGraphique, agregateur: Agregateur) : opaque :: "Convertit la date en position via le MÊME agrégateur de tranches que le moteur (affichage et moteur agrègent et désagrègent identiquement — on modifie aussi via l'affichage)" {
+          placer(operation: OperationGraphique, agregateur: Agregateur) : PositionGraphique :: "Convertit la date en position via le MÊME agrégateur de tranches que le moteur (affichage et moteur agrègent et désagrègent identiquement — on modifie aussi via l'affichage)" {
             safe
           }
-          colorer(operations: list<OperationGraphique>, nomDeColoration: string, parametres: map) : opaque :: "Registre d'algorithmes de coloration nommés et paramétrés (p. ex. « par machine » + chemin de la caractéristique), avec des palettes par défaut" {
+          colorer(operations: list<OperationGraphique>, nomDeColoration: string, parametres: ParametresDeColoration) : map<string, string> :: "Registre d'algorithmes de coloration nommés et paramétrés (p. ex. « par machine » + chemin de la caractéristique), avec des palettes par défaut ; rend identifiant d'opération → couleur" {
             safe
           }
-          regrouper(operations: list<OperationGraphique>, caracteristique: string) : opaque :: "Regroupe les lignes par une caractéristique (ressource), changeable rapidement" {
+          regrouper(operations: list<OperationGraphique>, caracteristique: string) : map<string, list<string>> :: "Regroupe les lignes par une caractéristique (ressource), changeable rapidement ; rend valeur de la caractéristique → identifiants d'opérations" {
             safe
           }
         }
