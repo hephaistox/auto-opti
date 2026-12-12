@@ -9,7 +9,8 @@
 // discrète et de simulation (générateurs, lois, statistiques, critères, évaluations, variables temporelles),
 // agnostique de toute technologie de rendu ou de solveur.
 // Hors périmètre, sans exigence : générateur de scénarios (#32) et programmation linéaire (#36), projets Automaton à
-// part ; exécution distribuée (#34) et artefact d'expérience (#35), projet d'accueil non décidé.
+// part. L'exécution distribuée (#34) et l'artefact d'expérience (#35) sont dans auto-opti (REQ-EXE-003,
+// REQ-EXE-009 à REQ-EXE-012).
 // Contextes : Générateurs pseudo-aléatoires (PRN), Lois de probabilité (LOI), Échantillons (ECH), Mathématiques
 // portables (MAT), Comparaison de critères (CRI), Évaluations (EVA), Représentations et annuaire typé (REP), Variables
 // temporelles (VTB), Optimiseurs (OPT), Graines par adresse (GRA), Exécution et traces (EXE),
@@ -322,7 +323,7 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-014 "Loi normale" : ubiquitous
     source "AC-005-02 ; src/cljc/auto_opti/proba_dist/impl/normal.cljc:rand-normal, Normal ; test:
             test/cljc/auto_opti/proba_dist/impl/normal_test.cljc"
-    :: "Décision (2026-12-10) : Box-Muller tire deux doubles ; chaque tirage consomme deux uniformes et jette la seconde valeur — ni réserve ni saut du générateur (corrige E-10)"
+    :: "Décision (2026-12-10) : Box-Muller tire deux doubles ; chaque tirage consomme deux uniformes et jette la seconde valeur — ni réserve ni saut du générateur (corrige #62)"
     "auto-opti doit tirer la loi normal de paramètres location et scale par la méthode de Box-Muller, avec location
      pour médiane, et -∞ et +∞ pour minimum et maximum. Chaque tirage consomme deux uniformes et jette la seconde
      valeur, sans réserve ni saut du générateur."
@@ -371,7 +372,7 @@ requirements "Lois de probabilité" scoped-to Lois {
     depends-on REQ-LOI-008
     source "AC-006-01 ; src/cljc/auto_opti/proba_dist/distribution_protocol.cljc:summary, iqr ; test:
             test/cljc/auto_opti/proba_dist/distribution_protocol_test.cljc"
-    :: "Décrire une loi par ses cinq nombres ; à exposer dans auto-opti.proba-dist (E-37)"
+    :: "Décrire une loi par ses cinq nombres ; à exposer dans auto-opti.proba-dist (#87)"
     "Quand un utilisateur demande le résumé d'une loi, auto-opti doit rendre son minimum, ses premier et troisième
      quartiles, sa médiane, son maximum et son écart interquartile."
     priority could
@@ -380,7 +381,7 @@ requirements "Lois de probabilité" scoped-to Lois {
     depends-on REQ-LOI-008
     source "AC-006-02 ; src/cljc/auto_opti/proba_dist/distribution_protocol.cljc:critical-value ; test:
             test/cljc/auto_opti/proba_dist/distribution_protocol_test.cljc:critical-value-test"
-    :: "Seuil d'un test statistique ; à exposer dans auto-opti.proba-dist (E-37)"
+    :: "Seuil d'un test statistique ; à exposer dans auto-opti.proba-dist (#87)"
     "Quand un utilisateur demande la valeur critique d'une loi au risque α, auto-opti doit rendre le quantile 1-α/2
      pour un test bilatéral, α pour un test à gauche et 1-α pour un test à droite, avec α = 0,05 et un test bilatéral
      par défaut."
@@ -1246,6 +1247,37 @@ requirements "Exécution et traces" scoped-to Execution {
      début/fin portant son adresse, léger pendant le run via tap> et complet en rejeu ; une adresse rejouée isolément
      reproduit la trace à l'identique."
     priority could
+
+  REQ-EXE-009 "Artefact d'expérience" : ubiquitous
+    source "AC-045-01 ; issue #35 ; hephaistox.wiki/design/Automaton-conception-fr.md (Artefact d'expérience)"
+    :: "À construire (issue #35) : une expérience immuable, rejouable longtemps après"
+    "auto-opti doit représenter une expérience par un artefact EDN immuable qui porte les dépendances (versions figées
+     par SHA Git), le code d'assemblage et les paramètres de l'expérience."
+    priority should
+
+  REQ-EXE-010 "Hachage canonique de l'artefact" : ubiquitous
+    depends-on REQ-EXE-009
+    source "AC-045-02 ; issue #35"
+    :: "À construire (issue #35) : l'ordre des clés d'une map EDN n'est pas fixé, d'où une sérialisation canonique"
+    "auto-opti doit identifier un artefact par le hachage d'une sérialisation canonique de son contenu, indépendante de
+     l'ordre des clés des maps et identique bit à bit en Clojure et en ClojureScript."
+    priority should
+
+  REQ-EXE-011 "Artefact, racine des adresses" : ubiquitous
+    depends-on REQ-EXE-010, REQ-GRA-001
+    source "AC-045-03 ; issue #35 ; issue #31"
+    :: "À construire (issues #35 et #31) : la graine racine d'une expérience est l'identifiant de son artefact"
+    "auto-opti doit dériver la graine de chaque tâche d'une expérience de l'identifiant de son artefact, puis de son
+     adresse."
+    priority should
+
+  REQ-EXE-012 "Mêmes résultats d'une machine à l'autre" : ubiquitous
+    depends-on REQ-EXE-011
+    source "AC-045-04 ; AC-045-05 ; issue #35 ; question « Chargement sécurisé du code d'un artefact »"
+    :: "À construire (issue #35) : le chargement (add-lib, JVM seulement) relève de l'adaptateur distant ; flottants stricts par défaut depuis Java 17 (JEP 306)"
+    "auto-opti doit rendre, pour un même artefact chargé par l'adaptateur distant sur deux machines JVM 17 ou plus
+     récentes, les mêmes résultats aux mêmes adresses."
+    priority should
 }
 
 // -----------------------------------------------------------------------------
