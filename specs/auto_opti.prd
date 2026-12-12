@@ -1212,9 +1212,10 @@ product "auto-opti" {
   open-question "Chargement sécurisé du code d'un artefact" {
     question "Comment un worker charge-t-il le code d'un artefact d'expérience sans exécuter du code arbitraire ?"
     context "La conception prévoit load-string sur le code d'assemblage porté par l'artefact (#35) : tout émetteur
-             d'artefact exécute alors ce qu'il veut sur les workers. Piste : un artefact purement données, qui ne
-             contient pas de code mais le référence par SHA Git dans des dépôts autorisés, plus une isolation du
-             worker (conteneur) en défense en profondeur."
+             d'artefact exécute alors ce qu'il veut sur les workers. Piste (#88) : pas de load-string ; l'artefact est
+             une map qui assemble l'expérience par des noms d'éléments de registres. Les registres, ouverts, sont
+             complétés par le développeur de l'application (son niveau de sécurité) ; les utilisateurs n'écrivent
+             que des maps sans code."
     owner "Anthony Caumond"
     deadline 2027-01-31
     status open
