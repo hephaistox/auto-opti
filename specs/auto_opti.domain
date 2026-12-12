@@ -521,7 +521,15 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       spi interface FonctionDeSuivi :: "Rappel fourni à une évaluation, appelé à chaque itération pour livrer un résultat intermédiaire ; indispensable aux évaluations longues ou sans fin [à construire]" {
+        describes SuiviDeLAppelant
         suivre(iteration: int, solutionIntermediaire: Solution) : boolean :: "Reçoit la solution courante ; faux demande l'arrêt (utile pour une évaluation sans fin)"
+      }
+
+      infrastructure service SuiviDeLAppelant :: "La fonction de suivi écrite par l'appelant (affichage, journal, critère d'arrêt) ; hors d'auto-opti, passée à la construction de l'évaluation [à construire]" {
+        described-by FonctionDeSuivi
+        operations {
+          suivre(iteration: int, solutionIntermediaire: Solution) : boolean
+        }
       }
 
       // =======================================================================
@@ -931,8 +939,17 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // implémentation dans la couche métier (p. ex. auto-js pour le job shop). Écrites en cljc, elles tournent près de
       // la représentation — l'application décide où (navigateur pour une démo, serveur pour un gros problème).
       spi interface PresentationMetier :: "Port métier d'une présentation : sélection du viewport et traduction inverse [à construire]" {
+        describes PresentationDuMetier
         selectionner(requete: RequeteDeViewport) : list<OperationGraphique> :: "Les opérations à afficher, en nombre borné, pour ne pas tout envoyer au front"
         versRepresentation(operations: list<OperationGraphique>) : Representation :: "Traduction inverse : les retouches du Gantt vers une représentation (US-051)"
+      }
+
+      infrastructure service PresentationDuMetier :: "Implémentation du port par la couche métier (p. ex. auto-js pour le job shop), en cljc, hors d'auto-opti [à construire]" {
+        described-by PresentationMetier
+        operations {
+          selectionner(requete: RequeteDeViewport) : list<OperationGraphique>
+          versRepresentation(operations: list<OperationGraphique>) : Representation
+        }
       }
 
       // =======================================================================
