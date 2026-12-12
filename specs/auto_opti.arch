@@ -17,7 +17,7 @@
 // paramètres hors domaine — ne construit rien et renvoie nil, sans lever d'exception ; elle journalise un
 // avertissement (journal cljc d'auto-core) et le traitement se poursuit.
 // Hors périmètre, décidé : vraies évaluations, simulation (auto-sim), générateur de scénarios, programmation linéaire.
-// Non modélisés, projet d'accueil non décidé : exécution distribuée, artefact d'expérience (Automaton-conception-fr.md).
+// Non modélisés, dans auto-opti (décidé) : artefact d'expérience (REQ-EXE-009 à 012) ; adaptateur distant (REQ-EXE-003).
 // NOTE: aucun satisfies — auto_opti.sysreq est écrit en parallèle ; les liens restent à poser quand il existera.
 
 architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète et de simulation, identiques en Clojure et en ClojureScript" {
@@ -457,7 +457,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         requires ValidationDesDonnees
       }
       // source: src/cljc/auto_opti/rep.cljc
-      // NOTE: aucun appel depuis eval (E-32 tranché) : le type ne vit pas dans l'instance de représentation ; c'est la
+      // NOTE: aucun appel depuis eval (décision de relecture #14) : le type ne vit pas dans l'instance de représentation ; c'est la
       //       chaîne (la transformation) qui garantit la compatibilité des types, et valid-rep reste la fonction de
       //       validation, qui reçoit le type à côté de l'instance.
       component Representations :: "Registre des types de représentation vers leur schéma" {

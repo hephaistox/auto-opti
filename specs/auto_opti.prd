@@ -5,7 +5,7 @@
 // Sources : code et tests de la branche specy, wiki du projet (docs/wiki, dont design_decisions.org), tasks.org,
 // wiki hephaistox (home.org, design/Automaton-conception-fr.md, design/Automaton-licences-fr.md, design/adr.org),
 // socle commun (landing/socle/socle_commun.sysreq), issues #12 et #25 à #38 avec leurs décisions du 2026-12-08,
-// rétro-spécification de l'issue #12 (auto_opti.sysreq, ecarts.md).
+// rétro-spécification de l'issue #12 (auto_opti.sysreq ; écarts devenus des issues GitHub, label « écart »).
 
 product "auto-opti" {
 
@@ -28,7 +28,7 @@ product "auto-opti" {
                des solutions ; une application peut optimiser côté serveur comme dans le navigateur."
     complication "Ces besoins sont spécifiques à l'optimisation (décision 0) : un générateur aux tirages identiques en
                   Clojure et en ClojureScript est rare (wiki prng.org), une loi tirée hors du générateur du modèle
-                  rend une expérience impossible à rejouer (écarts E-02, E-08), et une chaîne codée en dur interdit de
+                  rend une expérience impossible à rejouer (#56), et une chaîne codée en dur interdit de
                   changer de modèle, de méthode ou de critère — ce qui est justement recherché en conception
                   (décision 1). Réécrites dans chaque projet, ces briques divergent et la reproductibilité se perd."
     question "Comment offrir à tous les projets Automaton des briques d'optimisation et de simulation reproductibles,
@@ -61,7 +61,7 @@ product "auto-opti" {
     frustrations {
       "Une loi qui ignore la graine et rend une expérience impossible à rejouer"
       "Un générateur rapide qui n'existe que sur une plateforme, ou qui n'est pas sûr entre threads"
-      "Des espaces de noms renommés qui cassent le code consommateur (écart E-28)"
+      "Des espaces de noms renommés qui cassent le code consommateur (#80)"
     }
     context "Travaille dans le monorepo, au REPL et en tests clj et cljs ; consomme auto-opti par :git/sha ou
              :local/root ; injecte les lois décidées côté auto-opti dans la simulation, par un port (issue #12)"
@@ -80,7 +80,7 @@ product "auto-opti" {
     }
     frustrations {
       "Un assemblage incohérent qui échoue loin de sa cause, avec une erreur obscure"
-      "Des registres qui signalent un nom inconnu de trois façons différentes (écart E-31)"
+      "Des registres qui signalent un nom inconnu de trois façons différentes (#82)"
       "Un résultat impossible à reproduire d'une exécution, d'une machine ou d'un ordre d'exécution à l'autre"
     }
     context "Projet d'assemblage court, en cljc ; exécution sur la JVM, éventuellement dans le navigateur pour une
@@ -189,9 +189,9 @@ product "auto-opti" {
   evidence "Rétro-spécification d'auto-opti" {
     type domain-expertise
     summary "La rétro-spécification (#12) relève 36 écarts, dont quatre cassent la reproductibilité ou la portabilité :
-             16 lois de kixi-stats ignorent le générateur (E-02), la loi normale fait sauter le générateur partagé
-             (E-10), des constantes diffèrent entre clj et cljs (E-19), src/cljs absent des :paths (E-25)."
-    source-reference "specs/ecarts.md ; specs/sysreq-gaps.report"
+             16 lois de kixi-stats ignorent le générateur (#56), la loi normale fait sauter le générateur partagé
+             (#62), des constantes diffèrent entre clj et cljs (#71), src/cljs absent des :paths (#77)."
+    source-reference "issues GitHub du label « écart » (#55 à #87) ; specs/sysreq-gaps.report"
     date 2026-12-08
     confidence strong
     supports "Reproductibilité des tirages"
@@ -216,7 +216,7 @@ product "auto-opti" {
     metric {
       indicator "Part des lois du registre par défaut tirées avec le générateur de la loi"
       target "100 %"
-      baseline "6 sur 22 au 2026-12-08 (E-02)"
+      baseline "6 sur 22 au 2026-12-08 (#56)"
       measurement "Test cljc qui tire chaque loi deux fois à même graine, lancé par bb clj-test et bb cljs-node-test"
     }
   }
@@ -239,10 +239,10 @@ product "auto-opti" {
     horizon short-term
     owner "Mainteneur d'auto-opti"
     metric {
-      indicator "Écarts de specs/ecarts.md sans décision ni issue"
+      indicator "Écarts relevés sans décision ni issue"
       target "0"
       baseline "36 au 2026-12-08"
-      measurement "Relecture de specs/ecarts.md (#14) et mise en conformité (#15)"
+      measurement "Relecture (#14), issues du label « écart », mise en conformité (#15)"
     }
   }
 
@@ -714,6 +714,16 @@ product "auto-opti" {
           AC-026-08 "auto-opti fournit deux adaptateurs de ce port : local, sur un pool de threads plateforme (≈ un par cœur) pour le calcul ; distant, par un client REST vers des services de calcul sur d'autres serveurs (p. ex. lancer des calculs lourds comme des programmations linéaires), l'attente des réponses se gérant en asynchrone Clojure (core.async / promesses) ; l'appelant peut en brancher d'autres"
         }
       }
+      US-045 "À construire (#35) — En tant qu'assembleur, je veux qu'une expérience soit un artefact immuable adressé
+              par son contenu, afin de la rejouer à l'identique, sur n'importe quelle machine, longtemps après." {
+        acceptance-criteria {
+          AC-045-01 "Un artefact d'expérience est une valeur EDN : les dépendances (versions figées par SHA Git), le code d'assemblage et les paramètres de l'expérience"
+          AC-045-02 "Son identifiant est le hachage d'une sérialisation canonique de son contenu (indépendante de l'ordre des clés des maps), identique bit à bit en Clojure et en ClojureScript"
+          AC-045-03 "Cet identifiant est la racine des adresses : la graine de chaque tâche se dérive de lui puis de l'adresse (FEAT-011)"
+          AC-045-04 "auto-opti porte le format, le hachage canonique et la racine des adresses (cljc) ; le chargement du code d'un artefact par un worker (add-lib, Clojure 1.12, JVM seulement) relève de l'adaptateur distant du port d'exécution"
+          AC-045-05 "Un même artefact, chargé sur deux machines JVM 17 ou plus récentes, donne les mêmes résultats aux mêmes adresses (calcul flottant strict par défaut, JEP 306) ; l'identité entre JVM et JavaScript n'est pas promise au-delà des tirages"
+        }
+      }
     }
   }
 
@@ -781,6 +791,7 @@ product "auto-opti" {
              noyau portable (cljc) reste indépendant du rendu, et le dessin se fait dans le Rendu web (cljs), dans le
              même projet auto-opti"
     persona "Assembleur d'une chaîne d'optimisation"
+    value-proposition "Lire et manipuler n'importe quelle solution sans écrire un rendu par modèle"
     priority should
     status proposed
     stories {
@@ -1013,13 +1024,13 @@ product "auto-opti" {
                hachage diffère entre clj et cljs)"
     impact-if-wrong "Si une de ces sources n'est pas maîtrisée, les tirages ou les calculs ne se rejouent plus d'une
                      plateforme à l'autre et la reproductibilité inter-plateformes est perdue"
-    validation-plan "Tests cljc lancés des deux côtés pour chaque espace de noms ; écart E-19 à corriger"
+    validation-plan "Tests cljc lancés des deux côtés pour chaque espace de noms ; #71 à corriger"
     status unvalidated
     underpins "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005"
   }
 
   risk "Promesse de reproductibilité cassée" {
-    statement "Des lois ou un générateur partagé tirent hors du générateur du modèle (E-02, E-10, E-01) : des
+    statement "Des lois ou un générateur partagé tirent hors du générateur du modèle (#56, #62, #55) : des
                résultats publiés ne se rejoueraient pas"
     likelihood high
     impact high
@@ -1128,7 +1139,7 @@ product "auto-opti" {
     statement "auto-opti, composant d'optimisation qui porte la valeur commerciale, est distribué sous double licence :
                AGPL-3.0 pour l'usage ouvert, et licence commerciale payante (COMMERCIAL.md, à finaliser avec un juriste)
                pour l'usage fermé. Les fichiers du dépôt (LICENSE.md et pom.xml en CC BY-NC 4.0, package.json en MIT)
-               sont à mettre en conformité (écart E-23)"
+               sont à mettre en conformité (#75)"
     source contractual
     constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-014"
   }
@@ -1177,7 +1188,7 @@ product "auto-opti" {
                de vulnérabilité publiée critique ou haute (REQ-SEC-014). Transposées à une bibliothèque (proposé),
                les règles de livraison minimale valent pour ce qu'auto-opti transmet à ses consommateurs : aucune
                dépendance d'exécution inutile (REQ-LIV-003) et aucune aide de test livrée dans les sources (REQ-LIV-001,
-               écart E-27). Les autres exigences du socle visent les applications : auto-opti ne l'adopte pas"
+               #79). Les autres exigences du socle visent les applications : auto-opti ne l'adopte pas"
     source organizational
     constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-014"
   }
@@ -1190,12 +1201,24 @@ product "auto-opti" {
     question "Quand et comment remplacer les licences déclarées dans le dépôt par la double licence AGPL-3.0 et
               commerciale ?"
     context "Le fond est décidé (grille des licences du 2026-12-08, contrainte « Double licence AGPL-3.0 et
-             commerciale ») ; LICENSE.md et pom.xml déclarent encore CC BY-NC 4.0, package.json MIT (écart E-23). La PR
+             commerciale ») ; LICENSE.md et pom.xml déclarent encore CC BY-NC 4.0, package.json MIT (#75). La PR
              #24 propose le changement ; COMMERCIAL.md reste à finaliser avec un juriste."
     owner "Anthony Caumond"
     deadline 2027-01-31
     status open
     blocks "FEAT-013"
+  }
+
+  open-question "Chargement sécurisé du code d'un artefact" {
+    question "Comment un worker charge-t-il le code d'un artefact d'expérience sans exécuter du code arbitraire ?"
+    context "La conception prévoit load-string sur le code d'assemblage porté par l'artefact (#35) : tout émetteur
+             d'artefact exécute alors ce qu'il veut sur les workers. Piste : un artefact purement données, qui ne
+             contient pas de code mais le référence par SHA Git dans des dépôts autorisés, plus une isolation du
+             worker (conteneur) en défense en profondeur."
+    owner "Anthony Caumond"
+    deadline 2027-01-31
+    status open
+    blocks "FEAT-012"
   }
 
   // ---------------------------------------------------------------------------
