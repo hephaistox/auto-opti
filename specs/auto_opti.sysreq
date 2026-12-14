@@ -271,8 +271,8 @@ requirements "Lois de probabilité" scoped-to Lois {
             test/cljc/auto_opti/proba_dist/impl/factory_test.cljc:build-test"
     :: "Les lois courantes de la simulation sont prêtes à l'emploi"
     "auto-opti doit offrir dans le registre par défaut les lois bernoulli, beta, beta-binomial, binomial, categorical,
-     cauchy, chi-squared, dirichlet, dirichlet-multinomial, exponential, f, gamma, log-normal, multinomial, normal,
-     normal-integer, pareto, poisson, t, uniform, uniform-int et weibull."
+     cauchy, chi-squared, dirichlet, dirichlet-multinomial, exponential, exponential-integer, f, gamma, log-normal,
+     multinomial, normal, normal-integer, pareto, poisson, t, uniform, uniform-int et weibull."
     priority must
 
   REQ-LOI-008 "Contrat d'une loi" : ubiquitous
@@ -287,8 +287,8 @@ requirements "Lois de probabilité" scoped-to Lois {
     source "AC-004-02 ; src/cljc/auto_opti/proba_dist/impl/uniform.cljc ; normal.cljc ; exponential.cljc ; category.cljc ;
             uniform_integer.cljc ; test: test/cljc/auto_opti/proba_dist/impl/normal_test.cljc:draw-test"
     :: "Seules les lois tirées par le générateur de la loi se répètent à graine fixée"
-    "auto-opti doit tirer les lois uniform, uniform-int, normal, normal-integer, exponential et categorical avec le
-     générateur de la loi."
+    "auto-opti doit tirer les lois uniform, uniform-int, normal, normal-integer, exponential, exponential-integer et
+     categorical avec le générateur de la loi."
     priority must
 
   REQ-LOI-010 "Lois de kixi-stats" : ubiquitous

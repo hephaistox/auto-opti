@@ -10,7 +10,10 @@
 
 (defrecord ExponentialInteger [prng rate]
   opt-dstb-prot/Distribution
-    (draw [_] (int (/ (- (opt-maths/log (opt-prng-stateful/rnd-double prng 0.0 1.0))) rate)))
+    (draw [_]
+      (let [u (opt-prng-stateful/rnd-double prng 0.0 1.0)]
+        ;; u is in [0 ; 1[, 1.0 replaces 0.0 so log is never -infinity
+        (int (/ (- (opt-maths/log (if (zero? u) 1.0 u))) rate))))
     (median [_] (int (/ (- (opt-maths/log 0.5)) rate)))
     (cumulative [_ p] (- 1.0 (opt-maths/exp (- (* rate p)))))
     (minimum [_] 0)
@@ -18,6 +21,6 @@
     (quantile [_ x] (/ (- (opt-maths/log (- 1.0 x))) rate)))
 
 (defn make
-  "Generates an exponential distribution based on `prng` with rate `rate`."
+  "Generates an integer exponential distribution based on `prng` with rate `rate`, `{:rate ∈ ℝ > 0}`."
   [prng rate]
-  (->ExponentialInteger prng rate))
+  (when (and (number? rate) (pos? rate)) (->ExponentialInteger prng rate)))

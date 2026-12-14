@@ -99,6 +99,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         dirichlet
         dirichletMultinomial
         exponential
+        exponentialInteger :: "Loi exponentielle tronquée à l'entier [:exponential-integer]"
         f
         gamma
         logNormal
@@ -155,7 +156,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           location : decimal optional :: "Position (normal, normalInteger, cauchy, logNormal)"
           scale : decimal optional :: "Échelle (normal, normalInteger, cauchy, logNormal, gamma, pareto, weibull)"
           shape : decimal optional :: "Forme (gamma, pareto, weibull)"
-          rate : decimal optional :: "Taux (exponential)"
+          rate : decimal optional :: "Taux (exponential, exponentialInteger)"
           p : decimal optional :: "Probabilité (bernoulli, binomial)"
           n : int optional :: "Nombre d'essais (binomial, betaBinomial, multinomial, dirichletMultinomial)"
           alpha : decimal optional :: "(beta, betaBinomial)"
@@ -232,7 +233,11 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             if nomDeLoi = weibull { shape >= 0 and scale >= 0 }
             enforcement rejection
           }
-          // NOTE: aucune garde sur exponential (rate), normal (scale), uniformInt, categorical (poids) ni
+          exponentiellePositive :: "Une loi exponentielle, entière ou non, a un taux strictement positif" {
+            if nomDeLoi = exponential or nomDeLoi = exponentialInteger { rate > 0 }
+            enforcement rejection
+          }
+          // NOTE: aucune garde sur normal (scale), uniformInt, categorical (poids) ni
           // dirichlet (n'importe quelle liste d'alphas positifs).
         }
       }

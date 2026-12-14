@@ -66,6 +66,9 @@
     (is (float? (-> opt-random-registry/registry
                     (sut/build :exponential (prng) #::opti{:rate 0.4})
                     opt-distribution-prot/draw)))
+    (is (int? (-> opt-random-registry/registry
+                  (sut/build :exponential-integer (prng) #::opti{:rate 0.4})
+                  opt-distribution-prot/draw)))
     (is (float? (-> opt-random-registry/registry
                     (sut/build :f
                                (prng)

@@ -4,6 +4,7 @@
        :cljs [[cljs.test :refer [deftest is] :include-macros true]])
    [auto-opti.maths                               :as opt-maths]
    [auto-opti.prng.impl.xoroshiro128              :as opt-prng-xoro]
+   [auto-opti.prng.stateful                       :as opt-prng-stateful]
    [auto-opti.proba-dist                          :as opt-distribution-prot]
    [auto-opti.proba-dist.impl.exponential-integer :as sut]))
 
@@ -15,6 +16,20 @@
              opt-distribution-prot/draw)
          1)
       "Draw returns an integer"))
+
+(deftest rate-test
+  (is (nil? (sut/make (opt-prng-xoro/make uuid-stub) 0)) "A zero rate builds nothing")
+  (is (nil? (sut/make (opt-prng-xoro/make uuid-stub) -2.0)) "A negative rate builds nothing")
+  (is (nil? (sut/make (opt-prng-xoro/make uuid-stub) nil)) "A missing rate builds nothing"))
+
+(deftest draw-zero-test
+  (is (zero? (-> #_{:clj-kondo/ignore [:missing-protocol-method]}
+                 (reify
+                  opt-prng-stateful/PRNG
+                    (rnd-double [_ _ _] 0.0))
+                 (sut/make 2.0)
+                 opt-distribution-prot/draw))
+      "A uniform draw of 0.0 gives 0, not infinity"))
 
 (deftest median-test
   (is (= (-> (opt-prng-xoro/make uuid-stub)

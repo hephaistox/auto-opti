@@ -5,13 +5,14 @@
   Note that you can enrich them with your own distribution implementations if needed."
   {:no-doc true}
   (:require
-   [auto-opti                                 :as-alias opti]
-   [auto-opti.proba-dist.impl.category        :as opt-category]
-   [auto-opti.proba-dist.impl.exponential     :as opt-expo]
-   [auto-opti.proba-dist.impl.kixi-stats      :as opt-kixi-stats]
-   [auto-opti.proba-dist.impl.normal          :as opt-normal]
-   [auto-opti.proba-dist.impl.uniform         :as opt-uniform]
-   [auto-opti.proba-dist.impl.uniform-integer :as opt-uniform-int]))
+   [auto-opti                                     :as-alias opti]
+   [auto-opti.proba-dist.impl.category            :as opt-category]
+   [auto-opti.proba-dist.impl.exponential         :as opt-expo]
+   [auto-opti.proba-dist.impl.exponential-integer :as opt-expo-int]
+   [auto-opti.proba-dist.impl.kixi-stats          :as opt-kixi-stats]
+   [auto-opti.proba-dist.impl.normal              :as opt-normal]
+   [auto-opti.proba-dist.impl.uniform             :as opt-uniform]
+   [auto-opti.proba-dist.impl.uniform-integer     :as opt-uniform-int]))
 
 (defn schema [] [:map-of :keyword fn?])
 
@@ -37,6 +38,8 @@
                             (opt-kixi-stats/make-dirichlet-multinomial prng n alphas))
    :exponential (fn [prng {::opti/keys [rate]}]
                   (opt-expo/make prng rate))
+   :exponential-integer (fn [prng {::opti/keys [rate]}]
+                          (opt-expo-int/make prng rate))
    :f (fn [prng {::opti/keys [d1 d2]}]
         (opt-kixi-stats/make-f prng d1 d2))
    :gamma (fn [prng {::opti/keys [shape scale]}]
