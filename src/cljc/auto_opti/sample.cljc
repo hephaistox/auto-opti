@@ -36,7 +36,7 @@
   (let [sorted (sort coll)
         n (count sorted)
         i (bit-shift-right n 1)]
-    (if (odd? n) (nth sorted i) (average [(nth sorted (dec i)) (nth sorted i)]))))
+    (when (pos? n) (if (odd? n) (nth sorted i) (average [(nth sorted (dec i)) (nth sorted i)])))))
 
 (defn midrange
   "Find the midrange of the collection `coll`."

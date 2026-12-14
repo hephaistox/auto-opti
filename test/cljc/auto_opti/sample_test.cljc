@@ -54,7 +54,8 @@
   (testing "Median of an odd number of doubles is the one in the middle."
     (is (= 14 (sut/median [1 10 14 17 2000]))))
   (testing "Median of an even number of numbers is the average of the two middle numbers."
-    (is (= 15 (sut/median [1 10 20 1000])))))
+    (is (= 15 (sut/median [1 10 20 1000]))))
+  (testing "Empty set returns nil" (is (nil? (sut/median nil))) (is (nil? (sut/median [])))))
 
 (deftest midrange-test
   (testing "Midrange is ok"

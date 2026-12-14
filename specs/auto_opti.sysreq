@@ -421,7 +421,8 @@ requirements "Échantillons" scoped-to Echantillons {
     source "AC-007-02 ; src/cljc/auto_opti/sample.cljc:median ; test: test/cljc/auto_opti/sample_test.cljc"
     :: "Un résumé insensible aux valeurs extrêmes"
     "Quand un utilisateur demande la médiane d'une collection de nombres, auto-opti doit rendre la valeur centrale de la
-     collection triée, ou la moyenne des deux valeurs centrales si leur nombre est pair."
+     collection triée, ou la moyenne des deux valeurs centrales si leur nombre est pair, et nil pour une collection
+     vide."
     priority must
 
   REQ-ECH-005 "Milieu de l'étendue" : event-driven
