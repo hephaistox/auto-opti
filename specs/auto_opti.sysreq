@@ -285,10 +285,11 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-009 "Lois tirées par le générateur de la loi" : ubiquitous
     depends-on REQ-LOI-003
     source "AC-004-02 ; src/cljc/auto_opti/proba_dist/impl/uniform.cljc ; normal.cljc ; exponential.cljc ; category.cljc ;
-            uniform_integer.cljc ; test: test/cljc/auto_opti/proba_dist/impl/normal_test.cljc:draw-test"
-    :: "Seules les lois tirées par le générateur de la loi se répètent à graine fixée"
-    "auto-opti doit tirer les lois uniform, uniform-int, normal, normal-integer, exponential, exponential-integer et
-     categorical avec le générateur de la loi."
+            uniform_integer.cljc ; kixi_stats.cljc ; test: test/cljc/auto_opti/proba_dist/impl/normal_test.cljc:draw-test ;
+            test/cljc/auto_opti/proba_dist/impl/kixi_stats_test.cljc:reproducible-test"
+    :: "Toutes les lois se répètent à graine fixée ; les lois de kixi-stats depuis #56"
+    "auto-opti doit tirer toutes les lois du registre par défaut avec le générateur de la loi, celles de kixi-stats
+     étant semées à chaque tirage par un entier tiré de ce générateur."
     priority must
 
   REQ-LOI-010 "Lois de kixi-stats" : ubiquitous

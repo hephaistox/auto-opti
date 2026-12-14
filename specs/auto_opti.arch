@@ -79,7 +79,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     provides XoroshiroPortable
   }
   // source: deps.edn (kixi/stats 0.5.8)
-  externalSystem KixiStats :: "kixi.stats : lois de probabilité supplémentaires (bêta, gamma, Poisson…), avec leur propre tirage" {
+  externalSystem KixiStats :: "kixi.stats : lois de probabilité supplémentaires (bêta, gamma, Poisson…), tirées avec une graine fournie par auto-opti" {
     provides DistributionsKixi
   }
   // source: deps.edn (criterium/criterium 0.4.6), test/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj
@@ -428,7 +428,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         requires ProtocoleDeLoi
       }
       // source: src/cljc/auto_opti/proba_dist/impl/kixi_stats.cljc
-      component AdaptateurKixi :: "Proxy des lois de kixi.stats derrière le protocole Distribution ; ignore le générateur reçu" {
+      component AdaptateurKixi :: "Proxy des lois de kixi.stats derrière le protocole Distribution ; sème chaque tirage par un entier tiré du générateur reçu" {
         provides ProtocoleDeLoi
         requires DistributionsKixi
       }

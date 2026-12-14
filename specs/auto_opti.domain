@@ -272,8 +272,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         fields {
           nomDeLoi : NomDeLoi required
           parametres : ParametresDeLoi required
-          generateur : uuid optional :: "Graine du générateur utilisé ; ignoré par les lois de kixi.stats"
-          reproductible : boolean :: "Vrai pour uniform, uniformInt, normal, normalInteger, exponential et categorical ; faux pour les lois de kixi.stats, tirées hors de tout générateur auto-opti"
+          generateur : uuid optional :: "Graine du générateur utilisé ; toutes les lois tirent avec lui, celles de kixi.stats étant semées à chaque tirage par un entier qu'il tire"
         }
         operations {
           tirer() : Tirage :: "Une valeur suivant la loi : un nombre, ou une catégorie pour categorical [draw]" {
@@ -290,11 +289,12 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
           repartition(x: decimal) : decimal :: "Probabilité cumulée jusqu'à x [cumulative]" {
             safe
-            // NOTE: rien pour categorical.
+            // NOTE: pour categorical, x est une catégorie : somme des poids jusqu'à elle comprise, sur le poids total ;
+            // rien pour une catégorie inconnue.
           }
           quantile(p: decimal) : decimal :: "[quantile]" {
             safe
-            // NOTE: categorical renvoie p lui-même.
+            // NOTE: categorical renvoie une catégorie, choisie comme la médiane : quantile 0,5 = médiane.
           }
           minimum() : decimal :: "[minimum]" {
             safe
