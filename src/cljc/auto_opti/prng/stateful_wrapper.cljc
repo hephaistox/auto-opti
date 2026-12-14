@@ -14,12 +14,12 @@
     (uuid-seed [_] (opt-prng-stateless/uuid-seed @stateless-prng))
     (reset [this] (do (reset! stateless-prng original-prng) this))
     (rnd-int [_ a b]
-      (let [val (opt-prng-stateless/peek-int @stateless-prng a b)]
-        (swap! stateless-prng opt-prng-stateless/next)
-        val))
+      (-> (swap-vals! stateless-prng opt-prng-stateless/next)
+          first
+          (opt-prng-stateless/peek-int a b)))
     (rnd-double [_ a b]
-      (let [val (opt-prng-stateless/peek-double @stateless-prng a b)]
-        (swap! stateless-prng opt-prng-stateless/next)
-        val)))
+      (-> (swap-vals! stateless-prng opt-prng-stateless/next)
+          first
+          (opt-prng-stateless/peek-double a b))))
 
 (defn make [stateless-prng] (->PrngStatefulImpl (atom stateless-prng) stateless-prng))
