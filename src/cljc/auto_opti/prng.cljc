@@ -5,6 +5,8 @@
 
   SECURITY - these generators (xoroshiro/xoshiro and the host built-in) are NOT cryptographically secure. Never use them for keys, tokens, password salts, nonces or any security-sensitive randomness; use a CSPRNG instead. Also note the default seed is a fixed uuid, so a `prng` built without an explicit `::opti/seed` always produces the SAME stream - intended for reproducible simulation, but a footgun anywhere uniqueness is assumed."
   (:require
+   [auto-core.log                    :as core-log]
+   [auto-core.schema                 :as core-schema]
    [auto-opti                        :as-alias opti]
    [auto-opti.prng.impl.built-in     :as opt-prng-built-in]
    [auto-opti.prng.impl.xoroshiro128 :as opt-prng-xoro]
@@ -23,18 +25,11 @@
      #(some? (parse-uuid %))]]])
 
 (defn- ->uuid
-  "Coerce a `seed` (uuid or uuid string) to a uuid, throwing a clear error on
-  malformed input instead of failing later with an obscure exception."
+  "Coerce a `seed` (uuid or uuid string) to a uuid, nil if it is neither."
   [seed]
   (cond
     (uuid? seed) seed
-    (string? seed) (or (parse-uuid seed)
-                       (throw (ex-info "Invalid ::opti/seed: string is not a valid uuid"
-                                       {:seed seed
-                                        :schema seed-schema})))
-    :else (throw (ex-info "Invalid ::opti/seed: expected a uuid or uuid string"
-                          {:seed seed
-                           :schema seed-schema}))))
+    (string? seed) (parse-uuid seed)))
 
 (def prng-registry
   "Registry of prngs, with a function turning a seed into an implementation of `opt-prng-stateful/PRNG`.
@@ -55,14 +50,32 @@
       :cljs {:xoroshiro128-js (fn [{::opti/keys [seed]}]
                                 (opt-prng-xoro-fast/make (->uuid seed)))})))
 
+(defn valid-prng
+  "Check that the parameter map `params` builds a `prng`.
+
+  Returns `nil` when valid; otherwise a map describing the problem: `{:error :not-found :prng-name prng-name}`
+  when the name is absent from the registry, or `{:seed <humanized-errors>}` when the seed is neither a uuid nor a
+  string parseable as a uuid."
+  [{::opti/keys [prng-name seed registry]}]
+  (let [prng-name (or prng-name :xoroshiro128)
+        registry (or registry prng-registry)]
+    (cond
+      (not (contains? registry prng-name)) {:error :not-found
+                                            :prng-name prng-name}
+      (some? seed) (when-let [errors (core-schema/validate-data-humanize seed-schema seed)]
+                     {:seed errors}))))
+
 (defn prng
-  "Creates a `prng` based on a parameter map."
+  "Creates a `prng` based on a parameter map.
+
+  Returns nil and logs a warning when `params` don't build a prng, see `valid-prng` for the detailed reason."
   [{::opti/keys [prng-name seed registry]
     :as params}]
   (let [prng-name (or prng-name :xoroshiro128)
         registry (or registry prng-registry)]
-    (when-let [prng-builder (get registry prng-name)]
-      (prng-builder
+    (if-let [problem (valid-prng params)]
+      (do (core-log/warn-data problem "prng not built, see `auto-opti.prng/valid-prng`") nil)
+      ((get registry prng-name)
        (assoc params ::opti/seed (or seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3b"))))))
 
 (defn from-seed

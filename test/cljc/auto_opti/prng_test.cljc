@@ -98,3 +98,22 @@
                                :seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3d"})
              (sut/as-int 0 10)))
       "Xoroshiro"))
+
+(deftest valid-prng-test
+  (is (nil? (sut/valid-prng {})) "Default parameters build a prng")
+  (is (nil? (sut/valid-prng #::opti{:seed "54b9758a-906f-4ec9-b1eb-1efef7f67e3d"}))
+      "A string parseable as a uuid is a valid seed")
+  (is (= {:error :not-found
+          :prng-name :unknown}
+         (sut/valid-prng #::opti{:prng-name :unknown}))
+      "An unknown name is reported")
+  (is (contains? (sut/valid-prng #::opti{:seed "not-a-uuid"}) :seed) "An invalid seed is reported")
+  (is (contains? (sut/valid-prng #::opti{:seed 12}) :seed) "A seed of the wrong type is reported"))
+
+(deftest prng-refused-test
+  (is (nil? (sut/prng #::opti{:prng-name :unknown}))
+      "An unknown name builds nothing, without exception")
+  (is (nil? (sut/prng #::opti{:seed "not-a-uuid"}))
+      "An invalid seed builds nothing, without exception")
+  (is (nil? (sut/prng #::opti{:seed 12}))
+      "A seed of the wrong type builds nothing, without exception"))
