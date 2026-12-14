@@ -15,6 +15,14 @@
       (empty? rcategories) nil
       :else (recur (- value v) rcategories))))
 
+(defn cumulated-weight
+  "Returns the sum of the weights of the `categories` up to `category` included, or nil if `category` is not found."
+  [category categories]
+  (loop [acc 0
+         categories (seq categories)]
+    (when-let [[[k v] & rcategories] categories]
+      (if (= k category) (+ acc v) (recur (+ acc v) rcategories)))))
+
 (defrecord Category [prng categories total-weight]
   opt-prot/Distribution
     (draw [_]
@@ -25,10 +33,15 @@
     (median [_]
       (-> (/ total-weight 2)
           (pick-category categories)))
-    (cumulative [_ _] nil)
+    (cumulative [_ category]
+      (when (pos? total-weight)
+        (some-> (cumulated-weight category categories)
+                (/ total-weight))))
     (minimum [_] (ffirst categories))
     (maximum [_] (first (last categories)))
-    (quantile [_ p] p))
+    (quantile [_ p]
+      (when (pos? total-weight)
+        (if (>= p 1.0) (first (last categories)) (pick-category (* p total-weight) categories)))))
 
 (defn make
   [prng categories]

@@ -66,6 +66,27 @@
                                           [[:a 10] [:c 144] [:b 12]])))
       "Maximumn returns the first one"))
 
+(defn- categories
+  []
+  (sut/make (opt-prng/prng #::opti{:prng-name :xoroshiro128
+                                   :seed uuid-stub})
+            [[:a 1] [:b 2] [:c 1]]))
+
+(deftest cumulative-test
+  (is (== 0.25 (opt-dstb-prot/cumulative (categories) :a)) "Weight of :a over the total weight")
+  (is (== 0.75 (opt-dstb-prot/cumulative (categories) :b)) "Weights of :a and :b")
+  (is (== 1 (opt-dstb-prot/cumulative (categories) :c)) "The last category cumulates all weights")
+  (is (nil? (opt-dstb-prot/cumulative (categories) :unknown))
+      "An unknown category has no cumulative"))
+
+(deftest quantile-test
+  (is (= :a (opt-dstb-prot/quantile (categories) 0)) "Quantile 0 is the first category")
+  (is (= :a (opt-dstb-prot/quantile (categories) 0.2)))
+  (is (= :b (opt-dstb-prot/quantile (categories) 0.5)) "Quantile 0.5 is the median")
+  (is (= (opt-dstb-prot/median (categories)) (opt-dstb-prot/quantile (categories) 0.5)))
+  (is (= :c (opt-dstb-prot/quantile (categories) 0.9)))
+  (is (= :c (opt-dstb-prot/quantile (categories) 1.0)) "Quantile 1 is the last category"))
+
 (def assembly-test-res
   {:a 100631
    :b 500232
