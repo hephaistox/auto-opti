@@ -66,9 +66,7 @@
                                  :seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3d"}
                          sut/prng)
                tmp (vector (sut/as-int prng* 10 100) (sut/as-double prng* 10.0 100.0))
-               prng2* (-> #::opti{:prng-name :xoroshiro128
-                                  :seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3d"}
-                          sut/prng)]
+               prng2* (sut/duplicate prng*)]
            (vector tmp (vector (sut/as-int prng2* 10 100) (sut/as-double prng2* 10.0 100.0)))))
       "With duplicate, the same results are found"))
 
@@ -90,9 +88,7 @@
                                  :seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3d"}
                          sut/prng)
                tmp (vector (sut/as-int prng* 10 100) (sut/as-double prng* 10.0 100.0))
-               prng2* (-> #::opti{:prng-name :xoroshiro128
-                                  :seed (sut/uuid-seed prng*)}
-                          sut/prng)]
+               prng2* (sut/reset prng*)]
            (vector tmp (vector (sut/as-int prng2* 10 100) (sut/as-double prng2* 10.0 100.0)))))
       "Reset comes back to seed"))
 
