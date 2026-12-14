@@ -45,8 +45,8 @@
            (-> (opt-prng-xoro/make seed)
                (sut/make 3 12)
                opt-distribution-prot/minimum))))
-  (testing "maximum"
-    (is (= 12
+  (testing "maximum is the greatest integer drawn, `b` is excluded"
+    (is (= 11
            (-> (opt-prng-xoro/make seed)
                (sut/make 3 12)
                opt-distribution-prot/maximum))))
@@ -72,7 +72,7 @@
             :q1 5.25
             :median 7.5
             :q3 9.75
-            :max 12}
+            :max 11}
            (-> (opt-prng-xoro/make seed)
                (sut/make 3 12)
                opt-distribution-prot/summary)))))

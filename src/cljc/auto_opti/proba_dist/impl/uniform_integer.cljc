@@ -16,7 +16,7 @@
         (>= p b) 1.0
         :else (/ (- p a) (- b a))))
     (minimum [_] (reduce opt-maths/min [a b]))
-    (maximum [_] (reduce opt-maths/max [a b]))
+    (maximum [_] (dec (reduce opt-maths/max [a b])))
     (quantile [_ p]
       (cond
         (neg? p) a
