@@ -4,14 +4,13 @@
   (:require
    [auto-opti.maths                            :as opt-maths]
    [auto-opti.maths.gamma                      :as opt-maths-gamma]
-   [auto-opti.prng                             :as opt-prng]
    [auto-opti.prng.stateful                    :as opt-prng-stateful]
    [auto-opti.proba-dist.distribution-protocol :as opt-dstb-prot]))
 
 (defn rand-normal
   [prng]
   (* (opt-maths/sqrt (* -2 (opt-maths/log (opt-prng-stateful/rnd-double prng 0 1))))
-     (opt-maths/cos (* 2 opt-maths/PI (opt-prng-stateful/rnd-double (opt-prng/jump prng) 0 1)))))
+     (opt-maths/cos (* 2 opt-maths/PI (opt-prng-stateful/rnd-double prng 0 1)))))
 
 (defrecord Normal [prng mu sd]
   opt-dstb-prot/Distribution
