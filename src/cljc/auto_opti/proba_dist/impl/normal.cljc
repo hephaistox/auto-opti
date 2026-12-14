@@ -22,7 +22,7 @@
     (quantile [_ p] (+ (* -1.41421356237309505 sd (opt-maths-gamma/erfcinv (* 2 p))) mu)))
 
 (defn make
-  "Generates an exponential distribution based on `prng` with rate `rate`."
+  "Generates a normal distribution based on `prng` with mean `mu` and standard deviation `sd`."
   [prng mu sd]
   (->Normal prng mu sd))
 

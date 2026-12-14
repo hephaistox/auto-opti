@@ -14,14 +14,14 @@
          (-> (opt-prng-xoro/make uuid-stub)
              (sut/make 2.0 3.0)
              opt-dstb/draw))
-      "Draw returns an integer"))
+      "Draw returns a double"))
 
 (deftest median-test
   (is (= 2.0
          (-> (opt-prng-xoro/make uuid-stub)
              (sut/make 2.0 3.0)
              opt-dstb/median))
-      "Is the median of exponential 2 is 0"))
+      "The median of a normal distribution is its mean"))
 
 (deftest cumulative-test
   (is (opt-maths/approx= 0.0001
@@ -103,7 +103,7 @@
          (-> (opt-prng-xoro/make uuid-stub)
              (sut/make-integer 2.0 3.0)
              opt-dstb/median))
-      "Is the median of exponential 2 is 0"))
+      "The median of a normal distribution is its mean"))
 
 (deftest cumulative-integer-test
   (is (opt-maths/approx= 0.0001
