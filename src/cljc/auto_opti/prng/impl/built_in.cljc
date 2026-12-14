@@ -7,15 +7,15 @@
 (defrecord Builtin []
   opt-prng-stateful/PRNG
     (duplicate [_] (throw (ex-info "Not implemented." {})))
-    (jump [_] (repeatedly 100 rand))
+    (jump [this] this)
     (reset [_]
       (throw
        (ex-info
         "Not implemented. Leverage another prng or implement https://github.com/trystan/random-seed"
         {})))
     (uuid-seed [_] (throw (ex-info "Not implemented." {})))
-    (rnd-int [_ a b] (+ a (mod (rand) (- b a))))
-    (rnd-double [_ a b] (+ a (mod (rand) (- b a)))))
+    (rnd-int [_ a b] (+ a (rand-int (- b a))))
+    (rnd-double [_ a b] (+ a (* (rand) (- b a)))))
 
 (defn make [] (->Builtin))
 

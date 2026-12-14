@@ -10,6 +10,16 @@
 (deftest built-in-test
   (testing "Is built-in a stateful prng?" (opt-prng-stateful-test/test-non-repeatable (sut/make))))
 
+(deftest range-test
+  (let [prng (sut/make)]
+    (is (every? #(and (int? %) (<= 10 % 19))
+                (repeatedly 1000 #(opt-prng-stateful/rnd-int prng 10 20)))
+        "Integers are in [10 ; 20[")
+    (is (every? #(and (double? %) (<= 10.0 %) (< % 20.0))
+                (repeatedly 1000 #(opt-prng-stateful/rnd-double prng 10.0 20.0)))
+        "Doubles are in [10 ; 20[")
+    (is (identical? prng (opt-prng-stateful/jump prng)) "Jump returns the generator")))
+
 (deftest test-uniformity
-  (is (nil? (opt-prng-tests/dstb-uniformity (opt-prng-stateful/as-ints (sut/make) 1000 0 30) 3))
+  (is (nil? (opt-prng-tests/dstb-uniformity (opt-prng-stateful/as-ints (sut/make) 100000 0 10) 3))
       "Uniformity of test is below 3"))
