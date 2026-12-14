@@ -17,47 +17,47 @@
 
 (def registry
   "Distributions registry."
-  {:bernoulli (fn [_prng {::opti/keys [p]}]
-                (opt-kixi-stats/make-bernoulli p))
-   :beta (fn [_prng {::opti/keys [alpha beta]}]
-           (opt-kixi-stats/make-beta alpha beta))
-   :beta-binomial (fn [_prng {::opti/keys [n alpha beta]}]
-                    (opt-kixi-stats/make-beta-binomial n alpha beta))
-   :binomial (fn [_prng {::opti/keys [n p]}]
-               (opt-kixi-stats/make-binomial n p))
+  {:bernoulli (fn [prng {::opti/keys [p]}]
+                (opt-kixi-stats/make-bernoulli prng p))
+   :beta (fn [prng {::opti/keys [alpha beta]}]
+           (opt-kixi-stats/make-beta prng alpha beta))
+   :beta-binomial (fn [prng {::opti/keys [n alpha beta]}]
+                    (opt-kixi-stats/make-beta-binomial prng n alpha beta))
+   :binomial (fn [prng {::opti/keys [n p]}]
+               (opt-kixi-stats/make-binomial prng n p))
    :categorical (fn [prng {::opti/keys [category-probabilities]}]
                   (opt-category/make prng category-probabilities))
-   :cauchy (fn [_prng {::opti/keys [location scale]}]
-             (opt-kixi-stats/make-cauchy location scale))
-   :chi-squared (fn [_prng {::opti/keys [k]}]
-                  (opt-kixi-stats/make-chi-squared k))
-   :dirichlet (fn [_prng {::opti/keys [alphas]}]
-                (opt-kixi-stats/make-dirichlet alphas))
-   :dirichlet-multinomial (fn [_prng {::opti/keys [n alphas]}]
-                            (opt-kixi-stats/make-dirichlet-multinomial n alphas))
+   :cauchy (fn [prng {::opti/keys [location scale]}]
+             (opt-kixi-stats/make-cauchy prng location scale))
+   :chi-squared (fn [prng {::opti/keys [k]}]
+                  (opt-kixi-stats/make-chi-squared prng k))
+   :dirichlet (fn [prng {::opti/keys [alphas]}]
+                (opt-kixi-stats/make-dirichlet prng alphas))
+   :dirichlet-multinomial (fn [prng {::opti/keys [n alphas]}]
+                            (opt-kixi-stats/make-dirichlet-multinomial prng n alphas))
    :exponential (fn [prng {::opti/keys [rate]}]
                   (opt-expo/make prng rate))
-   :f (fn [_prng {::opti/keys [d1 d2]}]
-        (opt-kixi-stats/make-f d1 d2))
-   :gamma (fn [_prng {::opti/keys [shape scale]}]
-            (opt-kixi-stats/make-gamma-scale shape scale))
-   :log-normal (fn [_prng {::opti/keys [location scale]}]
-                 (opt-kixi-stats/make-log-normal location scale))
-   :multinomial (fn [_prng {::opti/keys [n probs]}]
-                  (opt-kixi-stats/make-multinomial n probs))
+   :f (fn [prng {::opti/keys [d1 d2]}]
+        (opt-kixi-stats/make-f prng d1 d2))
+   :gamma (fn [prng {::opti/keys [shape scale]}]
+            (opt-kixi-stats/make-gamma-scale prng shape scale))
+   :log-normal (fn [prng {::opti/keys [location scale]}]
+                 (opt-kixi-stats/make-log-normal prng location scale))
+   :multinomial (fn [prng {::opti/keys [n probs]}]
+                  (opt-kixi-stats/make-multinomial prng n probs))
    :normal (fn [prng {::opti/keys [location scale]}]
              (opt-normal/make prng location scale))
    :normal-integer (fn [prng {::opti/keys [location scale]}]
                      (opt-normal/make-integer prng location scale))
-   :pareto (fn [_prng {::opti/keys [scale shape]}]
-             (opt-kixi-stats/make-pareto scale shape))
-   :poisson (fn [_prng {::opti/keys [lambda]}]
-              (opt-kixi-stats/make-poisson lambda))
-   :t (fn [_prng {::opti/keys [v]}]
-        (opt-kixi-stats/make-t v))
+   :pareto (fn [prng {::opti/keys [scale shape]}]
+             (opt-kixi-stats/make-pareto prng scale shape))
+   :poisson (fn [prng {::opti/keys [lambda]}]
+              (opt-kixi-stats/make-poisson prng lambda))
+   :t (fn [prng {::opti/keys [v]}]
+        (opt-kixi-stats/make-t prng v))
    :uniform (fn [prng {::opti/keys [a b]}]
               (opt-uniform/make prng a b))
    :uniform-int (fn [prng {::opti/keys [a b]}]
                   (opt-uniform-int/make prng a b))
-   :weibull (fn [_prng {::opti/keys [shape scale]}]
-              (opt-kixi-stats/make-weibull shape scale))})
+   :weibull (fn [prng {::opti/keys [shape scale]}]
+              (opt-kixi-stats/make-weibull prng scale shape))})
