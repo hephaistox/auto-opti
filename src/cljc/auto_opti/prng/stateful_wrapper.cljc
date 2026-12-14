@@ -9,7 +9,7 @@
 
 (defrecord PrngStatefulImpl [stateless-prng original-prng]
   opt-prng-stateful/PRNG
-    (duplicate [_] (make original-prng))
+    (from-seed [_] (make original-prng))
     (jump [this] (do (swap! stateless-prng opt-prng-stateless/jump) this))
     (uuid-seed [_] (opt-prng-stateless/uuid-seed @stateless-prng))
     (reset [this] (do (reset! stateless-prng original-prng) this))

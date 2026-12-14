@@ -65,10 +65,10 @@
       (prng-builder
        (assoc params ::opti/seed (or seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3b"))))))
 
-(defn duplicate
-  "Duplicates this prng to a new one, starting at the seed value."
+(defn from-seed
+  "Returns a new prng with the same seed as this one, starting again at the seed value whatever the draws already done."
   [this]
-  (opt-prng-stateful/duplicate this))
+  (opt-prng-stateful/from-seed this))
 
 (defn jump "Jump to a completly different place." [this] (opt-prng-stateful/jump this))
 

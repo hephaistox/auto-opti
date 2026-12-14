@@ -5,7 +5,7 @@
   on the JVM. Exposed through the registry as `:xoroshiro128-jvm`.
 
   WARNING - not thread-safe. The state is mutated in place, so a single
-  generator must not be shared across threads; call `duplicate` to get an
+  generator must not be shared across threads; call `from-seed` to get an
   independent generator per thread.
 
   This implementation matches the canonical C reference
@@ -73,7 +73,7 @@
 
 (defrecord Xoroshiro128Jvm [^longs state ^UUID seed]
   opt-prng-stateful/PRNG
-    (duplicate [_] (make seed))
+    (from-seed [_] (make seed))
     (jump [this] (jump! state) this)
     (uuid-seed [_] seed)
     (reset [this]

@@ -8,12 +8,12 @@
 
 (def seed #uuid "9fa7b74d-2414-4815-9cfd-a7b9af715b6a")
 
-(defn test-duplicate
+(defn test-from-seed
   [stateful-prng]
   (let [first-rnd (sut/rnd-int stateful-prng 10 100)
-        prng-dup (sut/duplicate stateful-prng)]
+        prng-dup (sut/from-seed stateful-prng)]
     (is (= first-rnd (sut/rnd-int prng-dup 10 100))
-        "Is duplicate creates a prng starting again at the seed.")))
+        "Is from-seed creates a prng starting again at the seed.")))
 
 (defn test-jump
   [stateful-prng]
@@ -41,7 +41,7 @@
 
 (defn test-all
   [stateful-prng]
-  ((juxt test-duplicate is-stateful-test test-jump test-seed test-reset) stateful-prng))
+  ((juxt test-from-seed is-stateful-test test-jump test-seed test-reset) stateful-prng))
 
 (defn test-non-repeatable [stateful-prng] ((juxt is-stateful-test test-jump) stateful-prng))
 

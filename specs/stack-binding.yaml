@@ -30,7 +30,7 @@ conventions:
   # Interface typée de l'architecture → forme Clojure
   interfaces:
     GenerationAleatoire: "fonctions publiques d'auto-opti.prng ; registre prng-registry"
-    GenerateurAvecEtat: "defprotocol auto-opti.prng.stateful/PRNG (duplicate, jump, uuid-seed, reset, rnd-int, rnd-double)"
+    GenerateurAvecEtat: "defprotocol auto-opti.prng.stateful/PRNG (from-seed, jump, uuid-seed, reset, rnd-int, rnd-double)"
     GenerateurSansEtat: "defprotocol auto-opti.prng.stateless/PRNGStateless (jump, uuid-seed, next, peek-int, peek-double)"
     LoisDeProbabilite: "fonctions publiques d'auto-opti.proba-dist ; registre distribution-registry"
     ProtocoleDeLoi: "defprotocol auto-opti.proba-dist.distribution-protocol/Distribution (draw, median, cumulative, minimum, maximum, quantile)"

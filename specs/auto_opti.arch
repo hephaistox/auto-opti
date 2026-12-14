@@ -193,7 +193,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     }
 
     // source: src/cljc/auto_opti/prng/impl/built_in.cljc
-    exception NonImplemente :: "ex-info du générateur :built-in pour duplicate, reset et uuid-seed" {
+    exception NonImplemente :: "ex-info du générateur :built-in pour from-seed, reset et uuid-seed" {
       1: required string message
     }
 
@@ -206,7 +206,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         :: "prng-registry : :xoroshiro128 et :built-in partout ; :xoroshiro128-jvm, :xoshiro256-jvm sur la JVM ; :xoroshiro128-js en JavaScript"
       creer(1: required ParametresDeGenerateur parametres) returns Generateur throws (GraineInvalide)
         :: "prng ; nil si le nom est absent du registre"
-      dupliquer(1: required Generateur generateur) returns Generateur :: "duplicate, repart de la graine"
+      repartirDeLaGraine(1: required Generateur generateur) returns Generateur :: "from-seed, nouveau générateur qui repart de la graine"
       sauter(1: required Generateur generateur) returns Generateur :: "jump"
       safe graine(1: required Generateur generateur) returns Graine :: "uuid-seed"
       reinitialiser(1: required Generateur generateur) returns Generateur :: "reset"
@@ -221,7 +221,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
 
     // source: src/cljc/auto_opti/prng/stateful.cljc (defprotocol PRNG)
     interface GenerateurAvecEtat :: "Protocole PRNG : chaque tirage avance l'état ; sûreté entre fils selon l'implémentation" {
-      dupliquer(1: required Generateur generateur) returns Generateur throws (NonImplemente) :: "duplicate"
+      repartirDeLaGraine(1: required Generateur generateur) returns Generateur throws (NonImplemente) :: "from-seed"
       sauter(1: required Generateur generateur) returns Generateur :: "jump"
       safe graine(1: required Generateur generateur) returns Graine throws (NonImplemente) :: "uuid-seed"
       reinitialiser(1: required Generateur generateur) returns Generateur throws (NonImplemente) :: "reset"

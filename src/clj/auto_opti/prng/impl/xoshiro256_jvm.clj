@@ -5,7 +5,7 @@
   performance on the JVM. Larger state (period 2^256 - 1) than
   `xoroshiro128-jvm`. Exposed through the registry as `:xoshiro256-jvm`.
 
-  WARNING - not thread-safe. The state is mutated in place; call `duplicate` to
+  WARNING - not thread-safe. The state is mutated in place; call `from-seed` to
   get an independent generator per thread.
 
   Algorithm reference: https://prng.di.unimi.it/xoshiro256plus.c"
@@ -93,7 +93,7 @@
 
 (defrecord Xoshiro256Jvm [^longs state ^UUID seed]
   opt-prng-stateful/PRNG
-    (duplicate [_] (make seed))
+    (from-seed [_] (make seed))
     (jump [this] (jump! state) this)
     (uuid-seed [_] seed)
     (reset [this]

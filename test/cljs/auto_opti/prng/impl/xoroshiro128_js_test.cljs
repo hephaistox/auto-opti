@@ -54,7 +54,7 @@
           "JS core should match the canonical C reference bit for bit"))))
 
 ;; Shared stateful-protocol lifecycle suite (range, determinism, reset,
-;; duplicate, jump, ...). Same suite as the JVM fast variants.
+;; from-seed, jump, ...). Same suite as the JVM fast variants.
 (deftest prng-protocol (test-suite/run-prng-protocol-tests sut/make uuid-1 uuid-2))
 
 (deftest uniformity

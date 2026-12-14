@@ -57,7 +57,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes AnnuaireDesLois.construire
         exposes GenerateurPseudoAleatoire.tirerEntier
         exposes GenerateurPseudoAleatoire.tirerReel
-        exposes GenerateurPseudoAleatoire.dupliquer
+        exposes GenerateurPseudoAleatoire.repartirDeLaGraine
         exposes GenerateurPseudoAleatoire.sauter
         exposes GenerateurPseudoAleatoire.reinitialiser
       }
@@ -80,7 +80,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // de l'annuaire par défaut.
       enum NomDeGenerateur :: "Noms des générateurs de l'annuaire par défaut [::opti/prng-name]" {
         xoroshiro128 :: "Portable : mêmes tirages sur la JVM et en JavaScript, au prix de la vitesse ; nom par défaut"
-        builtIn :: "Générateur de la plateforme [:built-in] : sans graine, ni dupliquer, ni réinitialiser"
+        builtIn :: "Générateur de la plateforme [:built-in] : sans graine, ni repartir de la graine, ni réinitialiser"
         xoroshiro128Jvm :: "Rapide, JVM seulement, non sûr entre fils d'exécution [:xoroshiro128-jvm]"
         xoshiro256Jvm :: "Rapide, JVM seulement, état de 256 bits, non sûr entre fils d'exécution [:xoshiro256-jvm], algorithme xoshiro256+"
         xoroshiro128Js :: "Rapide, JavaScript seulement, non sûr entre fils d'exécution [:xoroshiro128-js]"
@@ -419,7 +419,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           sauter() : GenerateurPseudoAleatoire :: "Saute vers une tout autre position du flux [jump]" {
             unsafe
           }
-          dupliquer() : GenerateurPseudoAleatoire :: "Nouveau générateur de même graine, repartant du début du flux [duplicate]" {
+          repartirDeLaGraine() : GenerateurPseudoAleatoire :: "Nouveau générateur de même graine, repartant du début du flux [from-seed]" {
             safe
           }
           reinitialiser() : GenerateurPseudoAleatoire :: "Repart du début du flux [reset]" {
@@ -430,8 +430,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         // tirages ; xoroshiro128 produit la même suite sur la JVM et en JavaScript (tests : test_suites,
         // reference_implementation_test, xoro_test.cpp). Une propriété sur deux instances ne s'écrit pas comme
         // invariant d'une seule.
-        // NOTE: builtIn ne respecte pas le contrat : pas de graine, dupliquer et réinitialiser lèvent une erreur,
-        // sauter renvoie une suite au lieu du générateur, tirerEntier renvoie un réel.
+        // NOTE: builtIn n'a pas de graine : repartirDeLaGraine, reinitialiser et la lecture de la graine lèvent une
+        // erreur ; sauter le rend tel quel.
       }
 
       // =======================================================================

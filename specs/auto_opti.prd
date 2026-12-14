@@ -278,8 +278,8 @@ product "auto-opti" {
 
   feature FEAT-001 "Générateurs pseudo-aléatoires" {
     summary "Construire un générateur par une map de paramètres et une graine uuid, tirer entiers et doubles,
-             dupliquer, remettre à zéro, sauter ; un générateur portable aux tirages identiques sur la JVM et en
-             JavaScript, et des générateurs rapides propres à une plateforme"
+             repartir de la graine, remettre à zéro, sauter ; un générateur portable aux tirages identiques sur la JVM
+             et en JavaScript, et des générateurs rapides propres à une plateforme"
     persona "Développeur d'une bibliothèque Automaton"
     value-proposition "Un hasard qui ne dépend que de la graine, le même partout, et extensible par l'utilisateur"
     priority must
@@ -317,7 +317,7 @@ product "auto-opti" {
       US-003 "En tant que développeur, je veux rejouer une suite et séparer des flux de tirages,
               afin de rejouer une expérience ou de donner un flux à chaque thread." {
         acceptance-criteria {
-          AC-003-01 "Un générateur dupliqué ou remis à zéro repart de sa graine"
+          AC-003-01 "Un générateur créé depuis la graine d'un autre (from-seed) ou remis à zéro repart de sa graine"
           AC-003-02 "Un générateur rend sa graine, à partir de laquelle un nouveau générateur rejoue la même suite"
           AC-003-03 "Un générateur xoroshiro saute de 2^64 (ou 2^128) tirages pour ouvrir un flux indépendant"
           AC-003-04 "Des graines différentes donnent des suites différentes ; aucune graine, uuid nul compris, ne bloque le générateur"

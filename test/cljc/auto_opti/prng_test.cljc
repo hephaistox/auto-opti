@@ -60,15 +60,15 @@
                    (sut/as-double prng2* 10.0 100.0))))
       "With the same seed, the same results are found"))
 
-(deftest duplicate
+(deftest from-seed
   (is (= [[58 62.2842652755631] [58 62.2842652755631]]
          (let [prng* (-> #::opti{:prng-name :xoroshiro128
                                  :seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3d"}
                          sut/prng)
                tmp (vector (sut/as-int prng* 10 100) (sut/as-double prng* 10.0 100.0))
-               prng2* (sut/duplicate prng*)]
+               prng2* (sut/from-seed prng*)]
            (vector tmp (vector (sut/as-int prng2* 10 100) (sut/as-double prng2* 10.0 100.0)))))
-      "With duplicate, the same results are found"))
+      "With from-seed, the same results are found"))
 
 (deftest uuid-seed
   (is (= [[58 62.2842652755631] [58 62.2842652755631]]

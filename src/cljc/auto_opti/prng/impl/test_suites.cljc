@@ -174,10 +174,10 @@
           after (do (opt-prng-stateful/reset p)
                     (vec (repeatedly 10 #(opt-prng-stateful/rnd-int p 0 1000))))]
       (is (= before after))))
-  (testing "duplicate starts a fresh generator at the seed"
+  (testing "from-seed starts a fresh generator at the seed"
     (let [p (make uuid-1)
           _ (dotimes [_ 100] (opt-prng-stateful/rnd-int p 0 1000))
-          d (opt-prng-stateful/duplicate p)
+          d (opt-prng-stateful/from-seed p)
           fresh (make uuid-1)]
       (is (= (vec (repeatedly 10 #(opt-prng-stateful/rnd-int d 0 1000)))
              (vec (repeatedly 10 #(opt-prng-stateful/rnd-int fresh 0 1000)))))))

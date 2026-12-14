@@ -6,7 +6,7 @@
 
 (defrecord Builtin []
   opt-prng-stateful/PRNG
-    (duplicate [_] (throw (ex-info "Not implemented." {})))
+    (from-seed [_] (throw (ex-info "Not implemented." {})))
     (jump [this] this)
     (reset [_]
       (throw

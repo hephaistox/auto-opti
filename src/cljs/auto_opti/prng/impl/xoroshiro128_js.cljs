@@ -13,7 +13,7 @@
   `:xoroshiro128` nor `:xoroshiro128-jvm`. For values identical across platforms,
   use `:xoroshiro128`.
 
-  WARNING - not thread-safe (mutates its state in place); use `duplicate` to get
+  WARNING - not thread-safe (mutates its state in place); use `from-seed` to get
   an independent generator."
   (:require
    [auto-opti.prng.stateful :as opt-prng-stateful]
@@ -136,7 +136,7 @@
 
 (defrecord Xoroshiro128Js [st seed]
   opt-prng-stateful/PRNG
-    (duplicate [_] (make seed))
+    (from-seed [_] (make seed))
     (jump [this] (jump! st) this)
     (uuid-seed [_] seed)
     (reset [this]

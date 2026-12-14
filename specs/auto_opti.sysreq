@@ -88,7 +88,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     :: "Un générateur ajouté par l'utilisateur profite de toutes les fonctions de la bibliothèque s'il respecte ce
         contrat"
     "auto-opti doit définir le contrat d'un générateur par six opérations : tirer un entier, tirer un double, sauter,
-     dupliquer, remettre à zéro et rendre la graine."
+     repartir de la graine dans un nouveau générateur, remettre à zéro et rendre la graine."
     priority must
 
   REQ-PRN-009 "Générateur sans état enveloppé" : ubiquitous
@@ -145,12 +145,12 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
      tirées l'une après l'autre."
     priority should
 
-  REQ-PRN-016 "Duplication" : event-driven
-    source "AC-003-01 ; src/cljc/auto_opti/prng/stateful.cljc:duplicate ; test:
+  REQ-PRN-016 "Nouveau générateur depuis la graine" : event-driven
+    source "AC-003-01 ; src/cljc/auto_opti/prng/stateful.cljc:from-seed ; test:
             src/cljc/auto_opti/prng/impl/test_suites.cljc:run-prng-protocol-tests"
     :: "Rejouer la même suite dans un autre générateur, par exemple un par thread"
-    "Quand un utilisateur duplique un générateur, auto-opti doit rendre un nouveau générateur, indépendant du premier,
-     qui repart de la graine quel que soit le nombre de tirages déjà faits."
+    "Quand un utilisateur repart de la graine d'un générateur (from-seed), auto-opti doit rendre un nouveau
+     générateur, indépendant du premier, qui repart de la graine quel que soit le nombre de tirages déjà faits."
     priority must
 
   REQ-PRN-017 "Remise à zéro" : event-driven

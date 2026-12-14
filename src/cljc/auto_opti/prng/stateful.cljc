@@ -8,14 +8,14 @@
     is thread-safe.
   * the fast variants `:xoroshiro128-jvm`, `:xoshiro256-jvm` and
     `:xoroshiro128-js` mutate their state in place and are NOT thread-safe; give
-    each thread its own generator with `duplicate` (or `jump`)."
+    each thread its own generator with `from-seed` (or `jump`)."
   {:no-doc true}
   (:require
    [cljc-long.core]))
 
 (defprotocol PRNG
-  (duplicate [_]
-   "Duplicates this prng to a new one, starting at the seed value.")
+  (from-seed [_]
+   "Returns a new prng with the same seed, starting again at the seed value.")
   (jump [_]
    "Jump to a completly different place.")
   (uuid-seed [_]
