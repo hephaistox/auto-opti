@@ -39,3 +39,25 @@
   (is (nil? (core-schema/validate-data-humanize [:sequential int?]
                                                 (opt-prng/as-int-pair (opt-prng/prng {}) 10 16)))
       "Is generated `as-int` actually an Integer."))
+
+(defn- uniform-0-100
+  []
+  (sut/distribution #::opti{:dstb-name :uniform
+                            :a 0
+                            :b 100}))
+
+(deftest summary-test
+  (is (= 50.0 (sut/iqr (uniform-0-100))) "Interquartile range is exposed")
+  (is (= {:min 0
+          :q1 25.0
+          :median 50.0
+          :q3 75.0
+          :max 100
+          :iqr 50.0}
+         (sut/summary (uniform-0-100)))
+      "Summary is exposed"))
+
+(deftest critical-value-test
+  (is (= 97.5 (sut/critical-value (uniform-0-100))) "Two-tailed at 5% by default")
+  (is (= 5.0 (sut/critical-value (uniform-0-100) 0.05 :<)) "Left-tailed")
+  (is (= 95.0 (sut/critical-value (uniform-0-100) 0.05 :>)) "Right-tailed"))

@@ -55,6 +55,24 @@
   [this p]
   (opt-distribution-prot/cumulative this p))
 
+(defn iqr
+  "Returns the interquartile range of the `distribution`."
+  [distribution]
+  (opt-distribution-prot/iqr distribution))
+
+(defn summary
+  "Returns the 5-number summary of the `distribution` and its interquartile range, as a map with `:min`, `:q1`, `:median`, `:q3`, `:max` and `:iqr`."
+  [distribution]
+  (opt-distribution-prot/summary distribution))
+
+(defn critical-value
+  "Returns the critical value of the `distribution` at risk `alpha` (default `0.05`).
+
+  `tails` is `:<>` for a two-tailed test (default, quantile `1 - alpha/2`), `:<` for a left-tailed test (quantile `alpha`) and `:>` for a right-tailed test (quantile `1 - alpha`)."
+  ([distribution] (opt-distribution-prot/critical-value distribution))
+  ([distribution alpha] (opt-distribution-prot/critical-value distribution alpha))
+  ([distribution alpha tails] (opt-distribution-prot/critical-value distribution alpha tails)))
+
 (defn resolve
   "Turns a `distribution` into its actual value"
   [dstb]
