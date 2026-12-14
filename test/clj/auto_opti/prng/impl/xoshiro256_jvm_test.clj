@@ -1,11 +1,11 @@
-(ns auto-opti.prng.impl.xoroshiro256-jvm-test
+(ns auto-opti.prng.impl.xoshiro256-jvm-test
   (:require
-   [auto-opti                            :as-alias opti]
-   [auto-opti.prng                       :as prng]
-   [auto-opti.prng.advanced-tests        :refer [run-advanced-quality-tests]]
-   [auto-opti.prng.impl.test-suites      :as test-suite]
-   [auto-opti.prng.impl.xoroshiro256-jvm :as sut]
-   [clojure.test                         :refer [deftest is testing]]))
+   [auto-opti                          :as-alias opti]
+   [auto-opti.prng                     :as prng]
+   [auto-opti.prng.advanced-tests      :refer [run-advanced-quality-tests]]
+   [auto-opti.prng.impl.test-suites    :as test-suite]
+   [auto-opti.prng.impl.xoshiro256-jvm :as sut]
+   [clojure.test                       :refer [deftest is testing]]))
 
 (def uuid-1 #uuid "550e8400-e29b-41d4-a716-446655440000")
 (def uuid-2 #uuid "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
@@ -14,7 +14,7 @@
 ;; Quality tests using the map-based shared test suites
 ;; ============================================================================
 
-(deftest test-xoroshiro256-quality (test-suite/run-quality-tests sut/make-generators uuid-1 uuid-2))
+(deftest test-xoshiro256-quality (test-suite/run-quality-tests sut/make-generators uuid-1 uuid-2))
 
 (deftest xoro-advanced-test (run-advanced-quality-tests sut/make-generators uuid-1))
 
@@ -52,8 +52,8 @@
 ;; ============================================================================
 
 (deftest registered-in-public-api
-  (testing ":xoroshiro256-jvm is reachable through the public prng registry"
-    (let [p (prng/prng #::opti{:prng-name :xoroshiro256-jvm
+  (testing ":xoshiro256-jvm is reachable through the public prng registry"
+    (let [p (prng/prng #::opti{:prng-name :xoshiro256-jvm
                                :seed uuid-1})]
       (is (some? p))
       (is (every? #(and (>= % 5) (< % 15)) (prng/as-ints p 100 5 15))))))

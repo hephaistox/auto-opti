@@ -82,7 +82,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         xoroshiro128 :: "Portable : mêmes tirages sur la JVM et en JavaScript, au prix de la vitesse ; nom par défaut"
         builtIn :: "Générateur de la plateforme [:built-in] : sans graine, ni dupliquer, ni réinitialiser"
         xoroshiro128Jvm :: "Rapide, JVM seulement, non sûr entre fils d'exécution [:xoroshiro128-jvm]"
-        xoroshiro256Jvm :: "Rapide, JVM seulement, état de 256 bits, non sûr entre fils d'exécution [:xoroshiro256-jvm] ; l'algorithme est xoshiro256+"
+        xoshiro256Jvm :: "Rapide, JVM seulement, état de 256 bits, non sûr entre fils d'exécution [:xoshiro256-jvm], algorithme xoshiro256+"
         xoroshiro128Js :: "Rapide, JavaScript seulement, non sûr entre fils d'exécution [:xoroshiro128-js]"
       }
 

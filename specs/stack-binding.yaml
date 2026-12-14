@@ -25,7 +25,7 @@ conventions:
     GammesGeneriques: auto-opti.routings
     SuitesDeTestsDesGenerateurs: auto-opti.prng.impl.test-suites
     DescenteIterative: auto-opti.iterative.descent
-    GenerateursJvm: auto-opti.prng.impl.xoroshiro128-jvm, auto-opti.prng.impl.xoroshiro256-jvm, auto-opti.prng.impl.xoro-common-jvm
+    GenerateursJvm: auto-opti.prng.impl.xoroshiro128-jvm, auto-opti.prng.impl.xoshiro256-jvm, auto-opti.prng.impl.xoro-common-jvm
     GenerateurJs: auto-opti.prng.impl.xoroshiro128-js
   # Interface typée de l'architecture → forme Clojure
   interfaces:

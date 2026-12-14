@@ -146,7 +146,7 @@
 (defn run-prng-protocol-tests
   "Exercise the stateful `PRNG` protocol lifecycle for a `make` fn (UUID -> PRNG).
 
-  Shared by the fast-variant test namespaces (xoroshiro128-jvm, xoroshiro256-jvm,
+  Shared by the fast-variant test namespaces (xoroshiro128-jvm, xoshiro256-jvm,
   xoroshiro128-js) so the lifecycle assertions live in one place."
   [make uuid-1 uuid-2]
   (testing "rnd-int stays in range"

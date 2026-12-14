@@ -103,7 +103,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     source "AC-001-06 ; src/cljc/auto_opti/prng.cljc:prng-registry"
     :: "Un générateur rapide n'existe que sur sa plateforme : l'utiliser ailleurs doit être impossible plutôt que faux"
     "auto-opti doit inscrire dans le registre par défaut xoroshiro128 et built-in sur toutes les plateformes,
-     xoroshiro128-jvm et xoroshiro256-jvm sur la JVM seulement, et xoroshiro128-js en JavaScript seulement."
+     xoroshiro128-jvm et xoshiro256-jvm sur la JVM seulement, et xoroshiro128-js en JavaScript seulement."
     priority must
 
   REQ-PRN-011 "Entier dans [minimum ; maximum[" : event-driven
@@ -171,7 +171,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-019 "Saut" : event-driven
     source "AC-003-03 ; src/clj/auto_opti/prng/impl/xoroshiro128_jvm.clj:jump! ;
-            src/clj/auto_opti/prng/impl/xoroshiro256_jvm.clj:jump! ; docs/wiki/prng.org"
+            src/clj/auto_opti/prng/impl/xoshiro256_jvm.clj:jump! ; docs/wiki/prng.org"
     :: "Obtenir un flux statistiquement indépendant sans stocker une nouvelle graine (wiki prng.org, Jump)"
     "Quand un utilisateur fait sauter un générateur xoroshiro, auto-opti doit avancer son état de 2^64 tirages
      (xoroshiro128) ou de 2^128 tirages (xoshiro256), et rendre ce même générateur."
@@ -1408,7 +1408,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     source "AC-001-06 ; src/clj/auto_opti/prng/impl/xoroshiro128_jvm.clj ; src/cljs/auto_opti/prng/impl/xoroshiro128_js.cljs ;
             src/cljc/auto_opti/prng.cljc:prng-registry"
     :: "La vitesse se paie en portabilité : l'utilisateur doit le savoir avant de choisir"
-    "auto-opti doit indiquer dans la documentation de chaque générateur rapide (xoroshiro128-jvm, xoroshiro256-jvm,
+    "auto-opti doit indiquer dans la documentation de chaque générateur rapide (xoroshiro128-jvm, xoshiro256-jvm,
      xoroshiro128-js) qu'il est propre à sa plateforme et que sa suite diffère de celle du générateur portable."
     priority should
 

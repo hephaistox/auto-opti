@@ -10,7 +10,7 @@
     "src/cljc/auto_opti/prng/impl/xoroshiro128.cljc": ["entity GenerateurPseudoAleatoire", "enum NomDeGenerateur"],
     "src/cljc/auto_opti/prng/impl/built_in.cljc": ["entity GenerateurPseudoAleatoire", "enum NomDeGenerateur"],
     "src/clj/auto_opti/prng/impl/xoroshiro128_jvm.clj": ["entity GenerateurPseudoAleatoire", "enum NomDeGenerateur"],
-    "src/clj/auto_opti/prng/impl/xoroshiro256_jvm.clj": ["entity GenerateurPseudoAleatoire", "enum NomDeGenerateur"],
+    "src/clj/auto_opti/prng/impl/xoshiro256_jvm.clj": ["entity GenerateurPseudoAleatoire", "enum NomDeGenerateur"],
     "src/cljs/auto_opti/prng/impl/xoroshiro128_js.cljs": ["entity GenerateurPseudoAleatoire", "enum NomDeGenerateur"],
     "src/cljc/auto_opti/proba_dist.cljc": ["value ParametresDeLoi", "value ValeurAleatoire", "domain service AnnuaireDesLois", "api interface TirerAuHasard"],
     "src/cljc/auto_opti/proba_dist/registry.cljc": ["enum NomDeLoi", "value ParametresDeLoi"],

@@ -1,9 +1,9 @@
-(ns auto-opti.prng.impl.xoroshiro256-jvm
+(ns auto-opti.prng.impl.xoshiro256-jvm
   "Xoshiro256+ PRNG implementation optimized for Clojure/JVM.
 
   Uses primitive longs and a mutable `long-array` of four words for maximum
   performance on the JVM. Larger state (period 2^256 - 1) than
-  `xoroshiro128-jvm`. Exposed through the registry as `:xoroshiro256-jvm`.
+  `xoroshiro128-jvm`. Exposed through the registry as `:xoshiro256-jvm`.
 
   WARNING - not thread-safe. The state is mutated in place; call `duplicate` to
   get an independent generator per thread.
@@ -91,7 +91,7 @@
 
 (declare make)
 
-(defrecord Xoroshiro256Jvm [^longs state ^UUID seed]
+(defrecord Xoshiro256Jvm [^longs state ^UUID seed]
   opt-prng-stateful/PRNG
     (duplicate [_] (make seed))
     (jump [this] (jump! state) this)
@@ -107,7 +107,7 @@
 (defn make
   "Create a thread-unsafe, JVM-optimized xoshiro256+ `PRNG` seeded with `uuid-seed`."
   [^UUID uuid-seed]
-  (->Xoroshiro256Jvm (uuid->state uuid-seed) uuid-seed))
+  (->Xoshiro256Jvm (uuid->state uuid-seed) uuid-seed))
 
 (defn make-generators
   "Create the raw generator map used for benchmarking and the map-based quality

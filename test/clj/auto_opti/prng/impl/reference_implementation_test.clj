@@ -2,7 +2,7 @@
   "Tests against C reference implementation from http://xoroshiro.di.unimi.it/"
   (:require
    [auto-opti.prng.impl.xoroshiro128-jvm :as xoro]
-   [auto-opti.prng.impl.xoroshiro256-jvm :as xoro256]
+   [auto-opti.prng.impl.xoshiro256-jvm   :as xoro256]
    [clojure.test                         :refer [deftest is testing]]))
 
 ;; Reference values generated from C implementation with state [1, 2]

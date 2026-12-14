@@ -203,7 +203,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // source: src/cljc/auto_opti/prng.cljc
     interface GenerationAleatoire :: "auto-opti.prng : construction d'un générateur par registre, puis tirages" {
       safe registre() returns map<Nom, Fonction>
-        :: "prng-registry : :xoroshiro128 et :built-in partout ; :xoroshiro128-jvm, :xoroshiro256-jvm sur la JVM ; :xoroshiro128-js en JavaScript"
+        :: "prng-registry : :xoroshiro128 et :built-in partout ; :xoroshiro128-jvm, :xoshiro256-jvm sur la JVM ; :xoroshiro128-js en JavaScript"
       creer(1: required ParametresDeGenerateur parametres) returns Generateur throws (GraineInvalide)
         :: "prng ; nil si le nom est absent du registre"
       dupliquer(1: required Generateur generateur) returns Generateur :: "duplicate, repart de la graine"
@@ -486,9 +486,9 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // source: deps.edn (:paths contient src/clj), src/clj/auto_opti/prng/impl
     container ImplementationsJvm :: "Code clj d'auto-opti : générateurs rapides sur long-array mutable, non sûrs entre fils"
         technology "Clojure (JVM)" {
-      // source: src/clj/auto_opti/prng/impl/xoroshiro128_jvm.clj, xoroshiro256_jvm.clj, xoro_common_jvm.clj
+      // source: src/clj/auto_opti/prng/impl/xoroshiro128_jvm.clj, xoshiro256_jvm.clj, xoro_common_jvm.clj
       // NOTE: make-generators (map de fonctions next-int, next-double…) ne sert qu'aux tests (advanced_tests, *_jvm_test).
-      component GenerateursJvm :: ":xoroshiro128-jvm et :xoroshiro256-jvm, conformes bit à bit à la référence C" {
+      component GenerateursJvm :: ":xoroshiro128-jvm et :xoshiro256-jvm, conformes bit à bit à la référence C" {
         provides GenerateurAvecEtat
       }
     }
@@ -566,7 +566,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
 
     // source: src/cljc/auto_opti/prng.cljc (prng-registry, conditionnelles de lecture)
     connect Generateurs.GenerateurAvecEtat -> GenerateursPortables.GenerateurAvecEtat over "Registre :xoroshiro128, :built-in" sync
-    connect Generateurs.GenerateurAvecEtat -> GenerateursJvm.GenerateurAvecEtat over "Registre :xoroshiro128-jvm, :xoroshiro256-jvm, #?(:clj)" sync
+    connect Generateurs.GenerateurAvecEtat -> GenerateursJvm.GenerateurAvecEtat over "Registre :xoroshiro128-jvm, :xoshiro256-jvm, #?(:clj)" sync
     connect Generateurs.GenerateurAvecEtat -> GenerateurJs.GenerateurAvecEtat over "Registre :xoroshiro128-js, #?(:cljs)" sync
     // source: src/cljc/auto_opti/prng/impl/xoroshiro128.cljc
     connect GenerateursPortables.XoroshiroPortable -> Xoroshiro128.XoroshiroPortable over "Appel de fonction" sync

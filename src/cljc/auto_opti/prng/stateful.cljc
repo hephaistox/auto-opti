@@ -6,7 +6,7 @@
   Thread-safety is IMPLEMENTATION-DEPENDENT and not guaranteed by this protocol:
   * `:xoroshiro128` (the portable default, backed by the stateful wrapper's atom)
     is thread-safe.
-  * the fast variants `:xoroshiro128-jvm`, `:xoroshiro256-jvm` and
+  * the fast variants `:xoroshiro128-jvm`, `:xoshiro256-jvm` and
     `:xoroshiro128-js` mutate their state in place and are NOT thread-safe; give
     each thread its own generator with `duplicate` (or `jump`)."
   {:no-doc true}

@@ -1,6 +1,6 @@
 (ns auto-opti.prng.impl.xoro-common-jvm
   "Common features shared by the JVM-only xoro* prngs (`xoroshiro128-jvm`,
-  `xoroshiro256`).
+  `xoshiro256`).
 
   Holds the bit primitives and the generic value-extraction factories. Each
   factory takes the algorithm-specific `next!` function (mutating the primitive

@@ -27,7 +27,7 @@
     "src/cljc/auto_opti/routings.cljc": ["component GammesGeneriques", "interface Gammes", "struct Gamme", "struct OperationDeGamme", "struct ModeleDeGammes"],
     "src/cljc/auto_opti/iterative/descent.cljc": ["component DescenteIterative"],
     "src/clj/auto_opti/prng/impl/xoroshiro128_jvm.clj": ["component GenerateursJvm"],
-    "src/clj/auto_opti/prng/impl/xoroshiro256_jvm.clj": ["component GenerateursJvm"],
+    "src/clj/auto_opti/prng/impl/xoshiro256_jvm.clj": ["component GenerateursJvm"],
     "src/cljs/auto_opti/prng/impl/xoroshiro128_js.cljs": ["component GenerateurJs"],
     ".github/workflows/commit_validation.yml": ["container ChaineCI", "component ValidationDesCommits", "environment integrationContinue"],
     ".github/workflows/deploy_clojar.yml": ["component PublicationClojars", "externalSystem Clojars"],
