@@ -11,7 +11,7 @@
       (cond
         (zero? res) :equal
         (neg? res) :better
-        :else :worst))))
+        :else :worse))))
 
 (def id "Malli schema to name a criteria comparison." :keyword)
 
@@ -47,7 +47,7 @@
                                             (opt-weighted-sum/weighted-sum weights crit2))]
                              (cond
                                (zero? c) :equal
-                               (pos? c) :worst
+                               (pos? c) :worse
                                (neg? c) :better)))))}
    :smaller {:doc "The smaller criteria is the smaller one according to `compare` function."
              :params-schema :nil
@@ -57,7 +57,7 @@
                       (let [c (compare crit1 crit2)]
                         (cond
                           (zero? c) :equal
-                          (pos? c) :worst
+                          (pos? c) :worse
                           (neg? c) :better))
                       :nc)))}
    :bigger {:doc "The bigger criteria is the bigger one according to `compare` function."
@@ -69,22 +69,22 @@
                        (cond
                          (zero? c) :equal
                          (pos? c) :better
-                         (neg? c) :worst))
+                         (neg? c) :worse))
                      :nc)))}
    :strict {:doc "Strict comparison of multi criteria."
             :params-schema [:map [::opti/crit-names [:vector :keyword]]]
             :f (fn [{::opti/keys [crit-names]}]
                  (fn [crit1 crit2]
                    (let [res (map (fn [k] (cmp (get crit1 k) (get crit2 k))) crit-names)
-                         {:keys [worst better]
-                          :or {worst 0
+                         {:keys [worse better]
+                          :or {worse 0
                                better 0}}
                          (frequencies res)]
                      (cond
                        (some nil? res) :nc
-                       (and (zero? worst) (zero? better)) :equal
-                       (zero? worst) :better
-                       (zero? better) :worst
+                       (and (zero? worse) (zero? better)) :equal
+                       (zero? worse) :better
+                       (zero? better) :worse
                        :else :nc))))}})
 
 (defn crit-comp-fn

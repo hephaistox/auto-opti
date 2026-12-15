@@ -37,7 +37,7 @@ conventions:
     Statistiques: "fonctions publiques d'auto-opti.sample"
     FonctionsMathematiques: "fonctions et constantes d'auto-opti.maths, maths.gamma, maths.weighted-sum"
     ComparaisonDeCriteres: "auto-opti.crit-comp/crit-comp-fn ; registre default-registry"
-    ContratDeComparaison: "(fn [crit1 crit2]) -> :equal | :better | :worst | :nc"
+    ContratDeComparaison: "(fn [crit1 crit2]) -> :equal | :better | :worse | :nc"
     Evaluations: "auto-opti.eval/eval-map ; registre registry"
     ContratDEvaluation: "::opti/eval-fn (fn [params iterator-fn model rep]) et ::opti/valid-pars (fn [params iterator-fn model])"
     ContratDIterateur: "iterator-fn (fn [{:nb-in :it :intermediate-criteria :iterations}])"

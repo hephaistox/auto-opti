@@ -563,7 +563,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_opti/crit_comp.cljc
       enum ResultatDeComparaison :: "Résultat de la comparaison du premier critère au second" {
         better :: "Le premier est meilleur"
-        worst :: "Le premier est pire"
+        worse :: "Le premier est pire"
         equal :: "Ils sont équivalents"
         nc :: "Non comparable : un critère ou une composante manque, ou meilleur sur une composante et pire sur une autre (strict)"
       }

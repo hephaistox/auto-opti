@@ -119,7 +119,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     enum ResultatDeComparaison {
       egal = 1                             // :equal
       meilleur = 2                         // :better
-      pire = 3                             // :worst
+      pire = 3                             // :worse
       nonComparable = 4                    // :nc, un critère absent ou des composantes contradictoires (strict)
     }
 

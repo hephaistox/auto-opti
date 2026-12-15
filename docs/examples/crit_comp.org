@@ -1,6 +1,6 @@
 #+title: auto-opti.crit-comp — runnable example
 
-A criteria comparator decides whether solution 1 is =:better=, =:worst= or
+A criteria comparator decides whether solution 1 is =:better=, =:worse= or
 =:equal= to solution 2 given their criteria maps. =crit-comp-fn= looks a
 strategy up in =default-registry= by =:crit-comp-name= and returns a ready
 comparator function =(fn [crit1 crit2] ...)=.

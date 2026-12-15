@@ -42,7 +42,7 @@
                          :b 2
                          :c 100}))
         "If crit1 is better on second criteria")
-    (is (= :worst
+    (is (= :worse
            (direct-eval #::opti{:order [#::opti{:crit-comp-name :smaller
                                                 :crit-name :b}
                                         #::opti{:crit-comp-name :smaller
@@ -116,7 +116,7 @@
                         {:a 3
                          :b 3}))
         "weights makes crit1 better")
-    (is (= :worst
+    (is (= :worse
            (direct-eval #::opti{:weights {:a -10
                                           :b -100}
                                 :crit-comp-name :weighted-sum}
@@ -152,7 +152,7 @@
                          :b 15
                          :c 25}))
         "Equality")
-    (is (= :worst
+    (is (= :worse
            (direct-eval #::opti{:crit-comp-name :strict
                                 :crit-names [:b :a]}
                         {:a 11
@@ -194,7 +194,7 @@
   (testing "smaller"
     (is (= :better (direct-eval #::opti{:crit-comp-name :smaller} 12 20)) "crit1 is smaller")
     (is (= :equal (direct-eval #::opti{:crit-comp-name :smaller} 12 12)) "criteria are equal")
-    (is (= :worst (direct-eval #::opti{:crit-comp-name :smaller} 20 12)) "crit2 is smaller")
+    (is (= :worse (direct-eval #::opti{:crit-comp-name :smaller} 20 12)) "crit2 is smaller")
     (is (= :nc (direct-eval #::opti{:crit-comp-name :smaller} nil 12))
         "nil crit1 is not comparable")
     (is (= :nc (direct-eval #::opti{:crit-comp-name :smaller} 12 nil))
@@ -202,7 +202,7 @@
     (is (= :nc (direct-eval #::opti{:crit-comp-name :smaller} nil nil))
         "two nil are not comparable"))
   (testing "bigger"
-    (is (= :worst (direct-eval #::opti{:crit-comp-name :bigger} 12 20)) "crit2 is bigger")
+    (is (= :worse (direct-eval #::opti{:crit-comp-name :bigger} 12 20)) "crit2 is bigger")
     (is (= :equal (direct-eval #::opti{:crit-comp-name :bigger} 12 12)) "criteria are equal")
     (is (= :better (direct-eval #::opti{:crit-comp-name :bigger} 20 12)) "crit1 is bigger")
     (is (= :nc (direct-eval #::opti{:crit-comp-name :bigger} nil 12)) "nil crit1 is not comparable")
