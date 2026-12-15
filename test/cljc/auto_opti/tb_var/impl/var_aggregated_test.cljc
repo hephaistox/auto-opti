@@ -22,6 +22,13 @@
   (testing "`make` builds a TimeBased delegating to an inner tb-var through an aggregator."
     (let [tb (make-aggregated)] (is (satisfies? opt-tb-protocol/TimeBased tb)))))
 
+(deftest default-test
+  (testing "`default` is the default value of the inner tb-var."
+    (is (= 0 (opt-tb-protocol/default (make-aggregated))))
+    (is (= -666
+           (opt-tb-protocol/default (sut/make (opt-tb-var-additive/make (opt-tb-deltas/make) -666)
+                                              (aggregator)))))))
+
 (deftest measure-and-get-measure-test
   (testing "Buckets inside the same aggregate share the aggregated value."
     (let [tb (-> (make-aggregated)

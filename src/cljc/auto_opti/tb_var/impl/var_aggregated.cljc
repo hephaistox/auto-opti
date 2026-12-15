@@ -9,7 +9,7 @@
 
 (defrecord TbVarAggregated [tb-var aggregator]
   opt-tb-protocol/TimeBased
-    (default [_] (opt-tb-protocol/TimeBased tb-var))
+    (default [_] (opt-tb-protocol/default tb-var))
     (get-measure [_ bucket]
       (when-let [bucket-aggregate (opt-tb-aggregator/bucket-aggregate aggregator bucket)]
         (opt-tb-protocol/get-measure tb-var bucket-aggregate)))
