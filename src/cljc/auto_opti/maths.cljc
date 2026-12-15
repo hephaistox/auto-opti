@@ -33,22 +33,32 @@
 (def interop-min-integer "same as interop-max-integer but for smallest" (- (Math/pow 2 31)))
 
 (def infinity-integer
-  "Returns infinite for integer."
+  "Returns infinite for integer.
+
+  Differs between platforms: the JVM has no infinite integer, so it is `Integer/MAX_VALUE` in clj, and `Infinity` in
+  cljs where every number is a double. Use `interop-max-integer` for a value equal on both."
   #?(:clj Integer/MAX_VALUE
      :cljs js/Infinity))
 
 (def negative-infinity-integer
-  "Returns minus infinite for integer."
+  "Returns minus infinite for integer.
+
+  Differs between platforms: `Integer/MIN_VALUE` in clj, `-Infinity` in cljs, see `infinity-integer`."
   #?(:clj Integer/MIN_VALUE
      :cljs js/-Infinity))
 
 (def infinity-long
-  "Returns infinite for integer."
+  "Returns infinite for long.
+
+  Differs between platforms: the JVM has no infinite long, so it is `Long/MAX_VALUE` in clj, and `Infinity` in cljs
+  where every number is a double."
   #?(:clj Long/MAX_VALUE
      :cljs js/Infinity))
 
 (def negative-infinity-long
-  "Returns minus infinite for integer."
+  "Returns minus infinite for long.
+
+  Differs between platforms: `Long/MIN_VALUE` in clj, `-Infinity` in cljs, see `infinity-long`."
   #?(:clj Long/MIN_VALUE
      :cljs js/-Infinity))
 

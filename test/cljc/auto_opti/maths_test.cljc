@@ -35,6 +35,17 @@
   (is (== 2147483647 sut/interop-max-integer) "Highest integer common to clj and cljs is 2^31-1")
   (is (== -2147483648 sut/interop-min-integer) "Smallest integer common to clj and cljs is -2^31"))
 
+(deftest infinity-integer-test
+  (testing "No infinite integer on the JVM: the platforms differ, as documented"
+    #?(:clj (do (is (= Integer/MAX_VALUE sut/infinity-integer))
+                (is (= Integer/MIN_VALUE sut/negative-infinity-integer))
+                (is (= Long/MAX_VALUE sut/infinity-long))
+                (is (= Long/MIN_VALUE sut/negative-infinity-long)))
+       :cljs (do (is (= js/Infinity sut/infinity-integer))
+                 (is (= js/-Infinity sut/negative-infinity-integer))
+                 (is (= js/Infinity sut/infinity-long))
+                 (is (= js/-Infinity sut/negative-infinity-long))))))
+
 (deftest signum-test
   (is (pos? (sut/signum 10.3)))
   (is (zero? (sut/signum 0.0)))
