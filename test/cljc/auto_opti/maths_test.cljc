@@ -31,6 +31,10 @@
 
 (def ^:private double-compare (partial sut/approx= 0.00001))
 
+(deftest interop-integer-test
+  (is (== 2147483647 sut/interop-max-integer) "Highest integer common to clj and cljs is 2^31-1")
+  (is (== -2147483648 sut/interop-min-integer) "Smallest integer common to clj and cljs is -2^31"))
+
 (deftest signum-test
   (is (pos? (sut/signum 10.3)))
   (is (zero? (sut/signum 0.0)))

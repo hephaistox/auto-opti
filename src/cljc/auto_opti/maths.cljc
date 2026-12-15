@@ -30,7 +30,7 @@
   "Returns same int value that's highest possible and equal for both clj and cljs. For refernce look at Integer/MAX_VALUE clojure interop documentation"
   (- (Math/pow 2 31) 1))
 
-(def interop-min-integer "same as interop-max-integer but for smallest" (- (Math/pow -2 31) 1))
+(def interop-min-integer "same as interop-max-integer but for smallest" (- (Math/pow 2 31)))
 
 (def infinity-integer
   "Returns infinite for integer."
