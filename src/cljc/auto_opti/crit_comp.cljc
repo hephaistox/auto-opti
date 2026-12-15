@@ -29,7 +29,7 @@
 (def default-registry
   "By default, the registry contains most common implementations. See map's keys for their names, and check `:doc` in submap to have a more detailed description."
   {:hierarchise {:doc "Hierarchise the criteria, as defined in order."
-                 :params-schema [:map [:order [:vector :map]]]
+                 :params-schema [:map [::opti/order [:vector :map]]]
                  :f (fn [{::opti/keys [order]}]
                       (let [order (mapv (juxt crit-comp-fn ::opti/crit-name) order)]
                         (fn [crit1 crit2]
@@ -38,7 +38,7 @@
                               (let [res (crit-comp-fn (get crit1 crit-name) (get crit2 crit-name))]
                                 (if (and (seq rorder) (= :equal res)) (recur rorder) res)))))))}
    :weighted-sum {:doc "Weighted sum of criteria."
-                  :params-schema [:map [:weights [:map-of :keyword [:or :int :double]]]]
+                  :params-schema [:map [::opti/weights [:map-of :keyword [:or :int :double]]]]
                   :f (fn [{::opti/keys [weights]}]
                        (let [weights
                              (into {} (remove (fn [[_ v]] (or (nil? v) (zero? v)))) weights)]
@@ -72,7 +72,7 @@
                          (neg? c) :worst))
                      :nc)))}
    :strict {:doc "Strict comparison of multi criteria."
-            :params-schema [:map [:crit-names [:vector :keyword]]]
+            :params-schema [:map [::opti/crit-names [:vector :keyword]]]
             :f (fn [{::opti/keys [crit-names]}]
                  (fn [crit1 crit2]
                    (let [{:keys [worst better]

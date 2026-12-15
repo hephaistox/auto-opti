@@ -1,5 +1,6 @@
 (ns auto-opti.crit-comp-test
   (:require
+   [auto-core.schema    :as core-schema]
    [auto-opti           :as-alias opti]
    [auto-opti.crit-comp :as sut]
    #?(:clj [clojure.test :refer [deftest is testing]]
@@ -207,3 +208,24 @@
                                         :crit-comp-name :smaller}))))
   (testing "The default registry validates against the registry schema names being keywords."
     (is (every? keyword? (keys sut/default-registry)))))
+
+(deftest params-schema-test
+  (testing "Each params-schema validates the qualified keys its comparator reads."
+    (is (nil? (core-schema/validate-data-humanize (get-in sut/default-registry
+                                                          [:hierarchise :params-schema])
+                                                  #::opti{:crit-comp-name :hierarchise
+                                                          :order [#::opti{:crit-comp-name :smaller
+                                                                          :crit-name :a}]})))
+    (is (nil? (core-schema/validate-data-humanize (get-in sut/default-registry
+                                                          [:weighted-sum :params-schema])
+                                                  #::opti{:crit-comp-name :weighted-sum
+                                                          :weights {:a 1
+                                                                    :b 2.5}})))
+    (is (nil? (core-schema/validate-data-humanize (get-in sut/default-registry
+                                                          [:strict :params-schema])
+                                                  #::opti{:crit-comp-name :strict
+                                                          :crit-names [:a :b]}))))
+  (testing "A missing qualified key is reported."
+    (is (some? (core-schema/validate-data-humanize (get-in sut/default-registry
+                                                           [:weighted-sum :params-schema])
+                                                   {:weights {:a 1}})))))
