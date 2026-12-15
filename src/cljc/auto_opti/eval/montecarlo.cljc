@@ -43,12 +43,13 @@
                                                    (-> (/ nb-in it)
                                                        (* 4.0)))
                           :iterations iterations}))
-          (let [x (opt-dstb/draw unif-dst)
-                y (opt-dstb/draw unif-dst)
-                in-circle? (<= (+ (* x x) (* y y)) radius-square)]
-            (if (< it iterations)
-              (recur (inc it) (if in-circle? (inc nb-in) nb-in))
-              (-> (/ nb-in (inc it))
+          (if (< it iterations)
+            (let [x (opt-dstb/draw unif-dst)
+                  y (opt-dstb/draw unif-dst)
+                  in-circle? (<= (+ (* x x) (* y y)) radius-square)]
+              (recur (inc it) (if in-circle? (inc nb-in) nb-in)))
+            (when (pos? it)
+              (-> (/ nb-in it)
                   (* 4.0)))))))))
 
 (def mc-model-schema [:map [:radius :int] [:iterations :int]])

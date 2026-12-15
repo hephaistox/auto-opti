@@ -36,4 +36,4 @@ This =.org= is the runnable source: =bb examples= executes the block below.
 : rep-type           : :seed
 : valid-rep (ok)     : nil
 : valid-rep (bad)    : {:rep {:error {:seed [should be a uuid]}, :schema [:map [:seed :uuid]], :data {:seed not-a-uuid}}}
-: pi approximation   : 3.1426085739142606
+: pi approximation   : 3.14264

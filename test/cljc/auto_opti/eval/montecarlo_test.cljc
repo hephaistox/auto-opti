@@ -27,6 +27,19 @@
                      {:seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fd"})
            @x))
       "iterator call")
+  (is (= 3.08
+         (sut/eval {}
+                   nil
+                   {:radius 100
+                    :iterations 100}
+                   {:seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fd"}))
+      "The estimate is 4 times the share of the drawn points in the circle, here 4 * 77 / 100")
+  (is (nil? (sut/eval {}
+                      nil
+                      {:radius 100
+                       :iterations 0}
+                      {}))
+      "No draw, no estimate")
   (is (nil? (sut/eval nil nil {:radius ""} {})) "radius should be a string")
   (is (nil? (sut/eval nil nil {:iterations ""} {})) "iterations should be a string")
   (is (nil? (sut/eval nil nil {} {:seed nil})) "seed can be skipped"))
