@@ -473,7 +473,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
         }
       }
-      // NOTE: sample/erf (approximation d'Abramowitz et Stegun) double maths.gamma/erf (module CalculNumeriquePortable).
+      // NOTE: sample/erf rend maths.gamma/erf (module CalculNumeriquePortable) : une seule implémentation (#54).
 
     } // module Alea
 

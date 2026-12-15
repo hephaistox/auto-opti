@@ -441,8 +441,9 @@ requirements "Échantillons" scoped-to Echantillons {
     priority should
 
   REQ-ECH-007 "Fonction d'erreur approchée" : ubiquitous
-    source "AC-007-04 ; src/cljc/auto_opti/sample.cljc:erf"
-    :: "Approximation polynomiale d'Abramowitz et Stegun (7.1.26)"
+    source "AC-007-04 ; src/cljc/auto_opti/sample.cljc:erf ; src/cljc/auto_opti/maths/gamma.cljc:erf"
+    :: "Une seule implémentation (#54) : sample/erf rend maths.gamma/erf, approximation de Tchebychev bien plus
+        précise que le polynôme d'Abramowitz et Stegun (7.1.26) qu'elle remplace"
     "auto-opti doit calculer une approximation de la fonction d'erreur erf avec une erreur maximale de 1,5·10^-7."
     priority could
 

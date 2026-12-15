@@ -4,7 +4,8 @@
   Some functions are inspired from `https://github.com/MastodonC/kixi.stats`.
   and optimization tips about `http://hugoduncan.org/criterium/0.4/uberdoc.html`."
   (:require
-   [auto-opti.maths :as opt-maths]))
+   [auto-opti.maths       :as opt-maths]
+   [auto-opti.maths.gamma :as opt-maths-gamma]))
 
 (defn average
   "Compute the average of the collection `coll`.
@@ -59,17 +60,10 @@
 (defn n "Returns the number of elements in the sample" [coll] (count coll))
 
 (defn erf
-  "erf polynomial approximation of `x`.  Maximum error is `1.5e-7.`
-  Handbook of Mathematical Functions: with Formulas, Graphs, and Mathematical Tables. Milton Abramowitz (Editor), Irene A. Stegun (Editor), 7.1.26"
+  "Error function of `x`, the one of `auto-opti.maths.gamma/erf` (Chebyshev approximation, far below the `1.5e-7`
+  maximum error of the Abramowitz and Stegun 7.1.26 polynomial it replaces)."
   [x]
-  (let [x (double x)
-        sign (opt-maths/signum x)
-        x (opt-maths/abs x)
-        a [1.061405429 -1.453152027 1.421413741 -0.284496736 0.254829592 0.0]
-        p 0.3275911
-        t (/ (+ 1.0 (* p x)))
-        value (- 1.0 (* (opt-maths/polynomial-value t a) (opt-maths/exp (- (* x x)))))]
-    (* sign value)))
+  (opt-maths-gamma/erf x))
 
 (defn freq
   "Compute frequencies of element based on their interval"

@@ -74,4 +74,8 @@
   ;
 )
 
-(deftest erf-test (is (= 1.0 (sut/erf 10))) (is (= 0.0 (sut/erf 0))))
+(deftest erf-test
+  (is (= 1.0 (sut/erf 10)))
+  (is (opt-maths/approx= 1e-15 0.0 (sut/erf 0)))
+  (is (opt-maths/approx= 1e-12 0.8427007929497149 (sut/erf 1)) "erf(1), far below the 1.5e-7 error")
+  (is (opt-maths/approx= 1e-12 -0.8427007929497149 (sut/erf -1)) "erf is odd"))
