@@ -61,3 +61,32 @@
   (is (= 97.5 (sut/critical-value (uniform-0-100))) "Two-tailed at 5% by default")
   (is (= 5.0 (sut/critical-value (uniform-0-100) 0.05 :<)) "Left-tailed")
   (is (= 95.0 (sut/critical-value (uniform-0-100) 0.05 :>)) "Right-tailed"))
+
+(deftest valid-distribution-test
+  (is (nil? (sut/valid-distribution #::opti{:a 10
+                                            :b 20}))
+      "Default parameters build a distribution")
+  (is (= {:error :not-found
+          :dstb-name :unknown}
+         (sut/valid-distribution #::opti{:dstb-name :unknown}))
+      "An unknown name is reported")
+  (is (contains? (sut/valid-distribution #::opti{:seed "not-a-uuid"
+                                                 :a 10
+                                                 :b 20})
+                 :prng)
+      "An invalid seed is reported")
+  (is (= {:error :out-of-domain
+          :dstb-name :poisson}
+         (sut/valid-distribution #::opti{:dstb-name :poisson
+                                         :lambda -1}))
+      "Parameters out of the domain are reported"))
+
+(deftest distribution-refused-test
+  (is (nil? (sut/distribution #::opti{:dstb-name :unknown})) "An unknown name builds nothing")
+  (is (nil? (sut/distribution #::opti{:seed "not-a-uuid"
+                                      :a 10
+                                      :b 20}))
+      "An invalid seed builds nothing")
+  (is (nil? (sut/distribution #::opti{:dstb-name :poisson
+                                      :lambda -1}))
+      "Parameters out of the domain build nothing"))
