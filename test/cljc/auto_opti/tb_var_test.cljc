@@ -6,6 +6,14 @@
    [auto-opti        :as-alias opti]
    [auto-opti.tb-var :as sut]))
 
+(deftest tb-var-additive-contiguous-beyond-capacity-test
+  (is (= 7
+         (-> (sut/tb-var-additive-contiguous 0 5)
+             (sut/measure 12 3)
+             (sut/measure 12 4)
+             (sut/get-measure 12)))
+      "A measure beyond the initial capacity extends the storage"))
+
 (deftest tb-var-additive-composition-test
   (is (= 0
          (-> (sut/tb-var-additive-deltas)

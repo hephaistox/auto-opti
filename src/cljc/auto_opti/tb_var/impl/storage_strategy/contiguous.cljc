@@ -40,8 +40,9 @@
                               (filter (partial opt-tb-ss/get-exact this))
                               first)])
     (update-date [_ k f args]
-      (if-let [v (second (find contiguous k))]
-        (ContiguousStrategy. (assoc contiguous k (apply f v args)) n chunk-size)
-        (ContiguousStrategy. (assoc contiguous k (apply f nil args)) (inc n) chunk-size))))
+      (let [contiguous (continuous-accept-k contiguous k chunk-size)]
+        (if-let [v (second (find contiguous k))]
+          (ContiguousStrategy. (assoc contiguous k (apply f v args)) n chunk-size)
+          (ContiguousStrategy. (assoc contiguous k (apply f nil args)) (inc n) chunk-size)))))
 
 (defn make [n] (->ContiguousStrategy (vec (repeat n nil)) 0 2))

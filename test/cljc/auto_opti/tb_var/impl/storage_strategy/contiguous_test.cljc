@@ -92,7 +92,11 @@
          (-> (sut/make 10)
              (opt-tb-ss/update-date 4 (fnil inc 0) [])
              (opt-tb-ss/update-date 4 (fnil inc 0) [])
-             (opt-tb-ss/get-exact 4)))))
+             (opt-tb-ss/get-exact 4))))
+  (testing "An element outside the bounds extends the contiguous."
+    (is (= [nil nil nil :v nil nil]
+           (:contiguous (opt-tb-ss/update-date (sut/make 3) 3 (constantly :v) []))))
+    (is (= 1 (opt-tb-ss/nb-set (opt-tb-ss/update-date (sut/make 3) 3 (constantly :v) []))))))
 
 (deftest occupation-rate-test
   (is (= 0
