@@ -75,17 +75,17 @@
             :params-schema [:map [::opti/crit-names [:vector :keyword]]]
             :f (fn [{::opti/keys [crit-names]}]
                  (fn [crit1 crit2]
-                   (let [{:keys [worst better]
+                   (let [res (map (fn [k] (cmp (get crit1 k) (get crit2 k))) crit-names)
+                         {:keys [worst better]
                           :or {worst 0
                                better 0}}
-                         (->> crit-names
-                              (map (fn [k] (cmp (get crit1 k) (get crit2 k))))
-                              frequencies)]
+                         (frequencies res)]
                      (cond
+                       (some nil? res) :nc
                        (and (zero? worst) (zero? better)) :equal
                        (zero? worst) :better
                        (zero? better) :worst
-                       :else :crit-nc))))}})
+                       :else :nc))))}})
 
 (defn crit-comp-fn
   "Build a `comparator` with a registry and a `crit-comp-name` and return a ready to use function."

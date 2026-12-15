@@ -565,8 +565,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         better :: "Le premier est meilleur"
         worst :: "Le premier est pire"
         equal :: "Ils sont équivalents"
-        nc :: "Non comparable : un critère manque (smaller, bigger)"
-        critNc :: "Non comparable : meilleur sur un critère, pire sur un autre (strict) [:crit-nc]"
+        nc :: "Non comparable : un critère ou une composante manque, ou meilleur sur une composante et pire sur une autre (strict)"
       }
 
       enum EtatDExperimentation :: "Cycle de vie d'une expérimentation [à construire]" {

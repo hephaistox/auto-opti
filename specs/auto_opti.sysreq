@@ -570,8 +570,8 @@ requirements "Comparaison de critères" scoped-to Criteres {
   REQ-CRI-002 "Résultat d'une comparaison" : ubiquitous
     source "AC-009-01 ; src/cljc/auto_opti/crit_comp.cljc:default-registry ; docs/wiki/crit_comp.org"
     :: "Un vocabulaire commun à tous les comparateurs, ordres partiels compris"
-    "auto-opti doit qualifier le premier critère par rapport au second par :better, :worst ou :equal, ou par une
-     valeur de non-comparabilité pour les ordres partiels."
+    "auto-opti doit qualifier le premier critère par rapport au second par :better, :worst ou :equal, ou par la
+     seule valeur de non-comparabilité :nc pour un critère absent ou les ordres partiels."
     priority must
 
   REQ-CRI-003 "Plus petit meilleur" : ubiquitous
@@ -613,9 +613,9 @@ requirements "Comparaison de critères" scoped-to Criteres {
   REQ-CRI-008 "Comparaison stricte" : ubiquitous
     source "AC-009-03 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :strict ; test: test/cljc/auto_opti/crit_comp_test.cljc"
     :: "Dominance de Pareto sur plusieurs composantes, la plus petite valeur étant la meilleure"
-    "auto-opti doit rendre, pour le comparateur :strict sur les composantes ::opti/crit-names, :equal si toutes sont
-     égales, :better si le premier critère n'est pire sur aucune, :worst s'il n'est meilleur sur aucune, et :crit-nc
-     sinon."
+    "auto-opti doit rendre, pour le comparateur :strict sur les composantes ::opti/crit-names, :nc si une composante
+     manque à l'un des critères, sinon :equal si toutes sont égales, :better si le premier critère n'est pire sur
+     aucune, :worst s'il n'est meilleur sur aucune, et :nc sinon."
     priority must
 
   REQ-CRI-009 "Registre de comparateurs documenté" : ubiquitous

@@ -120,8 +120,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       egal = 1                             // :equal
       meilleur = 2                         // :better
       pire = 3                             // :worst
-      nonComparable = 4                    // :nc, un des critères est nil
-      critereNonComparable = 5             // :crit-nc, critères contradictoires (comparaison stricte)
+      nonComparable = 4                    // :nc, un critère absent ou des composantes contradictoires (strict)
     }
 
     // source: src/cljc/auto_opti/prng.cljc (fonction prng)

@@ -172,7 +172,7 @@
                          :b 15
                          :c 25}))
         "Better")
-    (is (= :crit-nc
+    (is (= :nc
            (direct-eval #::opti{:crit-comp-name :strict
                                 :crit-names [:b :a]}
                         {:a 11
@@ -181,7 +181,16 @@
                         {:a 10
                          :b 16
                          :c 25}))
-        "Non comparable"))
+        "Non comparable")
+    (is (= :nc
+           (direct-eval #::opti{:crit-comp-name :strict
+                                :crit-names [:b :a]}
+                        {:a 10
+                         :c 25}
+                        {:a 10
+                         :b 15
+                         :c 25}))
+        "A missing component is not comparable, as for smaller and bigger"))
   (testing "smaller"
     (is (= :better (direct-eval #::opti{:crit-comp-name :smaller} 12 20)) "crit1 is smaller")
     (is (= :equal (direct-eval #::opti{:crit-comp-name :smaller} 12 12)) "criteria are equal")
