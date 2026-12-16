@@ -1,4 +1,4 @@
-{:deps {com.github.hephaistox/auto-build {:git/sha "de75a9701c8181fcbc19c16f067ee97ddc7437a7"}}
+{:deps {com.github.hephaistox/auto-build {:git/sha "76c28bd39833a68acd34a2cb0c1d2bfbe301a949"}}
  :paths []
  :tasks
  {:requires [[auto-build.os.exit-codes] [auto-build.os.exiting :refer [exit]]]
@@ -75,13 +75,11 @@
    :task (-> (build-examples/examples level1-header
                                       "."
                                       (current-task)
-                                      ;; project-specific: which .org files, and in which order
                                       (->> (file-seq (io/file "docs/examples"))
                                            (filter (fn [f]
                                                      (and (str/ends-with? (.getName f) ".org")
                                                           (not= "README.org" (.getName f)))))
                                            (sort-by (fn [f] (.getName f))))
-                                      ;; project-specific: how to run a block file (project classpath via -M)
                                       (fn [tmp]
                                         ["clojure" "-M" "-e" (str "(load-file \"" tmp "\")")]))
              exit)}
