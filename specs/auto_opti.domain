@@ -765,7 +765,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
               rayon is defined and iterations is defined
             } rejects "Modèle invalide : rayon et itérations entiers attendus"
             // NOTE: tire ses points avec une loi uniform sur [-rayon; rayon[, construite par AnnuaireDesLois avec la graine
-            // reçue en paramètre ; fait iterations + 1 tirages.
+            // reçue en paramètre ; tire iterations points, de deux uniformes chacun. Ces itérations sont des
+            // tirages dans une même évaluation, pas des réplications (la réplication est à construire, #30).
           }
         }
       }

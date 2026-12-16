@@ -10,6 +10,8 @@
 (defn eval
   "`x` and `y` are drawn in an uniform distribution in `[-radius;radius]` interval.
 
+  `iterations` is the number of points drawn in this one evaluation: they are draws, not replications.
+
   * So the points at coordinatess (x,y) are in a square of edge `2*radius` and surface `4*radius*radius`.
   * A point is in the circle when its distance from the center of the circle - the origin - is less that radius. This distance is `(square root of x2 + y2)`
 
