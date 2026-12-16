@@ -19,8 +19,8 @@ separate =.clj= copy to keep in sync.
 * Running headlessly — =bb examples=
 
 The examples need no extra classpath: the project's base =:paths= in =deps.edn=
-already include =src/cljc= and =src/clj=, so every =auto-opti.*= namespace
-resolves. For each =docs/examples/*.org=, =bb examples= extracts every
+already include =src/cljc=, =src/clj= and =src/cljs=, so every =auto-opti.*=
+namespace resolves. For each =docs/examples/*.org=, =bb examples= extracts every
 =#+begin_src clojure= block and runs all of a file's blocks in one JVM =clojure=
 process (so they share a single session, like org-babel against one REPL). Each
 block's stdout is then checked against the =#+RESULTS:= that follows it; the task
@@ -37,9 +37,9 @@ The =.org= blocks are executable from Emacs via org-babel. They carry
 =:results output :exports both=, so evaluating a block captures its =println=
 output under =#+RESULTS:=.
 
-The backend must be a *JVM* REPL: the examples lean on =kixi/stats= (JVM-only)
-and on number-crunching that overflows under babashka, so =org-babel-clojure-backend=
-=babashka= will *not* work. Use CIDER:
+The backend must be a *JVM* REPL: the examples are run on the JVM by =bb examples=,
+and they lean on libraries and number-crunching that babashka does not support, so
+=org-babel-clojure-backend= =babashka= will *not* work. Use CIDER:
 
 1. Start the project's nREPL (JVM, full classpath):
    #+begin_src shell

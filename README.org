@@ -30,8 +30,28 @@ Many libraries exist already for all features mentionned here, but:
 - Optimization should be agnostic of any execution environment (cli, backend, frontend, android, 32 vs 64 bits...)
 - The assembly of all of that features is the responsability of the user, so it should not be done in advance. That said, assembly should be a no brainer and documented.
 - That assembly should be the starting point for vizualization components.
+* Development
+The specifications live in =specs/= (=auto_opti.prd=, =.sysreq=, =.domain=, =.arch=). Every workflow goes through [[https://babashka.org][Babashka]] tasks (=bb tasks= lists them):
+
+| Command                | Purpose                                                                                   |
+|------------------------+-------------------------------------------------------------------------------------------|
+| =bb bp=                | Before push: format, lint, auto-build pin, clj tests, cljs tests on Node.js, doc examples |
+| =bb clj-test=          | Clojure tests (=all= to run them all)                                                     |
+| =bb cljs-node-test=    | ClojureScript tests on Node.js                                                            |
+| =bb cljs-browser-test= | ClojureScript tests in a browser                                                          |
+| =bb examples=          | Run =docs/examples/*.org= and check their output                                          |
+| =bb gha=               | The tests run by the CI                                                                   |
+| =bb format=            | Format the sources with zprint                                                            |
+| =bb lint=              | Lint =src= and =test= with clj-kondo                                                      |
+| =bb repl=              | Clojure and ClojureScript REPL (nREPL port 7003)                                          |
+| =bb deps=              | Upgrade the auto-build pin and the Clojure dependencies                                   |
+| =bb deploy=            | Tag a version on a validated commit of =main=                                             |
+| =bb docs=              | Generate the API documentation (codox)                                                    |
+| =bb init=              | Add the wiki repository under =docs/=                                                     |
+
+The CI (=.github/workflows/commit_validation.yml=) fails if the pushed code is not formatted: run =bb bp= before pushing.
 * Wiki
-See more details in the[[https://github.com/hephaistox/auto-opti/wiki][wiki]].
+See more details in the [[https://github.com/hephaistox/auto-opti/wiki][wiki]].
 * LICENCE
 See the license in [[LICENSE.md]].
 
