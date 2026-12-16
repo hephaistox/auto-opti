@@ -11,7 +11,7 @@
     "src/cljc/auto_opti/prng/stateless.cljc": ["interface GenerateurSansEtat"],
     "src/cljc/auto_opti/prng/impl/xoroshiro128.cljc": ["component GenerateursPortables", "interface XoroshiroPortable"],
     "src/cljc/auto_opti/prng/impl/built_in.cljc": ["component GenerateursPortables", "exception NonImplemente"],
-    "src/cljc/auto_opti/prng/impl/test_suites.cljc": ["component SuitesDeTestsDesGenerateurs", "interface SuitesDeQualite"],
+    "test/cljc/auto_opti/prng/impl/test_suites.cljc": ["component SuitesDeTestsDesGenerateurs", "interface SuitesDeQualite"],
     "src/cljc/auto_opti/proba_dist.cljc": ["component Lois", "interface LoisDeProbabilite", "struct ParametresDeLoi"],
     "src/cljc/auto_opti/proba_dist/distribution_protocol.cljc": ["interface ProtocoleDeLoi"],
     "src/cljc/auto_opti/proba_dist/impl/kixi_stats.cljc": ["component AdaptateurKixi", "interface DistributionsKixi"],

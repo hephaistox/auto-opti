@@ -89,20 +89,3 @@
   "Create a thread-unsafe, JVM-optimized xoroshiro128+ `PRNG` seeded with `uuid-seed`."
   [^UUID uuid-seed]
   (->Xoroshiro128Jvm (uuid->state uuid-seed) uuid-seed))
-
-(defn make-generators
-  "Create the raw generator map used for benchmarking and the map-based quality
-  suite. Returns a map of range generators closing over a shared mutable state.
-
-  Prefer `make` for production use (it returns a `PRNG`)."
-  [^UUID uuid-seed]
-  (let [state (uuid->state uuid-seed)]
-    {:state state
-     :seed uuid-seed
-     :meta {:state-bits 128
-            :platform :clojure}
-     :next-double (fn [a b] (xoro-common/next-double-fn xoroshiro-next! state a b))
-     :next-raw (fn [] (xoro-common/next-raw-fn xoroshiro-next! state))
-     :next-int (fn [a b] (xoro-common/next-int-fn xoroshiro-next! state a b))
-     :next-intu (fn [a b]
-                  (xoro-common/next-int-fn-uniformity-efficient xoroshiro-next! state a b))}))

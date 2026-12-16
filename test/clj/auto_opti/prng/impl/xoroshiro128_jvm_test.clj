@@ -1,10 +1,11 @@
 (ns auto-opti.prng.impl.xoroshiro128-jvm-test
   (:require
-   [auto-opti.prng.advanced-tests        :refer [run-advanced-quality-tests]]
-   [auto-opti.prng.impl.test-suites      :as test-suite]
-   [auto-opti.prng.impl.xoroshiro128-jvm :as sut]
-   [clojure.test                         :refer [deftest is testing]]
-   [criterium.core                       :as crit]))
+   [auto-opti.prng.advanced-tests           :refer [run-advanced-quality-tests]]
+   [auto-opti.prng.impl.test-suites         :as test-suite]
+   [auto-opti.prng.impl.xoro-generators-jvm :as xoro-gen]
+   [auto-opti.prng.impl.xoroshiro128-jvm    :as sut]
+   [clojure.test                            :refer [deftest is testing]]
+   [criterium.core                          :as crit]))
 
 (def uuid-1 #uuid "550e8400-e29b-41d4-a716-446655440000")
 (def uuid-2 #uuid "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
@@ -13,9 +14,10 @@
 ;; Quality tests using the map-based shared test suites
 ;; ============================================================================
 
-(deftest test-xoroshiro128-quality (test-suite/run-quality-tests sut/make-generators uuid-1 uuid-2))
+(deftest test-xoroshiro128-quality
+  (test-suite/run-quality-tests xoro-gen/xoroshiro128-generators uuid-1 uuid-2))
 
-(deftest xoro-advanced-test (run-advanced-quality-tests sut/make-generators uuid-1))
+(deftest xoro-advanced-test (run-advanced-quality-tests xoro-gen/xoroshiro128-generators uuid-1))
 
 ;; ============================================================================
 ;; PRNG protocol (the registry-facing `make`) - shared lifecycle suite
@@ -57,7 +59,7 @@
 
 (deftest test-sample-output
   (testing "Display sample output for manual verification"
-    (let [prng (sut/make-generators uuid-1)
+    (let [prng (xoro-gen/xoroshiro128-generators uuid-1)
           gen ((:next-int prng) 0 1000)
           samples (vec (repeatedly 20 gen))]
       (println "Xoroshiro128+ samples (0-1000):" samples)
@@ -69,7 +71,7 @@
 ;; ============================================================================
 
 (deftest ^:benchmark xoro-time-efficiency
-  (let [prng (sut/make-generators uuid-1)]
+  (let [prng (xoro-gen/xoroshiro128-generators uuid-1)]
     (is (< (let [gen ((:next-raw prng))
                  dur (-> (crit/benchmark (gen) {:verbose true})
                          :mean

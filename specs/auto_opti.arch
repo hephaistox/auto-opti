@@ -351,7 +351,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       safe mesurer(1: required VariableTemporelle variable, 2: required Tranche tranche, 3: required ValeurEdn donnee) returns VariableTemporelle :: "measure"
     }
 
-    // source: src/cljc/auto_opti/prng/impl/test_suites.cljc
+    // source: test/cljc/auto_opti/prng/impl/test_suites.cljc
     interface SuitesDeQualite :: "Batteries de tests clojure.test communes aux générateurs" {
       lancerTestsDeQualite(1: required Fonction fabrique, 2: required Graine graine1, 3: required Graine graine2) returns void :: "run-quality-tests"
       lancerTestsDuProtocole(1: required Fonction fabrique, 2: required Graine graine1, 3: required Graine graine2) returns void :: "run-prng-protocol-tests"
@@ -470,9 +470,9 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         requires ValidationDesDonnees
         requires StructuresDeDonnees
       }
-      // source: src/cljc/auto_opti/prng/impl/test_suites.cljc
+      // source: test/cljc/auto_opti/prng/impl/test_suites.cljc
       // NOTE: code de test (clojure.test) livré dans src : appelé seulement par les tests.
-      component SuitesDeTestsDesGenerateurs :: "Batteries de tests des générateurs, dans les sources livrées" {
+      component SuitesDeTestsDesGenerateurs :: "Batteries de tests des générateurs, dans les sources de test (non livrées)" {
         provides SuitesDeQualite
         requires GenerateurAvecEtat
         requires Statistiques
@@ -599,7 +599,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     connect VariablesParTranche.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
     connect VariablesParTranche.StructuresDeDonnees -> AutoCore.StructuresDeDonnees over "Appel de fonction" sync
 
-    // source: src/cljc/auto_opti/prng/impl/test_suites.cljc
+    // source: test/cljc/auto_opti/prng/impl/test_suites.cljc
     connect SuitesDeTestsDesGenerateurs.GenerateurAvecEtat -> GenerateursJvm.GenerateurAvecEtat over "Protocole PRNG (tests)" sync
     connect SuitesDeTestsDesGenerateurs.Statistiques -> Echantillons.Statistiques over "Appel de fonction" sync
 

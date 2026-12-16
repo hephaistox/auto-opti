@@ -217,15 +217,17 @@
 
 (comment
   ;; Example usage - these suites expect the map-based generator API
-  ;; (`make-generators`), not the `PRNG`-returning `make`.
-  (require '[auto-opti.prng.impl.xoroshiro128-jvm :as xoro])
-  (run-advanced-quality-tests xoro/make-generators #uuid "550e8400-e29b-41d4-a716-446655440000")
-  (chi-square-test xoro/make-generators #uuid "550e8400-e29b-41d4-a716-446655440000")
-  (runs-test xoro/make-generators #uuid "550e8400-e29b-41d4-a716-446655440000")
-  (gap-test xoro/make-generators #uuid "550e8400-e29b-41d4-a716-446655440000")
-  (serial-correlation-test xoro/make-generators #uuid "550e8400-e29b-41d4-a716-446655440000")
-  (collision-test xoro/make-generators #uuid "550e8400-e29b-41d4-a716-446655440000")
-  (poker-test xoro/make-generators #uuid "550e8400-e29b-41d4-a716-446655440000")
+  ;; (`xoroshiro128-generators`), not the `PRNG`-returning `make`.
+  (require '[auto-opti.prng.impl.xoro-generators-jvm :as xoro-gen])
+  (run-advanced-quality-tests xoro-gen/xoroshiro128-generators
+                              #uuid "550e8400-e29b-41d4-a716-446655440000")
+  (chi-square-test xoro-gen/xoroshiro128-generators #uuid "550e8400-e29b-41d4-a716-446655440000")
+  (runs-test xoro-gen/xoroshiro128-generators #uuid "550e8400-e29b-41d4-a716-446655440000")
+  (gap-test xoro-gen/xoroshiro128-generators #uuid "550e8400-e29b-41d4-a716-446655440000")
+  (serial-correlation-test xoro-gen/xoroshiro128-generators
+                           #uuid "550e8400-e29b-41d4-a716-446655440000")
+  (collision-test xoro-gen/xoroshiro128-generators #uuid "550e8400-e29b-41d4-a716-446655440000")
+  (poker-test xoro-gen/xoroshiro128-generators #uuid "550e8400-e29b-41d4-a716-446655440000")
   ;; For even more rigorous testing, you can:
   ;; 1. Run TestU01 SmallCrush/Crush/BigCrush (requires C wrapper)
   ;; 2. Run PractRand (requires generating large binary files)

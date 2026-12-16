@@ -107,14 +107,14 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     priority must
 
   REQ-PRN-011 "Entier dans [minimum ; maximum[" : event-driven
-    source "AC-002-01 ; src/cljc/auto_opti/prng.cljc:as-int ; test: src/cljc/auto_opti/prng/impl/test_suites.cljc"
+    source "AC-002-01 ; src/cljc/auto_opti/prng.cljc:as-int ; test: test/cljc/auto_opti/prng/impl/test_suites.cljc"
     :: "Le tirage de base de toute simulation"
     "Quand un utilisateur tire un entier entre un minimum et un maximum, auto-opti doit rendre un entier de
      [minimum ; maximum[ et faire avancer le générateur."
     priority must
 
   REQ-PRN-012 "Double dans [minimum ; maximum[" : event-driven
-    source "AC-002-01 ; src/cljc/auto_opti/prng.cljc:as-double ; test: src/cljc/auto_opti/prng/impl/test_suites.cljc"
+    source "AC-002-01 ; src/cljc/auto_opti/prng.cljc:as-double ; test: test/cljc/auto_opti/prng/impl/test_suites.cljc"
     :: "Le tirage de base des lois continues"
     "Quand un utilisateur tire un double entre un minimum et un maximum, auto-opti doit rendre un double de
      [minimum ; maximum[ et faire avancer le générateur."
@@ -147,7 +147,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-016 "Nouveau générateur depuis la graine" : event-driven
     source "AC-003-01 ; src/cljc/auto_opti/prng/stateful.cljc:from-seed ; test:
-            src/cljc/auto_opti/prng/impl/test_suites.cljc:run-prng-protocol-tests"
+            test/cljc/auto_opti/prng/impl/test_suites.cljc:run-prng-protocol-tests"
     :: "Rejouer la même suite dans un autre générateur, par exemple un par thread"
     "Quand un utilisateur repart de la graine d'un générateur (from-seed), auto-opti doit rendre un nouveau
      générateur, indépendant du premier, qui repart de la graine quel que soit le nombre de tirages déjà faits."
@@ -155,7 +155,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-017 "Remise à zéro" : event-driven
     source "AC-003-01 ; src/cljc/auto_opti/prng/stateful.cljc:reset ; test:
-            src/cljc/auto_opti/prng/impl/test_suites.cljc:run-prng-protocol-tests"
+            test/cljc/auto_opti/prng/impl/test_suites.cljc:run-prng-protocol-tests"
     :: "Rejouer une suite sans reconstruire le générateur"
     "Quand un utilisateur remet un générateur à zéro, auto-opti doit le faire repartir de sa graine, de sorte que les
      tirages suivants rejouent la suite depuis le début."
@@ -178,7 +178,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     priority must
 
   REQ-PRN-020 "Graines différentes, suites différentes" : ubiquitous
-    source "AC-003-04 ; test: src/cljc/auto_opti/prng/impl/test_suites.cljc:test-different-seeds"
+    source "AC-003-04 ; test: test/cljc/auto_opti/prng/impl/test_suites.cljc:test-different-seeds"
     :: "Deux graines distinctes doivent donner deux expériences distinctes"
     "auto-opti doit produire des suites différentes à partir de graines différentes."
     priority must

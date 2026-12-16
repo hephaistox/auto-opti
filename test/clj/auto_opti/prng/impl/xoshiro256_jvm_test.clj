@@ -1,11 +1,12 @@
 (ns auto-opti.prng.impl.xoshiro256-jvm-test
   (:require
-   [auto-opti                          :as-alias opti]
-   [auto-opti.prng                     :as prng]
-   [auto-opti.prng.advanced-tests      :refer [run-advanced-quality-tests]]
-   [auto-opti.prng.impl.test-suites    :as test-suite]
-   [auto-opti.prng.impl.xoshiro256-jvm :as sut]
-   [clojure.test                       :refer [deftest is testing]]))
+   [auto-opti                               :as-alias opti]
+   [auto-opti.prng                          :as prng]
+   [auto-opti.prng.advanced-tests           :refer [run-advanced-quality-tests]]
+   [auto-opti.prng.impl.test-suites         :as test-suite]
+   [auto-opti.prng.impl.xoro-generators-jvm :as xoro-gen]
+   [auto-opti.prng.impl.xoshiro256-jvm      :as sut]
+   [clojure.test                            :refer [deftest is testing]]))
 
 (def uuid-1 #uuid "550e8400-e29b-41d4-a716-446655440000")
 (def uuid-2 #uuid "6ba7b810-9dad-11d1-80b4-00c04fd430c8")
@@ -14,9 +15,10 @@
 ;; Quality tests using the map-based shared test suites
 ;; ============================================================================
 
-(deftest test-xoshiro256-quality (test-suite/run-quality-tests sut/make-generators uuid-1 uuid-2))
+(deftest test-xoshiro256-quality
+  (test-suite/run-quality-tests xoro-gen/xoshiro256-generators uuid-1 uuid-2))
 
-(deftest xoro-advanced-test (run-advanced-quality-tests sut/make-generators uuid-1))
+(deftest xoro-advanced-test (run-advanced-quality-tests xoro-gen/xoshiro256-generators uuid-1))
 
 ;; ============================================================================
 ;; PRNG protocol (the registry-facing `make`) - shared lifecycle suite

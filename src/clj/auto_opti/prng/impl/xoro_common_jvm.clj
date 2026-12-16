@@ -71,33 +71,3 @@
   "Map a raw 64-bit `x` to a double in `[a; a+range[`."
   ^double [^long x ^double a ^double range]
   (+ a (* (long->unit-float:alt x) range)))
-
-;; ********************************************************************************
-;; Generator factories - build a no-arg generator closing over the mutable state.
-;; `next!` mutates `state` and returns the raw 64-bit value.
-
-(defn next-raw-fn
-  "Create a function generating raw integers in `[0; Integer/MAX_VALUE[`."
-  [next! ^longs state]
-  (fn []
-    (let [x (long (next! state))] (bit-and (unsigned-bit-shift-right x 33) Integer/MAX_VALUE))))
-
-(defn next-int-fn
-  "Create a function generating integers in range `[a; b[`.
-
-  Trade-off version favouring speed over strict uniformity."
-  [next! ^longs state ^long a ^long b]
-  (let [range (long (- b a))] (fn [] (raw->int (long (next! state)) a range))))
-
-(defn next-int-fn-uniformity-efficient
-  "Create a function generating integers in range `[a; b[`.
-
-  This version is efficient regarding uniformity."
-  [next! ^longs state ^long a ^long b]
-  (let [range (long (- b a))]
-    (fn [] (let [x (long (next! state)) r (remainder-unsigned x range)] (+ a r)))))
-
-(defn next-double-fn
-  "Create a function generating doubles in range `[a; b[`."
-  [next! ^longs state ^double a ^double b]
-  (let [range (double (- b a))] (fn [] (raw->double (long (next! state)) a range))))
