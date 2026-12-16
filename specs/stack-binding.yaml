@@ -87,10 +87,10 @@ libraries:
   autoCore:         { lib: com.github.hephaistox/auto-core, version: "git c170d425edcae7730253994382bf3960ed5e247f (2025-11-17)", hephaistoxDir: "../auto_core", usage: "auto-core.schema/validate-data-humanize, auto-core.data.map/get-key-or-before|after" }
   schemas:          { lib: metosin/malli, version: "0.20.0, transitive par auto-core", usage: "aucun require direct ; schémas en données" }
   xoroshiro:        { lib: thedavidmeister/xoroshiro128, version: "1.1.3", usage: "GenerateursPortables, Mathematiques (long->unit-float)" }
-  longPortable:     { lib: thedavidmeister/cljc-long, version: "1.0.1-SNAPSHOT (20171121), transitive par xoroshiro128", usage: "requise directement par prng.stateful et prng.impl.xoroshiro128 sans être déclarée" }
+  longPortable:     { lib: thedavidmeister/cljc-long, version: "1.0.0, déclarée (la version publiée, au lieu du SNAPSHOT que tire xoroshiro128)", usage: "entiers 64 bits en JavaScript, requise par prng.stateful et prng.impl.xoroshiro128" }
   lois:             { lib: kixi/stats, version: "0.5.8", usage: "AdaptateurKixi, 17 lois du registre" }
-  benchmark:        { lib: criterium/criterium, version: "0.4.6", usage: "tests seulement (xoroshiro128_jvm_test) ; déclarée dans :deps, donc reçue par les consommateurs" }
-  graphiques:       { lib: com.hypirion/clj-xchart, version: "0.2.0", usage: "aucune hors blocs (comment …) des tests ; déclarée dans :deps" }
+  benchmark:        { lib: criterium/criterium, version: "0.4.6", usage: "tests seulement (xoroshiro128_jvm_test) ; alias :test-clj et :cljs-deps, plus reçue par les consommateurs" }
+  graphiques:       { lib: com.hypirion/clj-xchart, version: "0.2.0", usage: "aucune hors blocs (comment …) des tests ; alias :cljs-deps (REPL), plus reçue par les consommateurs" }
 
 # Bibliothèques des alias (développement, tests, CI)
 outillage:
