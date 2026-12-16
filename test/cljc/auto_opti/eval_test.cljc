@@ -60,11 +60,35 @@
                           :iterations nil}
                          {:seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fe"}))))))
 
-(deftest eval-map-test
+(deftest valid-eval-test
+  (is (nil? (sut/valid-eval :montecarlo-pi
+                            nil
+                            nil
+                            {:radius 100
+                             :iterations 100}))
+      "A valid evaluation")
   (is (= {:error :not-found
           :kw :non-existing}
-         (sut/eval-map :non-existing {} nil {:seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fe"}))
-      "A missing one is ok")
+         (sut/valid-eval :non-existing {} nil {:radius 100}))
+      "An unknown name is reported")
+  (is (contains? (sut/valid-eval :montecarlo-pi
+                                 nil
+                                 nil
+                                 {:radius "r"
+                                  :iterations 100})
+                 :model)
+      "Refused parameters are reported, field by field"))
+
+(deftest eval-map-test
+  (is (nil?
+       (sut/eval-map :non-existing {} nil {:seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fe"}))
+      "An unknown evaluation builds nothing")
+  (is (nil? (sut/eval-map :montecarlo-pi
+                          nil
+                          nil
+                          {:radius "r"
+                           :iterations 100}))
+      "Refused parameters build nothing")
   (is (let [eval-fn (sut/eval-map :montecarlo-pi
                                   nil
                                   nil

@@ -4,6 +4,7 @@
   It contains also a `registry` mechanism that users should enrich."
   (:refer-clojure :exclude [eval])
   (:require
+   [auto-core.log             :as core-log]
    [auto-opti                 :as-alias opti]
    [auto-opti.eval.montecarlo :as opt-montecarlo]))
 
@@ -42,17 +43,27 @@
            :valid-pars opt-montecarlo/valid-pars
            :eval-fn opt-montecarlo/eval}})
 
+(defn valid-eval
+  "Check that the evaluation `kw` can be built with `params`, `iterator-fn` and `model`.
+
+  Returns `nil` when valid; otherwise `{:error :not-found :kw kw}` when `kw` is absent from the registry, or the
+  errors of the evaluation's `valid-pars`, field by field."
+  ([kw params iterator-fn model] (valid-eval kw registry params iterator-fn model))
+  ([kw registry params iterator-fn model]
+   (if-let [valid-pars (get-in registry [kw ::opti/valid-pars])]
+     (valid-pars params iterator-fn model)
+     {:error :not-found
+      :kw kw})))
+
 (defn eval-map
   "Build an evaluation for keyword
   
-  Returns a function that evaluates a unique parameter - the representation and returns a solution."
+  Returns a function that evaluates a unique parameter - the representation and returns a solution.
+  Returns nil and logs a warning when the evaluation is not built, see `valid-eval`."
   ([kw params iterator-fn model] (eval-map kw registry params iterator-fn model))
   ([kw registry params iterator-fn model]
-   (let [{::opti/keys [eval-fn valid-pars]} (get registry kw)]
-     (if valid-pars
-       (let [err (valid-pars params iterator-fn model)]
-         (if err err (partial eval-fn params iterator-fn model)))
-       {:error :not-found
-        :kw kw}))))
+   (if-let [err (valid-eval kw registry params iterator-fn model)]
+     (do (core-log/warn-data err "evaluation not built, see `auto-opti.eval/valid-eval`") nil)
+     (partial (get-in registry [kw ::opti/eval-fn]) params iterator-fn model))))
 
 
