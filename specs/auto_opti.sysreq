@@ -8,9 +8,9 @@
 // Le système nommé dans les énoncés est « auto-opti » : la bibliothèque clj/cljs/cljc de briques d'optimisation
 // discrète et de simulation (générateurs, lois, statistiques, critères, évaluations, variables temporelles),
 // agnostique de toute technologie de rendu ou de solveur.
-// Hors périmètre, sans exigence : générateur de scénarios (#32) et programmation linéaire (#36), projets Automaton à
-// part. L'exécution distribuée (#34) et l'artefact d'expérience (#35) sont dans auto-opti (REQ-EXE-003,
-// REQ-EXE-009 à REQ-EXE-012).
+// Hors périmètre, sans exigence : générateur de scénarios (hephaistox/hephaistox#57) et programmation linéaire
+// (hephaistox/hephaistox#58), projets Automaton à part. L'exécution distribuée (#34) et l'artefact d'expérience
+// (#35) sont dans auto-opti (REQ-EXE-003, REQ-EXE-009 à REQ-EXE-012).
 // Contextes : Générateurs pseudo-aléatoires (PRN), Lois de probabilité (LOI), Échantillons (ECH), Mathématiques
 // portables (MAT), Comparaison de critères (CRI), Évaluations (EVA), Représentations et annuaire typé (REP), Variables
 // temporelles (VTB), Optimiseurs (OPT), Graines par adresse (GRA), Exécution et traces (EXE),

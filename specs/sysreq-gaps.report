@@ -59,7 +59,7 @@ Tests sans exigence : aucun test de comportement ; les tests d'outillage (rotl, 
   long->unit-float:alt) relèvent de REQ-PRN-022.
 Issues reprises comme exigences « à construire » : #25, #26, #27, #28, #29, #30, #31, #33, #37 (26 exigences).
 Issue #38 : corrigée par le commit 1bf0342 (REQ-PRN-014) mais encore ouverte sur GitHub.
-Hors périmètre, sans exigence : #32 (générateur de scénarios), #36 (programmation linéaire), projets Automaton à part.
+Hors périmètre, sans exigence : hephaistox/hephaistox#57 (générateur de scénarios), hephaistox/hephaistox#58 (programmation linéaire), projets Automaton à part.
 
 ## Requirement Quality
 Total requirements: 164 (fonctionnelles : 146, non fonctionnelles : 18) — au 2026-12-11

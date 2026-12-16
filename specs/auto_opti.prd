@@ -39,7 +39,7 @@ product "auto-opti" {
   non-goals {
     "Porter les vraies évaluations métier (décodage d'une représentation, simulation, programmation linéaire) — elles vivent dans les projets qui les utilisent ; auto-opti n'en garde qu'un exemple qui illustre le contrat (décision du 2026-12-08, #28)"
     "Fournir un moteur de simulation (ordonnanceur d'événements, ressources, sémaphores) — cela relève d'auto-sim"
-    "Générer des scénarios ou résoudre des programmes linéaires — projets Automaton à part (décisions du 2026-12-08, #32 et #36)"
+    "Générer des scénarios ou résoudre des programmes linéaires — projets Automaton à part (hephaistox/hephaistox#57 et #58)"
     "Le job shop, ni comme famille de problèmes ni comme validation (reproduire les résultats de la thèse) — il relève du dépôt auto-js (décision du 2026-12-08, #25)"
     "Faire dépendre le noyau portable (cljc) d'une technologie de rendu ou d'un solveur — il fournit des briques agnostiques que l'utilisateur assemble ; le rendu, lui, vit dans la couche Rendu web (cljs) du même projet (décision 0, précisée le 2026-12-11)"
     "Fournir un hasard sûr pour la cryptographie (clés, jetons, sels, nonces) — les générateurs sont prévisibles par construction (tasks.org, tâche 11)"
@@ -1100,12 +1100,12 @@ product "auto-opti" {
     constrains "FEAT-006"
   }
 
-  // Source : décisions du 2026-12-08 sur les issues #32 et #36
+  // Source : hephaistox/hephaistox#57 et #58
   constraint "Factories de scénarios et solveurs hors d'auto-opti" {
     statement "auto-opti porte l'entité Scénario et sa manipulation commune (contrat commun à tous les scénarios) ; en
                revanche, les factories spécialisées qui construisent un scénario concret (job shop…) et les solveurs
                (programmation linéaire) restent des projets Automaton à part — auto-opti peut appeler un solveur via
-               l'adaptateur REST (FEAT-012). Les issues #32 et #36 concernent ces projets externes"
+               l'adaptateur REST (FEAT-012). Les issues hephaistox/hephaistox#57 et #58 concernent ces projets externes"
     source organizational
     constrains "FEAT-006", "FEAT-011", "FEAT-012"
   }
