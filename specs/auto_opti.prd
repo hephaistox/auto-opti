@@ -1146,8 +1146,8 @@ product "auto-opti" {
 
   // Source : wiki hephaistox, home.org, « Repositories »
   constraint "Bibliothèque Automaton publique et indépendante" {
-    statement "Comme toute bibliothèque automaton, auto-opti est publique, open source, publiée sur Clojars, et aussi
-               indépendante que possible des autres bibliothèques : il ne dépend que d'auto-core parmi elles"
+    statement "Comme toute bibliothèque automaton, auto-opti est publique, open source, consommée par sha git depuis
+               GitHub, et aussi indépendante que possible des autres bibliothèques : il ne dépend que d'auto-core parmi elles"
     source organizational
     constrains "FEAT-013"
   }

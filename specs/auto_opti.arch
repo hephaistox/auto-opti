@@ -86,8 +86,8 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
   externalSystem Criterium :: "Mesure de performance sur la JVM ; requise par un test seulement" {
     provides MesureDePerformance
   }
-  // source: .github/workflows/deploy_clojar.yml
-  externalSystem Clojars :: "Dépôt Maven de bibliothèques Clojure" {
+  // source: bb.edn (deploy), deps.edn des consommateurs
+  externalSystem DepotGitHub :: "Dépôt git d'auto-opti sur GitHub : les consommateurs épinglent un commit de main par :git/sha" {
     provides PublicationDeBibliotheque
   }
   // Le Rendu web (à construire) est bâti sur le socle, comme Agora, et aligné sur sa stack et ses versions.
@@ -393,7 +393,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     interface MesureDePerformance :: "criterium.core" {
       mesurer(1: required Fonction expression) returns ValeurEdn
     }
-    // source: .github/workflows/deploy_clojar.yml
+    // source: bb.edn (deploy)
     interface PublicationDeBibliotheque {
       publier(1: required string version) returns void
     }
@@ -503,7 +503,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       }
     }
 
-    // source: .github/workflows/commit_validation.yml, .github/workflows/deploy_clojar.yml, bb.edn
+    // source: .github/workflows/commit_validation.yml, bb.edn
     container ChaineCI :: "Workflows GitHub Actions du dépôt d'auto-opti ; fichiers copiés d'auto-build (ext_src.edn)"
         technology "GitHub Actions, Ubuntu, Java 21, Node.js" {
       // source: .github/workflows/commit_validation.yml
@@ -514,8 +514,8 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         requires VariablesTemporelles
         requires MesureDePerformance
       }
-      // source: .github/workflows/deploy_clojar.yml
-      component PublicationClojars :: "Sur chaque étiquette : publication sur Clojars" {
+      // source: bb.edn (deploy, auto-build.tasks.deploy)
+      component PublicationParEtiquette :: "bb deploy : étiquette de version posée sur un commit de main validé par Commit validation, poussée sur GitHub" {
         requires PublicationDeBibliotheque
       }
     }
@@ -609,7 +609,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     connect ValidationDesCommits.LoisDeProbabilite -> Lois.LoisDeProbabilite over "Tests Clojure et ClojureScript" sync
     connect ValidationDesCommits.VariablesTemporelles -> VariablesParTranche.VariablesTemporelles over "Tests Clojure et ClojureScript" sync
     connect ValidationDesCommits.MesureDePerformance -> Criterium.MesureDePerformance over "Chargement du test xoroshiro128-jvm" sync
-    connect PublicationClojars.PublicationDeBibliotheque -> Clojars.PublicationDeBibliotheque over "clojars-publish-action" sync
+    connect PublicationParEtiquette.PublicationDeBibliotheque -> DepotGitHub.PublicationDeBibliotheque over "git push de l'étiquette" sync
 
     // =========================================================================
     // Déploiement

@@ -30,7 +30,7 @@
     "src/clj/auto_opti/prng/impl/xoshiro256_jvm.clj": ["component GenerateursJvm"],
     "src/cljs/auto_opti/prng/impl/xoroshiro128_js.cljs": ["component GenerateurJs"],
     ".github/workflows/commit_validation.yml": ["container ChaineCI", "component ValidationDesCommits", "environment integrationContinue"],
-    ".github/workflows/deploy_clojar.yml": ["component PublicationClojars", "externalSystem Clojars"],
+    "bb.edn (deploy)": ["component PublicationParEtiquette", "externalSystem DepotGitHub"],
     "../auto_sim/deps.edn": ["externalSystem AutoSim"],
     "../auto_js/deps.edn": ["externalSystem AutoJs"]
   }
