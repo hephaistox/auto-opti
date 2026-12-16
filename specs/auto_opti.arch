@@ -237,7 +237,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       safe lireReel(1: required ValeurEdn generateur, 2: required double a, 3: required double b) returns double :: "peek-double"
     }
 
-    // source: src/cljc/auto_opti/proba_dist.cljc
+    // source: src/cljc/auto_opti/proba_dist.cljc, src/cljc/auto_opti/random_value.cljc
     interface LoisDeProbabilite :: "auto-opti.proba-dist : construction d'une loi par registre, adossée à un générateur" {
       safe registre() returns map<Nom, Fonction>
         :: "distribution-registry : 23 lois ; uniform, uniform-int, normal, normal-integer, exponential, categorical maison, les autres via kixi.stats"
@@ -251,6 +251,10 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       safe mediane(1: required Loi loi) returns double
       safe cumulative(1: required Loi loi, 2: required double x) returns double
       resoudre(1: required ValeurEdn loiOuNombre) returns ValeurEdn :: "resolve : tire une loi, rend un nombre tel quel"
+      creerValeurAleatoire(1: required ValeurEdn description) returns ValeurEdn
+        :: "auto-opti.random-value/random-value : une map décrit une loi, toute autre valeur un littéral"
+      lireValeurAleatoire(1: required ValeurEdn valeurAleatoire) returns ValeurEdn
+        :: "auto-opti.random-value/value : le littéral, ou un nouveau tirage"
     }
 
     // source: src/cljc/auto_opti/proba_dist/distribution_protocol.cljc (defprotocol Distribution)
@@ -417,7 +421,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         requires XoroshiroPortable
         requires FonctionsMathematiques
       }
-      // source: src/cljc/auto_opti/proba_dist.cljc, proba_dist/registry.cljc, proba_dist/impl/{factory,uniform,uniform_integer,normal,exponential,category}.cljc
+      // source: src/cljc/auto_opti/proba_dist.cljc, random_value.cljc, proba_dist/registry.cljc, proba_dist/impl/{factory,uniform,uniform_integer,normal,exponential,category}.cljc
       component Lois :: "API, registre et lois maison (uniforme, uniforme entière, normale, normale entière, exponentielle, catégorielle)" {
         provides LoisDeProbabilite
         provides ProtocoleDeLoi

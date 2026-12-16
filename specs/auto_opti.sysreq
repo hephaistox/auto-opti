@@ -386,6 +386,15 @@ requirements "Lois de probabilité" scoped-to Lois {
      pour un test bilatéral, α pour un test à gauche et 1-α pour un test à droite, avec α = 0,05 et un test bilatéral
      par défaut."
     priority could
+
+  REQ-LOI-022 "Valeur aléatoire ou littérale" : event-driven
+    depends-on REQ-LOI-001
+    source "AC-004-07 ; src/cljc/auto_opti/random_value.cljc:random-value, value ; issue #91 ; test:
+            test/cljc/auto_opti/random_value_test.cljc:random-value-test"
+    :: "Une durée ou une grandeur de modèle est un littéral ou une loi, lue sans test à chaque lecture"
+    "Quand un utilisateur construit une valeur aléatoire, auto-opti doit en faire une loi si elle est décrite par une
+     map de paramètres et un littéral sinon, puis rendre à chaque lecture un nouveau tirage de la loi ou le littéral."
+    priority must
 }
 
 // -----------------------------------------------------------------------------

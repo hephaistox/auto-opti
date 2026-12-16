@@ -1,0 +1,28 @@
+#+title: auto-opti.random-value — runnable example
+
+A =random-value= is either a literal or a draw of a distribution: a
+parameter map describes a distribution (see =auto-opti.proba-dist=), any
+other value is a literal. =value= reads it the same way in both cases,
+the choice being made once, when the random value is built.
+
+This =.org= is the runnable source: =bb examples= executes the block below.
+
+#+begin_src clojure :results output :exports both
+(require '[auto-opti.random-value :as rv])
+(println "=== auto-opti.random-value ===")
+(let [duration (rv/random-value 12)]
+  (println "literal duration 3 values:" (repeatedly 3 #(rv/value duration))))
+(let [duration (rv/random-value #:auto-opti{:dstb-name :uniform-int
+                                             :a 3
+                                             :b 9
+                                             :seed #uuid "55008b82-85ca-4439-a629-89e227b4a565"})]
+  (println "drawn duration 3 values  :" (repeatedly 3 #(rv/value duration))))
+(let [color (rv/random-value :red)]
+  (println "literal category         :" (rv/value color)))
+#+end_src
+
+#+RESULTS:
+: === auto-opti.random-value ===
+: literal duration 3 values: (12 12 12)
+: drawn duration 3 values  : (5 5 7)
+: literal category         : :red

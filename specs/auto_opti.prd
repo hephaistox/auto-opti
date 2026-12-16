@@ -347,6 +347,7 @@ product "auto-opti" {
           AC-004-04 "Un nom de loi absent du registre ne construit rien et renvoie nil, sans lever d'exception, en journalisant un avertissement (règle générale : mal configuré → nil + warn, on poursuit)"
           AC-004-05 "L'utilisateur ajoute ses lois à un registre qui offre déjà les lois courantes ; toute loi offre tirage, médiane, fonction de répartition, minimum, maximum et quantiles"
           AC-004-06 "Les lois non codées dans auto-opti viennent de kixi-stats ; une loi aux paramètres hors domaine n'est pas construite"
+          AC-004-07 "Une valeur aléatoire est une loi ou un littéral, lue de la même façon dans les deux cas"
         }
       }
       US-005 "En tant que développeur, je veux tirer les lois courantes de la simulation." {

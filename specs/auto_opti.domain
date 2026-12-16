@@ -43,7 +43,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // #########################################################################
     // Aléa : graines, générateurs pseudo-aléatoires, lois de probabilité
     // #########################################################################
-    module Alea :: "Générateurs pseudo-aléatoires, lois de probabilité et statistiques descriptives [auto-opti.prng, auto-opti.proba-dist, auto-opti.sample]" {
+    module Alea :: "Générateurs pseudo-aléatoires, lois de probabilité, valeurs aléatoires et statistiques descriptives [auto-opti.prng, auto-opti.proba-dist, auto-opti.random-value, auto-opti.sample]" {
       exposes { TirerAuHasard }
       requires { LoisTierces }
 
@@ -315,21 +315,21 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_opti/proba_dist.cljc (resolve)
-      value ValeurAleatoire :: "Une constante ou une loi, là où le code accepte l'une ou l'autre ; un nombre ou une catégorie (Tirage) [resolve]" {
+      // source: src/cljc/auto_opti/random_value.cljc
+      value ValeurAleatoire :: "Un littéral ou une loi, lus de la même façon ; le choix est fait une fois, à la construction [random-value]" {
         fields {
-          constante : Tirage optional
+          litteral : Tirage optional
           loi : LoiDeProbabilite optional
         }
         operations {
-          resoudre() : Tirage :: "La constante, ou un tirage de la loi (nombre ou catégorie) [auto-opti.proba-dist/resolve]" {
+          valeur() : Tirage :: "Le littéral, ou un nouveau tirage de la loi (nombre ou catégorie) [auto-opti.random-value/value]" {
             unsafe
-            returns constante ?: loi.tirer()
+            returns litteral ?: loi.tirer()
           }
         }
         invariants {
-          constanteOuLoi :: "Une valeur aléatoire est soit une constante, soit une loi" {
-            (constante is defined and loi is not defined) or (constante is not defined and loi is defined)
+          litteralOuLoi :: "Une valeur aléatoire est soit un littéral, soit une loi" {
+            (litteral is defined and loi is not defined) or (litteral is not defined and loi is defined)
             enforcement rejection
           }
         }
