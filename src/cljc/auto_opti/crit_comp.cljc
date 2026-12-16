@@ -1,6 +1,7 @@
 (ns auto-opti.crit-comp
   "Use criteria comparator to compare two solutions."
   (:require
+   [auto-core.log                :as core-log]
    [auto-opti                    :as-alias opti]
    [auto-opti.maths.weighted-sum :as opt-weighted-sum]))
 
@@ -87,11 +88,26 @@
                        (zero? better) :worse
                        :else :nc))))}})
 
+(defn valid-crit-comp
+  "Check that `crit-comp-pars` builds a comparator.
+
+  Returns `nil` when valid; otherwise `{:error :not-found :crit-comp-name crit-comp-name}` when the name is absent
+  from the registry."
+  [{::opti/keys [registry crit-comp-name]}]
+  (when-not (contains? (or registry default-registry) crit-comp-name)
+    {:error :not-found
+     :crit-comp-name crit-comp-name}))
+
 (defn crit-comp-fn
-  "Build a `comparator` with a registry and a `crit-comp-name` and return a ready to use function."
+  "Build a `comparator` with a registry and a `crit-comp-name` and return a ready to use function.
+
+  Returns nil and logs a warning when the comparator is not built, see `valid-crit-comp`."
   [{::opti/keys [registry crit-comp-name]
     :as crit-comp-pars}]
-  (when-let [f (-> (or registry default-registry)
-                   (get crit-comp-name)
-                   (get :f))]
-    (f crit-comp-pars)))
+  (if-let [f (-> (or registry default-registry)
+                 (get crit-comp-name)
+                 (get :f))]
+    (f crit-comp-pars)
+    (do (core-log/warn-data (valid-crit-comp crit-comp-pars)
+                            "comparator not built, see `auto-opti.crit-comp/valid-crit-comp`")
+        nil)))

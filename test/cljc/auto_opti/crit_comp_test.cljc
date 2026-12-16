@@ -215,6 +215,15 @@
   (testing "An explicit empty registry yields no comparator even for a known name."
     (is (nil? (sut/crit-comp-fn #::opti{:registry {}
                                         :crit-comp-name :smaller}))))
+  (testing "The detailed refusal comes from valid-crit-comp."
+    (is (nil? (sut/valid-crit-comp #::opti{:crit-comp-name :smaller})))
+    (is (= {:error :not-found
+            :crit-comp-name :does-not-exist}
+           (sut/valid-crit-comp #::opti{:crit-comp-name :does-not-exist})))
+    (is (= {:error :not-found
+            :crit-comp-name :smaller}
+           (sut/valid-crit-comp #::opti{:registry {}
+                                        :crit-comp-name :smaller}))))
   (testing "The default registry validates against the registry schema names being keywords."
     (is (every? keyword? (keys sut/default-registry)))))
 
