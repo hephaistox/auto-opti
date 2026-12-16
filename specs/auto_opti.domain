@@ -10,7 +10,7 @@
 // aux clés « ::opti/… » ; un nom absent de l'annuaire ne lève pas d'erreur, le constructeur renvoie nil.
 // Les identifiants Specy sont en ASCII ; les textes et commentaires sont en français.
 // Hors périmètre (décisions prises) : les vraies évaluations, la simulation, le générateur de scénarios, la
-// programmation linéaire, le job shop et les gammes (déplacées vers auto-sim).
+// programmation linéaire, le job shop et les gammes.
 // Concepts prévus sans code, mentionnés seulement : adresse (#27), annuaire typé complet (#29), évaluation de
 // critère (#30), graine par adresse (#31), réplication.
 

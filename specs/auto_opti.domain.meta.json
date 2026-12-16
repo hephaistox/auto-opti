@@ -39,7 +39,6 @@
     "src/cljc/auto_opti/tb_var/impl/aggregator_item.cljc": ["value ElementDAgregateur"],
     "src/cljc/auto_opti/tb_var/impl/aggregates.cljc": ["value Agregateur", "domain service FabriqueDeVariablesTemporelles"],
     "src/cljc/auto_opti/tb_var/impl/aggregator.cljc": ["value Agregateur"],
-    "src/cljc/auto_opti/routings.cljc": ["value OperationDeGamme", "value Gamme", "value ModeleDeGammes"],
     "src/cljc/auto_opti/maths.cljc": ["NOTE outillage numérique, non modélisé"],
     "src/cljc/auto_opti/maths/gamma.cljc": ["NOTE outillage numérique, non modélisé"],
     "src/cljc/auto_opti/maths/weighted_sum.cljc": ["NOTE outillage numérique, non modélisé"]

@@ -22,7 +22,6 @@ conventions:
     Evaluateur: auto-opti.eval, auto-opti.eval.montecarlo
     Representations: auto-opti.rep
     VariablesParSeau: auto-opti.tb-var, auto-opti.tb-var.protocol, auto-opti.tb-var.impl.var-additive, auto-opti.tb-var.impl.var-latest, auto-opti.tb-var.impl.var-aggregated, auto-opti.tb-var.impl.aggregate, auto-opti.tb-var.impl.aggregates, auto-opti.tb-var.impl.aggregator, auto-opti.tb-var.impl.aggregator-item, auto-opti.tb-var.impl.storage-strategy, auto-opti.tb-var.impl.storage-strategy.deltas, auto-opti.tb-var.impl.storage-strategy.contiguous
-    GammesGeneriques: auto-opti.routings
     SuitesDeTestsDesGenerateurs: auto-opti.prng.impl.test-suites
     DescenteIterative: auto-opti.iterative.descent
     GenerateursJvm: auto-opti.prng.impl.xoroshiro128-jvm, auto-opti.prng.impl.xoshiro256-jvm, auto-opti.prng.impl.xoro-common-jvm
@@ -44,7 +43,6 @@ conventions:
     TypesDeRepresentation: "auto-opti.rep/valid-rep ; registre registry"
     VariablesTemporelles: "fonctions publiques d'auto-opti.tb-var"
     ProtocoleDeVariableTemporelle: "defprotocol auto-opti.tb-var.protocol/TimeBased (default, get-measure, get-measures, measure)"
-    Gammes: "fonctions publiques d'auto-opti.routings"
     SuitesDeQualite: "fonctions d'auto-opti.prng.impl.test-suites (clojure.test)"
   # Protocole interne, non modélisé comme interface (détail de niveau 4)
   protocolesInternes:
@@ -138,15 +136,3 @@ actionsGitHub:
   cache:          { action: actions/cache, version: "v4" }
   statutGit:      { action: CatChen/check-git-status-action, version: "v1.4.4 (d75bdbea704869e2a3b01111b4a82c49e9bd348d)" }
   clojars:        { action: jlesquembre/clojars-publish-action, version: "v0.3 (89a4eb7bdbe1270621e6643250afce152701699e)" }
-
-# Consommateurs réels (grep auto-opti, 2026-12-08)
-consommateurs:
-  auto-sim:
-    main: "0b0fb5a — aucune dépendance à auto-opti"
-    simplify: "60d0a42 — :git/sha fbcce94ddf956794c27c90387b2a9f975560eb25 (sur main local d'auto-opti, absent de origin/main)"
-    wip: "4d936f8, branche locale — :local/root ../auto_opti"
-    usages: "auto-opti.maths/ceil (src/cljc/auto_sim/ui/time_picker.cljc) ; démos de test : auto-opti.prng, auto-opti.distribution (espace de noms disparu)"
-  auto-js:
-    main: "21a2a38 — :git/sha ddd4c4e56950c354f88e5f0d424dbb710cb67bf4 (2025-03-12, contenu par aucune branche d'auto-opti)"
-    js2: "630975b — :git/sha 12dc1ada264af45901367868ddaa6ec7953b6e21 (2025-11-17, branches comp-for-js-pb et well, absent de origin/main)"
-    usages: "auto-opti.prng (xoroshiro128, disparu), auto-opti.dstb et auto-opti.tb (renommés proba-dist et tb-var), auto-opti.routings/machines, auto-opti.sample"
