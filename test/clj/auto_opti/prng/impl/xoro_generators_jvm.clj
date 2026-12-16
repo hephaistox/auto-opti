@@ -8,6 +8,11 @@
    [auto-opti.prng.impl.xoshiro256-jvm   :as xoshiro256])
   (:import [java.util UUID]))
 
+(defn remainder-unsigned
+  "Unsigned remainder operation"
+  ^long [^long x ^long m]
+  (java.lang.Long/remainderUnsigned x m))
+
 ;; ********************************************************************************
 ;; Generator factories - build a no-arg generator closing over the mutable state.
 ;; `next!` mutates `state` and returns the raw 64-bit value.
@@ -31,7 +36,7 @@
   This version is efficient regarding uniformity."
   [next! ^longs state ^long a ^long b]
   (let [range (long (- b a))]
-    (fn [] (let [x (long (next! state)) r (xoro-common/remainder-unsigned x range)] (+ a r)))))
+    (fn [] (let [x (long (next! state)) r (remainder-unsigned x range)] (+ a r)))))
 
 (defn next-double-fn
   "Create a function generating doubles in range `[a; b[`."

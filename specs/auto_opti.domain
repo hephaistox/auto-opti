@@ -464,7 +464,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           mediane(echantillon: list<decimal>) : decimal :: "Moyenne des deux valeurs centrales pour un effectif pair [median]" {
             safe
           }
-          milieuDEtendue(echantillon: list<decimal>) : decimal :: "Moyenne du minimum et du maximum, rien pour un échantillon vide [midrange, midrange-double, midrange-long]" {
+          milieuDEtendue(echantillon: list<decimal>) : decimal :: "Moyenne du minimum et du maximum, rien pour un échantillon vide [midrange]" {
             safe
             returns (min(echantillon) + max(echantillon)) / 2
           }

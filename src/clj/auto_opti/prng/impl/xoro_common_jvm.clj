@@ -40,11 +40,6 @@
   ^long [^long x ^long k]
   (java.lang.Long/rotateLeft x k))
 
-(defn remainder-unsigned
-  "Unsigned remainder operation"
-  ^long [^long x ^long m]
-  (java.lang.Long/remainderUnsigned x m))
-
 (defn mix
   "SplitMix64 finalizer - used to generate good initial state from seed"
   ^long [^long z]

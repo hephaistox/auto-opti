@@ -427,7 +427,7 @@ requirements "Échantillons" scoped-to Echantillons {
     priority must
 
   REQ-ECH-005 "Milieu de l'étendue" : event-driven
-    source "AC-007-02 ; src/cljc/auto_opti/sample.cljc:midrange, midrange-double, midrange-long"
+    source "AC-007-02 ; src/cljc/auto_opti/sample.cljc:midrange"
     :: "Résumé rapide par les extrêmes"
     "Quand un utilisateur demande le milieu de l'étendue d'une collection, auto-opti doit rendre la moyenne de son
      minimum et de son maximum en ignorant les nil, et nil pour une collection vide."

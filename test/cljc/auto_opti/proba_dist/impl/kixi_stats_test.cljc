@@ -42,9 +42,6 @@
   (testing "Is f working?"
     (is (float? (-> (sut/make-f (prng) 0.4 0.7)
                     opt-distribution-prot/draw))))
-  (testing "Is gamma rate working?"
-    (is (float? (-> (sut/make-gamma-rate (prng) 0.4 0.7)
-                    opt-distribution-prot/draw))))
   (testing "Is gamma scale working?"
     (is (float? (-> (sut/make-gamma-scale (prng) 0.4 0.7)
                     opt-distribution-prot/draw))))

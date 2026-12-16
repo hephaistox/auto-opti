@@ -9,9 +9,7 @@
   * the fast variants `:xoroshiro128-jvm`, `:xoshiro256-jvm` and
     `:xoroshiro128-js` mutate their state in place and are NOT thread-safe; give
     each thread its own generator with `from-seed` (or `jump`)."
-  {:no-doc true}
-  (:require
-   [cljc-long.core]))
+  {:no-doc true})
 
 (defprotocol PRNG
   (from-seed [_]

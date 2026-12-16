@@ -91,14 +91,6 @@
                                   :d2 d2})
             prng)))
 
-(defn make-gamma-rate
-  "Returns a gamma distribution. `{:shape ∈ ℝ > 0, :rate ∈ ℝ > 0}`."
-  [prng shape rate]
-  (when (and (number? shape) (number? rate) (pos? shape) (pos? rate))
-    (->Kixi (kixi-distribution/gamma {:shape shape
-                                      :rate rate})
-            prng)))
-
 (defn make-gamma-scale
   "Returns a gamma distribution. `{:shape ∈ ℝ > 0, :scale ∈ ℝ > 0}`."
   [prng shape scale]

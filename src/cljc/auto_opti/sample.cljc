@@ -45,18 +45,6 @@
   (when-not (empty? coll)
     (average [(reduce opt-maths/min-double coll) (reduce opt-maths/max-double coll)])))
 
-(defn midrange-double
-  "Find the midrange of the collection `coll`."
-  [coll]
-  (when-not (empty? coll)
-    (average [(reduce opt-maths/min-double coll) (reduce opt-maths/max-double coll)])))
-
-(defn midrange-long
-  "Find the midrange of the collection `coll`."
-  [coll]
-  (when-not (empty? coll)
-    (average [(reduce opt-maths/min-long coll) (reduce opt-maths/max-long coll)])))
-
 (defn n "Returns the number of elements in the sample" [coll] (count coll))
 
 (defn erf

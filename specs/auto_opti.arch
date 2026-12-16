@@ -269,7 +269,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       safe variance(1: required list<double> echantillon) returns double
       safe ecartType(1: required list<double> echantillon) returns double :: "standard-deviation"
       safe mediane(1: required list<double> echantillon) returns double
-      safe milieu(1: required list<double> echantillon) returns double :: "midrange, midrange-double, midrange-long"
+      safe milieu(1: required list<double> echantillon) returns double :: "midrange"
       safe effectif(1: required list<double> echantillon) returns long :: "n"
       safe erf(1: required double x) returns double
       safe frequences(1: required list<double> echantillon, 2: required double intervalle) returns map<double, long> :: "freq"
