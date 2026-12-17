@@ -108,7 +108,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     typedef Schema = ValeurEdn             // schéma Malli, sous forme de donnée
     typedef Fonction = ValeurEdn           // fonction Clojure passée en valeur
     typedef Nom = string                   // mot-clé (Specy n'a pas de type mot-clé)
-    typedef Graine = uuid                  // :auto-opti/seed — uuid, ou chaîne lisible comme uuid
+    typedef Graine = uuid                  // :auto-opti/seed — uuid, sa seule forme
     typedef Generateur = ValeurEdn         // instance du protocole PRNG
     typedef Loi = ValeurEdn                // instance du protocole Distribution
     typedef VariableTemporelle = ValeurEdn // instance du protocole TimeBased
@@ -186,7 +186,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     }
 
     // source: src/cljc/auto_opti/prng.cljc (->uuid)
-    exception GraineInvalide :: "ex-info levée quand :auto-opti/seed n'est ni un uuid ni une chaîne lisible comme uuid" {
+    exception GraineInvalide :: "ex-info levée quand :auto-opti/seed n'est pas un uuid" {
       1: required ValeurEdn seed
       2: required Schema schema
     }
@@ -199,6 +199,15 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // -------------------------------------------------------------------------
     // Interfaces publiques du noyau portable
     // -------------------------------------------------------------------------
+    // source: src/cljc/auto_opti/seed.cljc (issue #31)
+    interface GrainesParAdresse :: "auto-opti.seed : la graine, un uuid, et les graines qui en dérivent par adresse ; aucun générateur" {
+      safe moities(1: required Graine graine) returns list<long> :: "halves, les deux moitiés de 64 bits"
+      safe enfant(1: required Graine graine, 2: required long k) returns Graine
+        :: "child : hachage de la graine et de k (finaliseur de SplitMix64), identique en clj et cljs (REQ-GRA-001)"
+      safe aLAdresse(1: required Graine graine, 2: required list<long> adresse) returns Graine
+        :: "at-address : l'enfant de l'enfant... le long du chemin (REQ-GRA-002)"
+    }
+
     // source: src/cljc/auto_opti/prng.cljc
     interface GenerationAleatoire :: "auto-opti.prng : construction d'un générateur par registre, puis tirages" {
       safe registre() returns map<Nom, Fonction>
@@ -377,7 +386,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     }
     // source: src/cljc/auto_opti/prng/impl/xoroshiro128.cljc, src/cljc/auto_opti/maths.cljc
     interface XoroshiroPortable :: "xoroshiro128.core" {
-      safe creer(1: required uuid graine) returns ValeurEdn :: "xoroshiro128+ sur uuid->seed128"
+      safe creer(1: required uuid graine) returns ValeurEdn :: "xoroshiro128+ sur les moitiés de la graine (seed/halves)"
       safe suivant(1: required ValeurEdn etat) returns ValeurEdn :: "next"
       safe sauter(1: required ValeurEdn etat) returns ValeurEdn :: "jump"
       safe valeur(1: required ValeurEdn etat) returns long :: "value"
@@ -413,12 +422,18 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       component Generateurs :: "API et registre des générateurs ; contrôle la graine ; graine par défaut fixe" {
         provides GenerationAleatoire
         requires GenerateurAvecEtat
+        requires GrainesParAdresse
+      }
+      // source: src/cljc/auto_opti/seed.cljc
+      component Graines :: "La graine (uuid seulement, graine par défaut, moitiés de 64 bits) et sa dérivation par adresse ; ne connaît aucun générateur" {
+        provides GrainesParAdresse
       }
       // source: src/cljc/auto_opti/prng/impl/xoroshiro128.cljc, prng/stateful_wrapper.cljc, prng/stateless.cljc, prng/impl/built_in.cljc
       component GenerateursPortables :: "xoroshiro128+ portable, mêmes tirages en clj et cljs, rendu avec état par un atome ; générateur :built-in de la plateforme" {
         provides GenerateurAvecEtat
         provides GenerateurSansEtat
         requires XoroshiroPortable
+        requires GrainesParAdresse
         requires FonctionsMathematiques
       }
       // source: src/cljc/auto_opti/proba_dist.cljc, random_value.cljc, proba_dist/registry.cljc, proba_dist/impl/{factory,uniform,uniform_integer,normal,exponential,category}.cljc
@@ -573,6 +588,8 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     connect Generateurs.GenerateurAvecEtat -> GenerateurJs.GenerateurAvecEtat over "Registre :xoroshiro128-js, #?(:cljs)" sync
     // source: src/cljc/auto_opti/prng/impl/xoroshiro128.cljc
     connect GenerateursPortables.XoroshiroPortable -> Xoroshiro128.XoroshiroPortable over "Appel de fonction" sync
+    connect Generateurs.GrainesParAdresse -> Graines.GrainesParAdresse over "Appel de fonction : schéma et graine par défaut" sync
+    connect GenerateursPortables.GrainesParAdresse -> Graines.GrainesParAdresse over "Appel de fonction : moitiés de la graine" sync
     connect GenerateursPortables.FonctionsMathematiques -> Mathematiques.FonctionsMathematiques over "Appel de fonction" sync
     // source: src/cljc/auto_opti/maths.cljc (long->unit-double)
     connect Mathematiques.XoroshiroPortable -> Xoroshiro128.XoroshiroPortable over "Appel de fonction" sync

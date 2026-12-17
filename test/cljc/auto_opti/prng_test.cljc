@@ -101,8 +101,8 @@
 
 (deftest valid-prng-test
   (is (nil? (sut/valid-prng {})) "Default parameters build a prng")
-  (is (nil? (sut/valid-prng #::opti{:seed "54b9758a-906f-4ec9-b1eb-1efef7f67e3d"}))
-      "A string parseable as a uuid is a valid seed")
+  (is (contains? (sut/valid-prng #::opti{:seed "54b9758a-906f-4ec9-b1eb-1efef7f67e3d"}) :seed)
+      "A string is not a seed, even parseable as a uuid")
   (is (= {:error :not-found
           :prng-name :unknown}
          (sut/valid-prng #::opti{:prng-name :unknown}))

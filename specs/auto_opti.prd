@@ -294,7 +294,7 @@ product "auto-opti" {
               afin de changer de générateur ou de graine sans toucher au code." {
         acceptance-criteria {
           AC-001-01 "Le générateur est choisi par son nom dans le registre fourni, ou dans le registre par défaut ; sans nom, c'est le xoroshiro128 portable"
-          AC-001-02 "La graine est un uuid, ou une chaîne qui en représente un ; sans graine, une graine fixe est utilisée, un avertissement est alors journalisé, et la documentation signale que tous les générateurs sans graine rendent la même suite ; cette graine fixe sert de racine reproductible à la dérivation par adresse (FEAT-011)"
+          AC-001-02 "La graine est un uuid, sa seule forme (une chaîne est lue par l'appelant) ; sans graine, une graine fixe est utilisée, un avertissement est alors journalisé, et la documentation signale que tous les générateurs sans graine rendent la même suite ; cette graine fixe sert de racine reproductible à la dérivation par adresse (FEAT-011)"
           AC-001-03 "Une graine mal formée ne construit rien et rend nil, en journalisant un avertissement (règle générale) ; une fonction de validation dédiée rend, à la demande, le refus décrit avec la graine reçue et le schéma attendu"
           AC-001-04 "Un nom de générateur absent du registre ne construit rien et renvoie nil, sans lever d'exception, en journalisant un avertissement (règle générale : mal configuré → nil + warn, on poursuit)"
           AC-001-05 "L'utilisateur ajoute son propre générateur en respectant le contrat en six opérations (entier, double, saut, duplication, remise à zéro, graine), y compris en enveloppant un générateur sans état"

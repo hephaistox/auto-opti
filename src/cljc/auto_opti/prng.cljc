@@ -13,23 +13,10 @@
    #?(:clj [auto-opti.prng.impl.xoroshiro128-jvm :as opt-prng-xoro-fast]
       :cljs [auto-opti.prng.impl.xoroshiro128-js :as opt-prng-xoro-fast])
    #?(:clj [auto-opti.prng.impl.xoshiro256-jvm :as opt-prng-xoshiro-256])
-   [auto-opti.prng.stateful          :as opt-prng-stateful]))
+   [auto-opti.prng.stateful          :as opt-prng-stateful]
+   [auto-opti.seed                   :as opt-seed]))
 
-(def seed-schema
-  "Malli schema documenting `::opti/seed`: a uuid, or a string parseable as a uuid."
-  [:or
-   :uuid
-   [:and
-    :string
-    [:fn {:error/message "not a valid uuid string"}
-     #(some? (parse-uuid %))]]])
-
-(defn- ->uuid
-  "Coerce a `seed` (uuid or uuid string) to a uuid, nil if it is neither."
-  [seed]
-  (cond
-    (uuid? seed) seed
-    (string? seed) (parse-uuid seed)))
+(def seed-schema "Malli schema documenting `::opti/seed`, see `auto-opti.seed`." opt-seed/schema)
 
 (def prng-registry
   "Registry of prngs, with a function turning a seed into an implementation of `opt-prng-stateful/PRNG`.
@@ -42,28 +29,25 @@
     be used across platforms.
 
   TODO Add metadata to describe each prng: accept-seed, :64-bit, :cross-pf?"
-  (merge
-   {:xoroshiro128 (fn [{::opti/keys [seed]}] (opt-prng-xoro/make (->uuid seed)))
-    :built-in (fn [_] (opt-prng-built-in/make))}
-   #?(:clj {:xoroshiro128-jvm (fn [{::opti/keys [seed]}] (opt-prng-xoro-fast/make (->uuid seed)))
-            :xoshiro256-jvm (fn [{::opti/keys [seed]}] (opt-prng-xoshiro-256/make (->uuid seed)))}
-      :cljs {:xoroshiro128-js (fn [{::opti/keys [seed]}]
-                                (opt-prng-xoro-fast/make (->uuid seed)))})))
+  (merge {:xoroshiro128 (fn [{::opti/keys [seed]}] (opt-prng-xoro/make seed))
+          :built-in (fn [_] (opt-prng-built-in/make))}
+         #?(:clj {:xoroshiro128-jvm (fn [{::opti/keys [seed]}] (opt-prng-xoro-fast/make seed))
+                  :xoshiro256-jvm (fn [{::opti/keys [seed]}] (opt-prng-xoshiro-256/make seed))}
+            :cljs {:xoroshiro128-js (fn [{::opti/keys [seed]}] (opt-prng-xoro-fast/make seed))})))
 
 (defn valid-prng
   "Check that the parameter map `params` builds a `prng`.
 
   Returns `nil` when valid; otherwise a map describing the problem: `{:error :not-found :prng-name prng-name}`
-  when the name is absent from the registry, or `{:seed <humanized-errors>}` when the seed is neither a uuid nor a
-  string parseable as a uuid."
+  when the name is absent from the registry, or `{:seed <humanized-errors>}` when the seed is not a uuid."
   [{::opti/keys [prng-name seed registry]}]
   (let [prng-name (or prng-name :xoroshiro128)
         registry (or registry prng-registry)]
     (cond
       (not (contains? registry prng-name)) {:error :not-found
                                             :prng-name prng-name}
-      (some? seed) (when-let [errors (core-schema/validate-data-humanize seed-schema seed)]
-                     {:seed errors}))))
+      (and (some? seed) (not (uuid? seed)))
+      (when-let [errors (core-schema/validate-data-humanize seed-schema seed)] {:seed errors}))))
 
 (defn prng
   "Creates a `prng` based on a parameter map.
@@ -75,8 +59,7 @@
         registry (or registry prng-registry)]
     (if-let [problem (valid-prng params)]
       (do (core-log/warn-data problem "prng not built, see `auto-opti.prng/valid-prng`") nil)
-      ((get registry prng-name)
-       (assoc params ::opti/seed (or seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3b"))))))
+      ((get registry prng-name) (assoc params ::opti/seed (or seed opt-seed/default))))))
 
 (defn from-seed
   "Returns a new prng with the same seed as this one, starting again at the seed value whatever the draws already done."

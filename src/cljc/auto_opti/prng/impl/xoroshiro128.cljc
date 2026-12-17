@@ -11,6 +11,7 @@
    [auto-opti.maths                 :as opt-maths]
    [auto-opti.prng.stateful-wrapper :as opt-stateful-wrapper]
    [auto-opti.prng.stateless        :as opt-prng-stateless]
+   [auto-opti.seed                  :as opt-seed]
    [cljc-long.core]
    [xoroshiro128.core               :as xoro]))
 
@@ -31,7 +32,7 @@
   "With the optional `uuid` parameter used as a seed, the stateless version of the xoroshiro prng is generated."
   [uuid-seed]
   (when (uuid? uuid-seed)
-    (->Xoroshiro128 (xoro/xoroshiro128+ (xoro/uuid->seed128 uuid-seed)) uuid-seed)))
+    (->Xoroshiro128 (xoro/xoroshiro128+ (opt-seed/halves uuid-seed)) uuid-seed)))
 
 (defn make
   "With the optional `uuid` parameter used as a seed, the stateful version of the xoroshiro prng is generated."

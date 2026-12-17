@@ -51,17 +51,18 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     priority should
 
   REQ-PRN-004 "Graine uuid" : ubiquitous
-    source "AC-001-02 ; src/cljc/auto_opti/prng.cljc:seed-schema"
+    source "AC-001-02 ; src/cljc/auto_opti/seed.cljc:schema"
     :: "Une graine uuid se persiste telle quelle dans un fichier ou une base (wiki prng.org)"
-    "auto-opti doit accepter comme graine un uuid, ou une chaîne qui représente un uuid."
+    "auto-opti doit accepter comme graine un uuid, et seulement un uuid : une graine écrite en chaîne est lue
+     (parse-uuid) là où elle entre, par l'appelant."
     priority must
 
   REQ-PRN-005 "Graine invalide" : unwanted
     depends-on REQ-PRN-004
-    source "AC-001-03 ; Constraint: Aide au plus près de l'usage ; src/cljc/auto_opti/prng.cljc:->uuid"
+    source "AC-001-03 ; Constraint: Aide au plus près de l'usage ; src/cljc/auto_opti/prng.cljc:valid-prng"
     :: "Convention d'erreur (option C) : une graine mal formée ne construit rien et est signalée, sans erreur obscure
         plus loin ; le détail du refus (graine reçue, schéma attendu) vient d'une fonction de validation dédiée"
-    "Si la graine n'est ni un uuid ni une chaîne qui représente un uuid, alors auto-opti doit ne pas construire le
+    "Si la graine n'est pas un uuid, alors auto-opti doit ne pas construire le
      générateur, rendre nil et journaliser un avertissement ; une fonction de validation dédiée doit, à la demande,
      rendre le refus décrit avec la graine reçue et le schéma attendu."
     priority must
@@ -1142,7 +1143,8 @@ requirements "Optimiseurs" scoped-to Optimiseurs {
 }
 
 // -----------------------------------------------------------------------------
-// Graines par adresse — à construire (issue #31)
+// Graines par adresse — réalisées pour la graine de l'enfant et l'adresse (issue #31, 2026-12-17) ;
+// nombres aléatoires communs et sous-flux sans état restent à construire
 // -----------------------------------------------------------------------------
 
 requirements "Graines par adresse" scoped-to Graines {
@@ -1150,7 +1152,8 @@ requirements "Graines par adresse" scoped-to Graines {
 
   REQ-GRA-001 "Graine de l'enfant" : event-driven
     source "AC-025-01 ; issue #31 ; hephaistox.wiki/design/Automaton-conception-fr.md (Aléa et graines)"
-    :: "À construire (issue #31) : chaque tâche tire sa graine de son adresse, à la manière de fold_in ou de SplitMix64"
+    :: "Réalisé (#31) : auto-opti.seed/child, finaliseur de SplitMix64 sur les deux moitiés de 64 bits de la graine
+        et k ; la graine enfant est construite de ses deux moitiés, sans chaîne intermédiaire (test: seed_test.cljc)"
     "Quand un utilisateur dérive la graine de l'enfant k d'une graine parente, auto-opti doit rendre le hachage de la
      graine parente et de k, identique bit à bit en Clojure et en ClojureScript."
     priority should
@@ -1158,7 +1161,7 @@ requirements "Graines par adresse" scoped-to Graines {
   REQ-GRA-002 "Adresse déterministe" : ubiquitous
     depends-on REQ-GRA-001
     source "AC-025-02 ; issue #31"
-    :: "À construire (issue #31) : des résultats indépendants de l'ordre et de la machine d'exécution"
+    :: "Réalisé (#31) : auto-opti.seed/at-address, l'enfant de l'enfant... le long du chemin"
     "auto-opti doit construire l'adresse d'une tâche comme le chemin de numéros depuis la racine (artefact
      d'expérience, scénario, run d'optimisation, réplication), sans jamais tirer ces numéros de l'ordre des threads."
     priority should
@@ -1166,7 +1169,8 @@ requirements "Graines par adresse" scoped-to Graines {
   REQ-GRA-003 "Flux indépendants" : ubiquitous
     depends-on REQ-GRA-001
     source "AC-025-03 ; issue #31"
-    :: "À construire (issue #31) : vérifié par des tests statistiques"
+    :: "Réalisé (#31) : khi-deux sur les premiers tirages de 10 000 enfants voisins, égalités entre voisins une fois
+        sur dix (seed_test.cljc)"
     "auto-opti doit produire, pour des adresses distinctes, des flux de tirages statistiquement indépendants."
     priority should
 

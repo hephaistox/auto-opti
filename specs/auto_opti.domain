@@ -125,8 +125,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // Valeurs
       // =======================================================================
 
-      // source: src/cljc/auto_opti/prng.cljc (seed-schema, ->uuid)
-      value Graine :: "Graine d'un générateur : un uuid, ou une chaîne lisible comme un uuid [::opti/seed]" {
+      // source: src/cljc/auto_opti/seed.cljc (schema, default, halves, child, at-address)
+      value Graine :: "Graine d'un générateur : un uuid, sa seule forme [::opti/seed] ; la graine de l'enfant k d'une graine en est dérivée (#31)" {
         fields {
           valeur : uuid required :: "Par défaut, l'uuid fixe 54b9758a-906f-4ec9-b1eb-1efef7f67e3b : un générateur construit sans graine donne toujours le même flux"
         }
@@ -344,9 +344,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         operations {
           construire(parametres: ParametresDeGenerateur) : GenerateurPseudoAleatoire :: "Construit le générateur nommé, avec la graine donnée ou la graine par défaut ; rien si le nom est absent de l'annuaire" {
             safe
-            precondition graineLisible :: "La graine est un uuid ou une chaîne lisible comme un uuid" {
+            precondition graineLisible :: "La graine est un uuid" {
               if parametres.graine is defined { parametres.graine.valeur is defined }
-            } rejects "Graine invalide : un uuid, ou une chaîne lisible comme un uuid, est attendu"
+            } rejects "Graine invalide : un uuid est attendu"
             // NOTE: seule la plateforme hôte enregistre ses variantes rapides : un nom propre à l'autre plateforme
             // est absent de l'annuaire.
           }
