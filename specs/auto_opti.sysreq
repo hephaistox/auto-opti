@@ -1340,7 +1340,7 @@ requirements "Présentation des solutions" scoped-to PresentationDesSolutions {
     priority should
 
   REQ-PRE-005 "Trois couches de représentation graphique" : ubiquitous
-    source "AC-045-01 ; AC-045-02 ; issue #52"
+    source "AC-053-01 ; AC-053-02 ; issue #52"
     :: "À construire (#52) : interface métier dans auto-opti, implémentation dehors"
     "auto-opti doit séparer trois couches : une couche métier (hors auto-opti) qui traduit modèle et représentation en
      opérations graphiques, des algorithmes génériques dans auto-opti (sélection, placement, coloration, regroupement),

@@ -874,13 +874,13 @@ product "auto-opti" {
           AC-044-03 "Le mécanisme vérifie les contraintes en respectant au mieux la décision de l'utilisateur (p. ex. sans déplacer les dates qu'il a posées) — recalage fin à spécifier"
         }
       }
-      // NOTE: les US-045 à 051 détaillent la forme discrète (Gantt d'ordonnancement). La planification et les autres
+      // NOTE: les US-053 et US-046 à US-051 détaillent la forme discrète (Gantt d'ordonnancement). La planification et les autres
       // formes restent à détailler au même niveau.
       // À construire (#52)
-      US-045 "En tant qu'assembleur, je veux une représentation graphique en couches, afin de réutiliser les mêmes algorithmes d'une présentation à l'autre." {
+      US-053 "En tant qu'assembleur, je veux une représentation graphique en couches, afin de réutiliser les mêmes algorithmes d'une présentation à l'autre." {
         acceptance-criteria {
-          AC-045-01 "Trois couches : une couche métier (hors auto-opti, p. ex. auto-js pour le job shop) qui traduit le modèle et la représentation en opérations graphiques ; des algorithmes génériques dans auto-opti (sélection, placement, coloration, regroupement), empilables et réutilisables ; le dessin dans le Rendu web"
-          AC-045-02 "auto-opti fournit l'interface des opérations métier (sélection, traduction inverse) ; l'implémentation est dans la couche métier (p. ex. auto-js)"
+          AC-053-01 "Trois couches : une couche métier (hors auto-opti, p. ex. auto-js pour le job shop) qui traduit le modèle et la représentation en opérations graphiques ; des algorithmes génériques dans auto-opti (sélection, placement, coloration, regroupement), empilables et réutilisables ; le dessin dans le Rendu web"
+          AC-053-02 "auto-opti fournit l'interface des opérations métier (sélection, traduction inverse) ; l'implémentation est dans la couche métier (p. ex. auto-js)"
         }
       }
       // À construire (#52)
