@@ -3,8 +3,8 @@
 // de conception d'Automaton et issues GitHub #25 à #38. Chaque source commence par le critère d'acceptation (AC-…) ou
 // la contrainte (Constraint: …) d'auto_opti.prd que l'exigence réalise, éventuellement la question ouverte du PRD qui
 // la concerne, puis la source d'origine : code (fichier:fonction), tests, wiki ou issues.
-// Les exigences « à construire » n'ont pas encore de
-// code : leur source cite l'issue qui les décrit.
+// Les exigences dont la justification dit « À construire » n'ont pas encore de code : elle cite l'issue qui les décrit.
+// Une exigence d'un autre projet est citée avec le nom de ce projet (auto-sim:REQ-CTL-004).
 // Le système nommé dans les énoncés est « auto-opti » : la bibliothèque clj/cljs/cljc de briques d'optimisation
 // discrète et de simulation (générateurs, lois, statistiques, critères, évaluations, variables temporelles),
 // agnostique de toute technologie de rendu ou de solveur.
@@ -1156,15 +1156,17 @@ requirements "Graines par adresse" scoped-to Graines {
         et k ; la graine enfant est construite de ses deux moitiés, sans chaîne intermédiaire (test: seed_test.cljc)"
     "Quand un utilisateur dérive la graine de l'enfant k d'une graine parente, auto-opti doit rendre le hachage de la
      graine parente et de k, identique bit à bit en Clojure et en ClojureScript."
-    priority should
+    priority must
 
   REQ-GRA-002 "Adresse déterministe" : ubiquitous
     depends-on REQ-GRA-001
     source "AC-025-02 ; issue #31"
-    :: "Réalisé (#31) : auto-opti.seed/at-address, l'enfant de l'enfant... le long du chemin"
-    "auto-opti doit construire l'adresse d'une tâche comme le chemin de numéros depuis la racine (artefact
-     d'expérience, scénario, run d'optimisation, réplication), sans jamais tirer ces numéros de l'ordre des threads."
-    priority should
+    :: "Réalisé (#31) : auto-opti.seed/at-address, l'enfant de l'enfant... le long du chemin. C'est la seule définition
+        de l'adresse : auto-sim la cite sans la redéfinir (auto-sim#40)"
+    "auto-opti doit construire l'adresse d'une tâche comme le chemin d'entiers naturels depuis la racine, la graine de
+     l'expérience : un numéro par niveau que l'expérience utilise, dans l'ordre scénario, run d'optimisation,
+     réplication, sans jamais tirer ces numéros de l'ordre des threads."
+    priority must
 
   REQ-GRA-003 "Flux indépendants" : ubiquitous
     depends-on REQ-GRA-001
@@ -1172,7 +1174,7 @@ requirements "Graines par adresse" scoped-to Graines {
     :: "Réalisé (#31) : khi-deux sur les premiers tirages de 10 000 enfants voisins, égalités entre voisins une fois
         sur dix (seed_test.cljc)"
     "auto-opti doit produire, pour des adresses distinctes, des flux de tirages statistiquement indépendants."
-    priority should
+    priority must
 
   REQ-GRA-004 "Nombres aléatoires communs" : ubiquitous
     depends-on REQ-GRA-001
@@ -1205,12 +1207,13 @@ requirements "Exécution et traces" scoped-to Execution {
     priority should
 
   REQ-EXE-002 "Port d'exécution à quatre verbes" : ubiquitous
-    source "AC-026-02 ; issue #33"
-    :: "À construire (issue #33) : port hexagonal, l'orchestration reste agnostique du support"
+    source "AC-052-01 ; issue #33"
+    :: "À construire (issue #33), pour R1 : auto-sim y délègue ses réplications (auto-sim:REQ-CTL-004) ; port
+        hexagonal, l'orchestration reste agnostique du support"
     "auto-opti doit définir le support d'exécution d'une tâche comme un port, au sens hexagonal, à quatre verbes —
      lancer une instance avec ses données, interroger son état, l'arrêter, récupérer son résultat —, le même en local
      et en distant ; chaque implémentation est un adaptateur que l'appelant peut fournir ou remplacer."
-    priority should
+    priority must
 
   REQ-EXE-003 "Adaptateurs local et distant" : ubiquitous
     depends-on REQ-EXE-002
@@ -1524,9 +1527,10 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority should
 
   REQ-NFR-017 "Licence" : ubiquitous
-    source "AC-029-02 ; Constraint: Double licence AGPL-3.0 et commerciale ; question « Mise en conformité des fichiers de licence » ; LICENSE.md ; pom.xml"
+    source "AC-029-02 ; Constraint: Double licence AGPL-3.0 et commerciale ; question « Texte de la licence commerciale » ; issue #75 ; LICENSE.md ; COMMERCIAL.md ; package.json"
     :: "auto-opti porte la valeur commerciale de l'écosystème : l'AGPL dissuade l'usage fermé, la licence commerciale
-        le permet contre paiement (grille des licences Automaton). Vérifiée hors test : relecture de LICENSE.md et package.json"
+        le permet contre paiement (grille des licences Automaton). Vérifiée hors test : relecture de LICENSE.md,
+        COMMERCIAL.md et package.json"
     "auto-opti doit être distribué sous double licence : AGPL-3.0, et une licence commerciale pour l'usage fermé."
     priority should
 

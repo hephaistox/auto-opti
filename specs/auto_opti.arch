@@ -30,19 +30,19 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
   person Developpeur :: "Développeur d'une bibliothèque Automaton ou d'une application Hephaistox ; assemble une chaîne d'optimisation au REPL ou dans son code"
 
   // Projets consommateurs, vérifiés par grep auto-opti.
-  // source: ../auto_sim/deps.edn, ../auto_sim/src/cljc/auto_sim/ui/time_picker.cljc, ../auto_sim/test/demo/cljc/auto_sim/*.cljc
-  // NOTE: auto-sim — main (0b0fb5a) ne dépend pas d'auto-opti ; la branche simplify (60d0a42) épingle fbcce94 ;
-  //       la branche locale wip pointe :local/root "../auto_opti". Les démos requièrent auto-opti.distribution, espace
-  //       de noms qui n'existe plus (renommé auto-opti.proba-dist).
-  externalSystem AutoSim :: "auto-sim, moteur de simulation : arrondit avec maths/ceil ; ses démos tirent des lois avec un générateur auto-opti" {
+  // source: ../auto_sim/deps.edn, ../auto_sim/src/cljc/auto_sim/{alea,replications}.cljc, ../auto_sim/src/cljc/auto_sim/ui/time_picker.cljc
+  // NOTE: auto-sim dépend d'auto-opti, jamais l'inverse (auto-sim:REQ-NFR-006). Il atteint l'aléa par sa seule façade
+  //       auto-sim.alea (auto-sim#38), et les maths directement.
+  externalSystem AutoSim :: "auto-sim, moteur de simulation : tire ses aléas et ses lois d'auto-opti, en prend les fonctions numériques, les graines des réplications et l'exécution" {
     consumes FonctionsMathematiques
     consumes GenerationAleatoire
     consumes LoisDeProbabilite
+    consumes GrainesParAdresse
+    consumes MoteurDExecution
   }
   // source: ../auto_js/deps.edn, ../auto_js/src/cljc/auto_js/sim/{js,activity}.cljc, ../auto_js/src/cljc/auto_js/rendering/printer.cljc
-  // NOTE: auto-js — main (21a2a38) épingle ddd4c4e, commit qu'aucune branche d'auto-opti ne contient plus ; la branche
-  //       js2 épingle 12dc1ad (branches comp-for-js-pb et well, absent de origin/main). Le code requiert auto-opti.dstb,
-  //       auto-opti.tb et auto-opti.prng/xoroshiro128, absents du code actuel.
+  // NOTE: auto-js requiert auto-opti.dstb, auto-opti.tb et auto-opti.prng/xoroshiro128, absents du code actuel
+  //       (auto-js#26).
   externalSystem AutoJs :: "auto-js, simulation de job shop en JavaScript : générateur, lois, statistiques et variables temporelles" {
     consumes GenerationAleatoire
     consumes LoisDeProbabilite
@@ -65,7 +65,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     consumes TypesDeRepresentation
     consumes VariablesTemporelles
   }
-  // source: deps.edn (com.github.hephaistox/auto-core :git/sha c170d425)
+  // source: deps.edn (com.github.hephaistox/auto-core, épinglé sur main)
   externalSystem AutoCore :: "auto-core : validation Malli (auto-core.schema) et maps triées (auto-core.data.map)" {
     provides ValidationDesDonnees
     provides StructuresDeDonnees
@@ -91,10 +91,11 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     provides PublicationDeBibliotheque
   }
   // Le Rendu web (à construire) est bâti sur le socle, comme Agora, et aligné sur sa stack et ses versions.
-  externalSystem Socle :: "Socle web d'Hephaistox (stack cljs/React, intégré comme dans Agora) sur lequel s'appuie le Rendu web [à construire]" {
+  // À ne pas confondre avec le dépôt hephaistox/socle, qui porte des exigences et aucun code.
+  externalSystem Socle :: "Stack web d'Hephaistox (stack cljs/React, intégré comme dans Agora) sur lequel s'appuie le Rendu web [à construire]" {
     provides StackWeb
   }
-  externalSystem Landing :: "Site landing d'Hephaistox où sont publiés les démonstrateurs d'auto-opti (Monte-Carlo, Gantt de job shop) [à construire]" {
+  externalSystem Landing :: "Site landing d'Hephaistox où sont publiés les démonstrateurs d'auto-opti (Gantt de job shop) [à construire]" {
     consumes RenduDesDemonstrateurs
   }
 
@@ -206,6 +207,14 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         :: "child : hachage de la graine et de k (finaliseur de SplitMix64), identique en clj et cljs (REQ-GRA-001)"
       safe aLAdresse(1: required Graine graine, 2: required list<long> adresse) returns Graine
         :: "at-address : l'enfant de l'enfant... le long du chemin (REQ-GRA-002)"
+    }
+
+    // source: auto_opti.sysreq REQ-EXE-002 (issue #33, R1) — aucun code ; auto-sim l'attend sous ce nom
+    interface MoteurDExecution :: "Port d'exécution d'une tâche, à quatre verbes, le même en local et à distance (REQ-EXE-002) [à construire, #33]" {
+      lancer(1: required Fonction instance, 2: required ValeurEdn donnees) returns ValeurEdn :: "Lance une instance avec ses données ; rend l'identifiant de la tâche"
+      safe etat(1: required ValeurEdn tache) returns Nom :: "Interroge l'état de la tâche"
+      arreter(1: required ValeurEdn tache) returns Nom :: "Arrête la tâche"
+      safe resultat(1: required ValeurEdn tache) returns ValeurEdn :: "Récupère le résultat de la tâche"
     }
 
     // source: src/cljc/auto_opti/prng.cljc
@@ -543,7 +552,9 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // Cible — à construire (hors code actuel), modélisée pour fixer l'intention
     // =========================================================================
     container Cible :: "Briques à construire : exécution orchestrée, transformation récursive, expérimentation et présentation [à construire]" {
-      component PortDExecution :: "Port hexagonal à quatre verbes (lancer une instance avec ses données, interroger son état, l'arrêter, récupérer son résultat), identique en local et à distance ; adaptateurs local (pool de threads) et distant (REST, attente asynchrone Clojure) [PRD FEAT-012, à construire]"
+      component PortDExecution :: "Port hexagonal à quatre verbes (lancer une instance avec ses données, interroger son état, l'arrêter, récupérer son résultat), identique en local et à distance ; adaptateurs local (pool de threads) et distant (REST, attente asynchrone Clojure) [PRD FEAT-016 pour le port, FEAT-012 pour les adaptateurs, à construire]" {
+        provides MoteurDExecution
+      }
       component Transformation :: "Abstraction récursive : d'une représentation (éventuellement une population) et d'un contexte (graine, adresse) vers une solution et l'arbre des traces ; enchaîne évaluations et optimiseurs et connaît le type de chaque élément [PRD FEAT-014, à construire]"
       component Experimentation :: "Racine d'agrégat au cycle de vie long (déclarée → exécution → analyse → revue → conservation) ; dérive les graines par adresse ; porte l'optimisation en cours et les sessions de retouche [domaine, à construire]"
       component PresentationDesSolutions :: "Présentations d'une solution (ordonnancement, planification, courbe d'avancement) reconvertibles en représentation ; interface métier (sélection du viewport, traduction inverse) implémentée dehors ; algorithmes génériques cljc : placement via l'agrégateur de tranches du moteur, coloration par registre, regroupement des lignes [PRD FEAT-015, à construire]"
@@ -556,7 +567,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // projet auto-opti ; séparation possible plus tard.
     container RenduWeb :: "Couche cljs d'auto-opti, par-dessus le noyau portable et bâtie sur le socle : dessine les présentations et porte l'état d'interface ; alimente les démonstrateurs de la landing [à construire]" {
       component GanttWeb :: "Dessin du Gantt d'ordonnancement et état d'interface local (zoom, déplacement, autofit, sélection, survol, tiroir de propriétés, chemin critique mis en évidence, animations CSS des retouches) [à construire]"
-      component DemonstrateursLanding :: "Démonstrateurs publiés sur la landing (Monte-Carlo, Gantt de job shop), bâtis avec le Rendu web [à construire]"
+      component DemonstrateursLanding :: "Démonstrateurs publiés sur la landing (Gantt de job shop), bâtis avec le Rendu web [à construire]"
     }
 
     // =========================================================================
@@ -572,10 +583,12 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     connect CodeDAssemblage -> Representations.TypesDeRepresentation over "Appel de fonction" sync
     connect CodeDAssemblage -> VariablesParTranche.VariablesTemporelles over "Appel de fonction" sync
 
-    // source: ../auto_sim/src/cljc/auto_sim/ui/time_picker.cljc, ../auto_sim/test/demo/cljc/auto_sim/demo_*.cljc
+    // source: ../auto_sim/src/cljc/auto_sim/{alea,replications}.cljc, ../auto_sim/src/cljc/auto_sim/ui/time_picker.cljc
     connect AutoSim -> Mathematiques.FonctionsMathematiques over "Appel de fonction" sync
-    connect AutoSim -> Generateurs.GenerationAleatoire over "Appel de fonction (démos)" sync
-    connect AutoSim -> Lois.LoisDeProbabilite over "Appel de fonction (démos, ancien nom auto-opti.distribution)" sync
+    connect AutoSim -> Generateurs.GenerationAleatoire over "Appel de fonction" sync
+    connect AutoSim -> Lois.LoisDeProbabilite over "Appel de fonction" sync
+    connect AutoSim -> Graines.GrainesParAdresse over "Appel de fonction (auto-sim#40)" sync
+    connect AutoSim -> PortDExecution.MoteurDExecution over "Appel de fonction (à construire, #33, auto-sim#39)" sync
     // source: ../auto_js/src/cljc/auto_js/sim/{js,activity}.cljc, ../auto_js/src/cljc/auto_js/rendering/printer.cljc
     connect AutoJs -> Generateurs.GenerationAleatoire over "Appel de fonction" sync
     connect AutoJs -> Lois.LoisDeProbabilite over "Appel de fonction (ancien nom auto-opti.dstb)" sync

@@ -12,6 +12,7 @@ conventions:
     js: src/cljs                  # ImplementationJs
   paths: ["src/cljc", "src/clj", "src/cljs"]  # deps.edn :paths, ce que reçoit un projet consommateur
   namespaces:                     # composant de l'architecture → espaces de noms
+    Graines: auto-opti.seed
     Generateurs: auto-opti.prng
     GenerateursPortables: auto-opti.prng.stateful, auto-opti.prng.stateless, auto-opti.prng.stateful-wrapper, auto-opti.prng.impl.xoroshiro128, auto-opti.prng.impl.built-in
     Lois: auto-opti.proba-dist, auto-opti.proba-dist.registry, auto-opti.proba-dist.distribution-protocol, auto-opti.proba-dist.impl.factory, auto-opti.proba-dist.impl.uniform, auto-opti.proba-dist.impl.uniform-integer, auto-opti.proba-dist.impl.normal, auto-opti.proba-dist.impl.exponential, auto-opti.proba-dist.impl.category, auto-opti.proba-dist.impl.exponential-integer
@@ -28,6 +29,8 @@ conventions:
     GenerateurJs: auto-opti.prng.impl.xoroshiro128-js
   # Interface typée de l'architecture → forme Clojure
   interfaces:
+    GrainesParAdresse: "fonctions publiques d'auto-opti.seed (halves, child, at-address)"
+    MoteurDExecution: "à construire (#33)"
     GenerationAleatoire: "fonctions publiques d'auto-opti.prng ; registre prng-registry"
     GenerateurAvecEtat: "defprotocol auto-opti.prng.stateful/PRNG (from-seed, jump, uuid-seed, reset, rnd-int, rnd-double)"
     GenerateurSansEtat: "defprotocol auto-opti.prng.stateless/PRNGStateless (jump, uuid-seed, next, peek-int, peek-double)"
@@ -48,9 +51,9 @@ conventions:
   protocolesInternes:
     BucketData: "auto-opti.tb-var.impl.storage-strategy/BucketData, stratégies deltas et contiguous"
   distribution:
-    consommation: "git :git/sha dans le deps.edn de chaque projet (com.github.hephaistox/auto-opti)"
+    consommation: "git :git/sha dans le deps.edn de chaque projet (com.github.hephaistox/auto-opti), épinglé sur main"
     publication: "étiquette git posée par bb deploy sur un commit de main validé"
-    licence: "AGPL-3.0 (LICENSE.md) et licence commerciale (COMMERCIAL.md) ; package.json déclare MIT"
+    licence: "AGPL-3.0 (LICENSE.md) et licence commerciale (COMMERCIAL.md)"
 
 types:
   string: string
@@ -65,7 +68,7 @@ types:
   union: "map de retour ; présence d'une clé d'erreur"
   exception: ex-info
   Nom: keyword
-  Graine: uuid, ou chaîne lisible comme uuid
+  Graine: uuid
   Generateur: defrecord implémentant PRNG
   Loi: defrecord implémentant Distribution
   VariableTemporelle: defrecord implémentant TimeBased
@@ -82,7 +85,7 @@ protocols:
 # Composant → bibliothèque (deps.edn, :deps — reçues par tout consommateur)
 libraries:
   langage:          { lib: org.clojure/clojure, version: "1.12.8" }
-  autoCore:         { lib: com.github.hephaistox/auto-core, version: "git 018205772dfa450b359757a7d40ecf562160546c (2026-12-10)", hephaistoxDir: "../auto_core", usage: "auto-core.schema/validate-data-humanize, auto-core.data.map/get-key-or-before|after, auto-core.log/warn-data" }
+  autoCore:         { lib: com.github.hephaistox/auto-core, version: "git, épinglé sur main (auto-build:REQ-MNT-001)", hephaistoxDir: "../auto_core", usage: "auto-core.schema/validate-data-humanize, auto-core.data.map/get-key-or-before|after, auto-core.log/warn-data" }
   schemas:          { lib: metosin/malli, version: "0.20.4, transitive par auto-core", usage: "aucun require direct ; schémas en données" }
   xoroshiro:        { lib: thedavidmeister/xoroshiro128, version: "1.1.3", usage: "GenerateursPortables, Mathematiques (long->unit-float)" }
   longPortable:     { lib: thedavidmeister/cljc-long, version: "1.0.0", usage: "entiers 64 bits en JavaScript, requise par prng.impl.xoroshiro128" }
@@ -94,10 +97,10 @@ outillage:
   benchmark:        { lib: criterium/criterium, version: "0.4.6", portee: "alias :test-clj (xoroshiro128_jvm_test) et :cljs-deps (REPL)" }
   graphiques:       { lib: com.hypirion/clj-xchart, version: "0.2.0", portee: "alias :cljs-deps, pour les blocs (comment …) des tests à la REPL" }
   sourceMaps:       { lib: source-map-support, version: "^0.5.21", portee: "npm, tests sous Node.js" }
-  lanceurDeTests:   { lib: com.cognitect/test-runner, version: "git 3f288f1f16d167723ad87cc35b1dfee3c1681e10", portee: "alias :clj-test-runner, :test-clj (exclut :benchmark)" }
+  lanceurDeTests:   { lib: com.cognitect/test-runner, version: "git, commit fixé dans deps.edn", portee: "alias :clj-test-runner, :test-clj (exclut :benchmark)" }
   documentation:    { lib: codox/codox, version: "0.10.8", portee: "alias :codox" }
   miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", avec: "org.slf4j/slf4j-nop 2.0.20", portee: "alias :antq" }
-  outilsBb:         { lib: com.github.hephaistox/auto-build, version: "git de75a9701c8181fcbc19c16f067ee97ddc7437a7, épinglé dans bb.edn sur le dernier commit de son main (contrôlé par bb auto-build-pin)" }
+  outilsBb:         { lib: com.github.hephaistox/auto-build, version: "git, épinglé sur main dans bb.edn (auto-build:REQ-MNT-001), contrôlé par bb auto-build-pin" }
   referenceC:       { outil: "gcc, test/c/run et test/c/run256", portee: "lancé à la main ; valeurs de référence de xoroshiro128+ et xoshiro256+" }
 
 # Builds shadow-cljs (shadow-cljs.edn)
@@ -126,14 +129,24 @@ chaineCI:
 # Avant push, en local (bb bp) : format, lint, auto-build-pin, clj-test all, cljs-node-test all, examples (docs/examples/*.org) —
 # les exemples ne tournent pas en CI.
 
-# Publication : les consommateurs épinglent un commit de main par :git/sha (bb latest depuis la racine du monorepo)
+# Dépendances à jour pour main (« Dependencies up to date », sur les pull requests vers main et sur main)
+chaineMain:
+  - { etape: dependances,    outil: "bb deps-check (pins Hephaistox sur leur main, aucun local, shadow-cljs)", bloque: "vers main seulement", exigences: "auto-build:REQ-MNT-001, auto-build:REQ-MNT-011" }
+
+# Workflows périodiques
+periodiques:
+  dependances: { workflow: dependencies.yml, cadence: "hebdomadaire", outil: "bb deps (auto-build, antq)", fusion: "automatique si la validation réussit" }
+  documentation: { workflow: docs.yml, cadence: "à chaque tag poussé", outil: "bb docs (codox, specy) : gh-pages et wiki", exigences: "auto-build:REQ-DOC-010" }
+
+# Publication : les consommateurs épinglent un commit de main par :git/sha (bb propagate depuis la racine du monorepo, auto-build:REQ-MNT-001)
 chainePublication:
   - { etape: etiquette, outil: "bb deploy -t <version> (auto-build.tasks.deploy)", condition: "dernier run de Commit validation réussi sur main" }
 
 actionsGitHub:
   checkout:       { action: actions/checkout, version: "v7" }
   java:           { action: actions/setup-java, version: "v6" }
-  clojure:        { action: DeLaGuardo/setup-clojure, version: "v13.7.0 (6d46099eae24853c33c0482f2bb54edf4f1a4c74)" }
+  clojure:        { action: DeLaGuardo/setup-clojure, version: "v13.7.0" }
   cache:          { action: actions/cache, version: "v6" }
-  statutGit:      { action: CatChen/check-git-status-action, version: "v1.4.4 (145c6862ec36429d009388546d022b5ae4d0ebae)" }
+  statutGit:      { action: CatChen/check-git-status-action, version: "v1.4.4" }
   pullRequest:    { action: peter-evans/create-pull-request, version: "v8", workflow: "dependencies.yml (mise à jour hebdomadaire)" }
+  nodejs:         { action: actions/setup-node, version: "v7.2.0", workflow: "docs.yml" }

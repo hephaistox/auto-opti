@@ -1,4 +1,4 @@
-// Modèle de domaine d'auto-opti, extrait du code existant (branche specy, commit 0d024a8) puis validé à la relecture
+// Modèle de domaine d'auto-opti, extrait du code existant (2026-12-08) puis validé à la relecture
 // (#14, 2026-12-11).
 // auto-opti est une bibliothèque, pas un service : ses briques sont des fonctions et des enregistrements Clojure
 // (cljc), appelés dans le processus de l'utilisateur, sur la JVM comme en JavaScript. Il n'y a donc ni commande, ni
@@ -11,8 +11,8 @@
 // Les identifiants Specy sont en ASCII ; les textes et commentaires sont en français.
 // Hors périmètre (décisions prises) : les vraies évaluations, la simulation, le générateur de scénarios, la
 // programmation linéaire, le job shop et les gammes.
-// Concepts prévus sans code, mentionnés seulement : adresse (#27), annuaire typé complet (#29), évaluation de
-// critère (#30), graine par adresse (#31), réplication.
+// Concepts prévus sans code, mentionnés seulement : annuaire typé complet (#29), évaluation de
+// critère (#30), réplication.
 
 organization Hephaistox :: "Briques d'expérimentation en optimisation et en simulation (famille Automaton)" {
 
@@ -590,10 +590,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           graine : uuid required :: "Graine racine de l'expérimentation [::opti/seed]"
           etat : EtatDExperimentation required :: "Où en est l'expérimentation dans son cycle de vie"
         }
-        // NOTE: graine par adresse (#31, à construire) — l'expérimentation dérive la graine de chaque tâche par
+        // NOTE: graine par adresse [auto-opti.seed/at-address] (#31) — l'expérimentation dérivera la graine de chaque tâche par
         // son adresse (graine de l'enfant = hachage de la graine du parent et du numéro de l'enfant) et ne passe
-        // à Aléa qu'un uuid dérivé ; l'entité PRNG ignore les adresses. Aujourd'hui la graine est fournie telle
-        // quelle par l'utilisateur.
+        // à Aléa qu'un uuid dérivé ; l'entité PRNG ignore les adresses. En attendant cette entité, l'appelant
+        // dérive lui-même la graine.
       }
 
       // =======================================================================

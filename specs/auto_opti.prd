@@ -1,10 +1,10 @@
 // auto-opti — Fiche produit
-// Les fonctionnalités qui décrivent l'existant ont le statut delivered ; les histoires encore à construire portent la
-// mention « à construire », avec leur issue. Ce qui vient d'une source la cite ; ce qui est proposé, sans source,
+// Les fonctionnalités qui décrivent l'existant ont le statut delivered ; un commentaire « À construire », avec son
+// issue, précède les histoires qui n'ont pas encore de code. Ce qui vient d'une source la cite ; ce qui est proposé, sans source,
 // porte la mention « proposé » pour la relecture (#14).
 // Sources : code et tests de la branche specy, wiki du projet (docs/wiki, dont design_decisions.org), tasks.org,
 // wiki hephaistox (home.org, design/Automaton-conception-fr.md, design/Automaton-licences-fr.md, design/adr.org),
-// socle commun (landing/socle/socle_commun.sysreq), issues #12 et #25 à #38 avec leurs décisions du 2026-12-08,
+// socle commun (dépôt hephaistox/socle, socle_commun.sysreq), issues #12 et #25 à #38 avec leurs décisions du 2026-12-08,
 // rétro-spécification de l'issue #12 (auto_opti.sysreq ; écarts devenus des issues GitHub, label « écart »).
 
 product "auto-opti" {
@@ -442,14 +442,16 @@ product "auto-opti" {
           AC-009-04 "Chaque comparateur du registre porte sa documentation et le schéma de ses paramètres ; l'utilisateur fournit son registre ; un nom absent ne construit rien et renvoie nil, sans exception, en journalisant un avertissement (règle générale)"
         }
       }
-      US-031 "À construire (#40) — En tant qu'assembleur, je veux ranger une population de solutions selon plusieurs
+      // À construire (#40)
+      US-031 "En tant qu'assembleur, je veux ranger une population de solutions selon plusieurs
               objectifs et en extraire le front de Pareto, afin de traiter un problème multi-objectif." {
         acceptance-criteria {
           AC-031-01 "Pour une population de solutions à critères vectoriels, auto-opti rend l'ensemble des solutions non dominées (front de Pareto)"
           AC-031-02 "Le rangement par fronts successifs de non-domination est disponible"
         }
       }
-      US-010 "À construire (#30) — En tant qu'assembleur, je veux transformer les solutions de N réplications en un
+      // À construire (#30)
+      US-010 "En tant qu'assembleur, je veux transformer les solutions de N réplications en un
               critère, afin de comparer des solutions stochastiques sur une mesure choisie." {
         acceptance-criteria {
           AC-010-01 "Le critère des réplications s'agrège par la moyenne, un quantile (dont 90 %) ou le pire cas"
@@ -459,7 +461,8 @@ product "auto-opti" {
           AC-010-05 "L'évaluation de critère peut aussi produire un critère « encadré » (optionnel) : la meilleure valeur trouvée, une borne connue, et l'écart (gap) entre les deux ; la borne provient d'une méthode qui en fournit une (relaxation, plus court chemin, méthode exacte ou bornée). Il se compare comme les autres critères et aide à décider quand arrêter, y compris au bout d'une chaîne longue"
         }
       }
-      US-039 "À construire (#47) — En tant qu'assembleur, je veux comparer deux critères « distribution »,
+      // À construire (#47)
+      US-039 "En tant qu'assembleur, je veux comparer deux critères « distribution »,
               afin de départager des solutions stochastiques sans me tromper." {
         acceptance-criteria {
           AC-039-01 "La comparaison de critères « distribution » passe par un registre extensible de comparateurs stochastiques (même motif registre + fabrique qu'US-009) ; la règle est toujours explicite, car deux distributions ne s'ordonnent pas d'elles-mêmes"
@@ -502,14 +505,16 @@ product "auto-opti" {
           AC-012-03 "Une fonction de suivi reçoit l'estimation courante à chaque itération"
         }
       }
-      US-013 "À construire (#27) — En tant qu'assembleur, je veux une évaluation déterministe à adresse fixée et
+      // À construire (#27)
+      US-013 "En tant qu'assembleur, je veux une évaluation déterministe à adresse fixée et
               enchaînable, afin de la rejouer et de comparer des solutions sur les mêmes tirages." {
         acceptance-criteria {
           AC-013-01 "Une évaluation reçoit l'instance indexée, la représentation et une adresse ; deux appels identiques rendent la même solution"
           AC-013-02 "Deux évaluations s'enchaînent quand le type produit par l'une est celui que consomme l'autre"
         }
       }
-      US-014 "À construire (#28) — En tant qu'assembleur, je veux un exemple de démonstration non trivial,
+      // À construire (#28)
+      US-014 "En tant qu'assembleur, je veux un exemple de démonstration non trivial,
               afin de voir une chaîne complète." {
         acceptance-criteria {
           AC-014-01 "Une évaluation d'exemple transforme une permutation en solution avec un aléa, et s'enchaîne de bout en bout avec un critère et un optimiseur"
@@ -537,7 +542,8 @@ product "auto-opti" {
           AC-015-03 "Un type de représentation inconnu rend une erreur qui le nomme"
         }
       }
-      US-016 "À construire (#29) — En tant qu'assembleur, je veux que chaque brique déclare les types qu'elle consomme et
+      // À construire (#29)
+      US-016 "En tant qu'assembleur, je veux que chaque brique déclare les types qu'elle consomme et
               produit, afin de savoir ce qui se raccorde." {
         acceptance-criteria {
           AC-016-01 "Un registre de types nommés décrit instances indexées, représentations, solutions et critères ; chaque type porte un nom métier parlant (ex. « représentation par répétition d'un job shop » ou « représentation par ordre topologique des opérations ») et non sa seule forme technique (un vecteur d'entiers), et précise sa forme et son domaine"
@@ -547,7 +553,8 @@ product "auto-opti" {
           AC-016-05 "La compatibilité de deux briques se vérifie à deux niveaux : technique (la valeur conforme au schéma du type, avec coercition de format) puis sémantique (le type nommé attendu est bien celui fourni — une « représentation par répétition d'un job shop », pas un simple vecteur d'entiers), ce qui permet à la skill de juger qu'une évaluation se satisfait de la représentation reçue"
         }
       }
-      US-017 "À construire (#29) — En tant qu'assembleur, je veux des représentations prêtes à l'emploi,
+      // À construire (#29)
+      US-017 "En tant qu'assembleur, je veux des représentations prêtes à l'emploi,
               afin qu'un optimiseur générique travaille sur elles." {
         acceptance-criteria {
           AC-017-01 "Chaque type de représentation offre la génération aléatoire d'une représentation valide, ses voisinages et ses opérateurs"
@@ -590,7 +597,8 @@ product "auto-opti" {
           AC-020-04 "Une variable agrégée enregistre et lit à la tranche agrégée, ignore une mesure hors agrégat et hérite de la valeur par défaut de la variable enveloppée"
         }
       }
-      US-032 "À construire (#41) — En tant que développeur, je veux faire correspondre des dates calendaires et des
+      // À construire (#41)
+      US-032 "En tant que développeur, je veux faire correspondre des dates calendaires et des
               numéros de tranche, afin de décrire une simulation avec des dates réelles tout en gardant un temps interne
               en numéros de tranche." {
         acceptance-criteria {
@@ -598,7 +606,8 @@ product "auto-opti" {
           AC-032-02 "Une date hors de la plage couverte suit la règle générale (nil + warn), sans exception"
         }
       }
-      US-033 "À construire (#42) — En tant que développeur, je veux lire une grandeur à une maille plus fine que celle
+      // À construire (#42)
+      US-033 "En tant que développeur, je veux lire une grandeur à une maille plus fine que celle
               de son enregistrement, afin de répartir une valeur agrégée sur des tranches plus petits (100 sur un mois lu
               comme ~3 par jour)." {
         acceptance-criteria {
@@ -625,7 +634,8 @@ product "auto-opti" {
           AC-023-01 "Tant qu'elle n'est pas corrigée, la descente stochastique lève une erreur « not implemented yet » sans rien exécuter"
         }
       }
-      US-024 "À construire (#26) — En tant qu'assembleur, je veux une descente stochastique générique,
+      // À construire (#26)
+      US-024 "En tant qu'assembleur, je veux une descente stochastique générique,
               afin de valider la chaîne de bout en bout." {
         acceptance-criteria {
           AC-024-01 "La descente part d'une représentation évaluée, évalue à chaque itération un voisin du meilleur et le garde s'il est jugé meilleur par le comparateur"
@@ -634,28 +644,32 @@ product "auto-opti" {
           AC-024-04 "À graine fixée, la descente rend le même résultat d'une exécution à l'autre"
         }
       }
-      US-034 "À construire (#43) — En tant qu'assembleur, je veux des descentes déterministes,
+      // À construire (#43)
+      US-034 "En tant qu'assembleur, je veux des descentes déterministes,
               afin d'améliorer une solution sans aléa, de façon reproductible sans fournir de graine." {
         acceptance-criteria {
           AC-034-01 "Une descente déterministe part d'une représentation évaluée, parcourt le voisinage selon une règle fixe (p. ex. meilleure amélioration) et garde le meilleur voisin selon le comparateur ; le critère du meilleur ne se dégrade jamais"
           AC-034-02 "Sans aléa, deux exécutions rendent le même résultat sans qu'aucune graine soit fournie"
         }
       }
-      US-035 "À construire (#44) — En tant qu'assembleur, je veux un optimiseur par recuit simulé,
+      // À construire (#44)
+      US-035 "En tant qu'assembleur, je veux un optimiseur par recuit simulé,
               afin de m'échapper des optima locaux en acceptant parfois une solution moins bonne." {
         acceptance-criteria {
           AC-035-01 "Un voisin moins bon est accepté avec une probabilité fonction de l'écart de critère et de la température ; le schéma de refroidissement est paramétrable"
           AC-035-02 "À graine fixée, deux exécutions rendent le même résultat"
         }
       }
-      US-036 "À construire (#45) — En tant qu'assembleur, je veux l'algorithme kangourou,
+      // À construire (#45)
+      US-036 "En tant qu'assembleur, je veux l'algorithme kangourou,
               afin de franchir les plateaux sans rester bloqué sur un optimum local." {
         acceptance-criteria {
           AC-036-01 "La descente progresse sur un petit voisinage ; sur détection de plateau, un saut est tiré dans un voisinage plus large (saut du kangourou), puis la descente reprend"
           AC-036-02 "À graine fixée, deux exécutions rendent le même résultat"
         }
       }
-      US-040 "À construire (#48) — En tant qu'assembleur, je veux explorer l'espace des paramètres,
+      // À construire (#48)
+      US-040 "En tant qu'assembleur, je veux explorer l'espace des paramètres,
               afin d'obtenir une population de solutions à comparer." {
         acceptance-criteria {
           AC-040-01 "L'exploration parcourt l'espace des paramètres par balayage systématique ou par marche aléatoire (PRNG FEAT-001), et rend une population de solutions distinctes"
@@ -671,20 +685,43 @@ product "auto-opti" {
              l'expérience, identique en Clojure et en ClojureScript"
     persona "Assembleur d'une chaîne d'optimisation"
     value-proposition "Des résultats indépendants de l'ordre et de la machine d'exécution, et des solutions comparées sur les mêmes tirages"
-    priority should
+    priority must
     status accepted
     addresses "Comparer des solutions stochastiques et rejouer un résultat", "Tirer des aléas reproductibles sur toute plateforme"
     advances "Reproductibilité des tirages"
     tested-by "Des graines par adresse rendent une expérience rejouable"
     stories {
-      US-025 "À construire (#31) — En tant qu'assembleur, je veux que chaque tâche tire sa graine de son adresse,
+      // Réalisé pour R1, dont auto-sim a besoin (auto-sim#40) : AC-025-01 à AC-025-03. À construire ensuite
+      // (#31) : AC-025-04 et AC-025-05.
+      US-025 "En tant qu'assembleur, je veux que chaque tâche tire sa graine de son adresse,
               afin de rejouer et de paralléliser sans changer les résultats." {
         acceptance-criteria {
           AC-025-01 "La graine de l'enfant k est le hachage de la graine parente et de k, identique bit à bit en clj et en cljs"
-          AC-025-02 "L'adresse d'une tâche est un chemin de niveaux nommés depuis la racine, à profondeur libre : un vecteur de paires [niveau numéro] (Malli [:vector [:tuple :keyword nat-int?]]), p. ex. [[:scenario 0] [:run 3] [:replication 2]] ; jamais tirée de l'ordre des threads. Un nom de niveau (mot-clé) qui entre dans un hachage est haché par son nom en chaîne, pour rester identique bit à bit en clj et en cljs"
+          AC-025-02 "La racine est la graine de l'expérience ; l'adresse d'une tâche est le chemin d'entiers naturels qui y mène, un numéro par niveau que l'expérience utilise, dans l'ordre scénario, run d'optimisation, réplication, p. ex. [0 3 2] ; un niveau absent de l'expérience n'y figure pas : la réplication 2 d'une expérience à un seul scénario, sans optimisation, a pour adresse [2]. Les numéros ne viennent jamais de l'ordre des threads. auto-sim utilise cette définition, sans la redéfinir"
           AC-025-03 "Des adresses distinctes donnent des flux statistiquement indépendants"
           AC-025-04 "Les solutions comparées à une même adresse de réplication partagent la même graine (nombres aléatoires communs)"
           AC-025-05 "Le k-ième tirage d'une variable aléatoire est le hachage de sa graine et de k"
+        }
+      }
+    }
+  }
+
+  feature FEAT-016 "Port d'exécution" {
+    summary "Le contrat par lequel une bibliothèque confie l'exécution d'une tâche, sans savoir où ni comment elle
+             s'exécute"
+    persona "Développeur d'une bibliothèque Automaton"
+    value-proposition "auto-sim délègue ses réplications sans recoder d'exécuteur, et change de support sans changer son code"
+    priority must
+    status accepted
+    addresses "Comparer des solutions stochastiques et rejouer un résultat"
+    advances "Reproductibilité des tirages"
+    stories {
+      // À construire (#33), pour R1 : auto-sim en dépend (auto-sim#39). Sa boucle séquentielle en est le premier
+      // adaptateur, fourni par l'appelant ; ceux d'auto-opti relèvent de FEAT-012.
+      US-052 "En tant que développeur d'auto-sim, je veux confier l'exécution d'une tâche à un port, afin de ne pas
+              recoder d'exécuteur." {
+        acceptance-criteria {
+          AC-052-01 "Le support d'exécution d'une tâche est un port (au sens hexagonal) aux verbes « lancer une instance avec ses données, interroger son état, l'arrêter, récupérer son résultat » — le même que l'exécution soit locale ou distante ; auto-opti orchestre et reste agnostique du support, chaque implémentation étant un adaptateur que l'appelant peut fournir ou remplacer"
         }
       }
     }
@@ -702,11 +739,12 @@ product "auto-opti" {
     advances "Reproductibilité des tirages"
     tested-by "Des graines par adresse rendent une expérience rejouable"
     stories {
-      US-026 "À construire (#33) — En tant qu'assembleur, je veux lancer une liste de tâches en parallèle selon des
+      // À construire (#33)
+      US-026 "En tant qu'assembleur, je veux lancer une liste de tâches en parallèle selon des
               règles et des fonctions que je fournis, sans changer les résultats." {
         acceptance-criteria {
           AC-026-01 "La parallélisation prend une liste de tâches et une règle de degré (combien lancer en même temps) ; dès qu'une tâche rend un résultat, la suivante démarre, pour tenir le degré voulu"
-          AC-026-02 "Le support d'exécution d'une tâche est un port (au sens hexagonal) aux verbes « lancer une instance avec ses données, interroger son état, l'arrêter, récupérer son résultat » — le même que l'exécution soit locale ou distante ; auto-opti orchestre et reste agnostique du support, chaque implémentation étant un adaptateur que l'appelant peut fournir ou remplacer"
+          // AC-026-02, le port d'exécution, est devenu AC-052-01 (FEAT-016, R1).
           AC-026-03 "La détection de vivacité (heartbeat : savoir si une tâche est encore en cours ou arrêtée) est une fonction passée en paramètre, car elle dépend de la plateforme et du support d'exécution"
           AC-026-04 "Le suivi par délai est optionnel et progressif : sans entier de délai, pas de rejeu — on lance et on attend la fin, sans visibilité ; avec un délai, l'appelant a forcément fourni la fonction de vivacité, et au-delà du délai on interroge la tâche (heartbeat) et, si elle est arrêtée, on la tue puis on rejoue la même valeur (même adresse → même résultat)"
           AC-026-05 "Une expérience rend exactement les mêmes résultats en séquentiel et en parallèle, quelle que soit la stratégie — la reproductibilité tient des graines par adresse, pas de l'ordre d'exécution"
@@ -715,7 +753,8 @@ product "auto-opti" {
           AC-026-08 "auto-opti fournit deux adaptateurs de ce port : local, sur un pool de threads plateforme (≈ un par cœur) pour le calcul ; distant, par un client REST vers des services de calcul sur d'autres serveurs (p. ex. lancer des calculs lourds comme des programmations linéaires), l'attente des réponses se gérant en asynchrone Clojure (core.async / promesses) ; l'appelant peut en brancher d'autres"
         }
       }
-      US-045 "À construire (#35) — En tant qu'assembleur, je veux qu'une expérience soit un artefact immuable adressé
+      // À construire (#35)
+      US-045 "En tant qu'assembleur, je veux qu'une expérience soit un artefact immuable adressé
               par son contenu, afin de la rejouer à l'identique, sur n'importe quelle machine, longtemps après." {
         acceptance-criteria {
           AC-045-01 "Un artefact d'expérience est une valeur EDN : les dépendances (versions figées par SHA Git), le code d'assemblage et les paramètres de l'expérience"
@@ -749,7 +788,7 @@ product "auto-opti" {
               sous une licence connue." {
         acceptance-criteria {
           AC-029-01 "Seules les bibliothèques utilisées par le code source sont des dépendances d'exécution"
-          AC-029-02 "La licence d'auto-opti est déclarée dans le dépôt (LICENSE.md, pom.xml, package.json), la même partout"
+          AC-029-02 "La licence d'auto-opti est déclarée dans le dépôt (LICENSE.md, COMMERCIAL.md, package.json), la même partout"
         }
       }
     }
@@ -766,7 +805,8 @@ product "auto-opti" {
     addresses "Assembler une chaîne d'optimisation", "Comparer des solutions stochastiques et rejouer un résultat"
     advances "Chaîne d'optimisation de bout en bout"
     stories {
-      US-037 "À construire (#46) — En tant qu'assembleur, je veux une abstraction unique « transformation » qui va d'une
+      // À construire (#46)
+      US-037 "En tant qu'assembleur, je veux une abstraction unique « transformation » qui va d'une
               représentation à une solution, afin d'assembler évaluations et optimiseurs par le même mécanisme." {
         acceptance-criteria {
           AC-037-01 "Une transformation prend une représentation (éventuellement une population, elle-même une représentation à son niveau) et un contexte (graine, adresse), et rend une solution unique plus l'arbre des traces ; c'est la solution qui se décrit — elle peut elle-même porter une population"
@@ -774,7 +814,8 @@ product "auto-opti" {
           AC-037-03 "Une transformation est récursive et combinable : au milieu, une évaluation, un optimiseur, ou un optimiseur qui imbrique d'autres transformations"
         }
       }
-      US-038 "À construire (#46) — En tant qu'assembleur, je veux qu'une transformation se décrive,
+      // À construire (#46)
+      US-038 "En tant qu'assembleur, je veux qu'une transformation se décrive,
               afin de l'assembler et de la vérifier avant exécution." {
         acceptance-criteria {
           AC-038-01 "Une transformation porte des métadonnées : les types de représentation attendus en entrée, les types de critères/résultats produits en sortie, et les algorithmes internes (p. ex. une évaluation et une évaluation de critères)"
@@ -796,7 +837,8 @@ product "auto-opti" {
     priority should
     status proposed
     stories {
-      US-041 "À construire (#52) — En tant qu'utilisateur, je veux la forme discrète (ordonnancement) d'une solution,
+      // À construire (#52)
+      US-041 "En tant qu'utilisateur, je veux la forme discrète (ordonnancement) d'une solution,
               afin de la lire et de la manipuler." {
         acceptance-criteria {
           AC-041-01 "L'ordonnancement ne garde que ce qu'on affiche : des opérations (nom, durée, machine, ressources utilisées — chaque ressource renouvelable ou non, avec ses quantités) et un graphe de précédence entre opérations"
@@ -805,7 +847,8 @@ product "auto-opti" {
           AC-041-04 "Le recalage suit un mode d'ordonnancement : tous les ordonnancements admissibles ; semi-actifs (aucune opération ne peut commencer plus tôt sans changer l'ordre) ; actifs (aucune ne peut commencer plus tôt sans en retarder une autre)"
         }
       }
-      US-042 "À construire (#52) — En tant qu'utilisateur, je veux la forme continue (planification) d'une solution,
+      // À construire (#52)
+      US-042 "En tant qu'utilisateur, je veux la forme continue (planification) d'une solution,
               afin de la lire et d'ajuster des quantités." {
         acceptance-criteria {
           AC-042-01 "La planification est un tableau : une ligne par identifiant, portant ses caractéristiques et une valeur par tranche (variables temporelles, FEAT-008)"
@@ -814,14 +857,16 @@ product "auto-opti" {
           AC-042-04 "Modifier une cellule met à jour les agrégats ; modifier un agrégat redistribue les quantités sur les lignes (cf. lecture à maille plus fine, US-033)"
         }
       }
-      US-043 "À construire (#52) — En tant qu'utilisateur, je veux voir les contraintes qui s'exercent sur la solution,
+      // À construire (#52)
+      US-043 "En tant qu'utilisateur, je veux voir les contraintes qui s'exercent sur la solution,
               afin de comprendre ce qui la lie." {
         acceptance-criteria {
           AC-043-01 "Les contraintes s'affichent génériquement : une ligne par contrainte, avec ses caractéristiques (machine, produit…), sans détail métier"
           AC-043-02 "Les contraintes sont générées par la factory du scénario (ex. job shop : précédence intra-job, et ordre des opérations sur une même machine)"
         }
       }
-      US-044 "À construire (#52) — En tant qu'utilisateur, je veux que ma modification d'une présentation soit réévaluée,
+      // À construire (#52)
+      US-044 "En tant qu'utilisateur, je veux que ma modification d'une présentation soit réévaluée,
               afin d'obtenir une solution valide qui respecte au mieux ma décision." {
         acceptance-criteria {
           AC-044-01 "Mécanisme général (ordonnancement comme planification) : construite à partir d'une solution, la présentation sait aussi rendre une représentation ; on réévalue à partir de cette représentation, ce qui redonne une solution puis une présentation mise à jour (le terme « contre-évaluation » n'est pas employé)"
@@ -831,19 +876,22 @@ product "auto-opti" {
       }
       // NOTE: les US-045 à 051 détaillent la forme discrète (Gantt d'ordonnancement). La planification et les autres
       // formes restent à détailler au même niveau.
-      US-045 "À construire (#52) — En tant qu'assembleur, je veux une représentation graphique en couches, afin de réutiliser les mêmes algorithmes d'une présentation à l'autre." {
+      // À construire (#52)
+      US-045 "En tant qu'assembleur, je veux une représentation graphique en couches, afin de réutiliser les mêmes algorithmes d'une présentation à l'autre." {
         acceptance-criteria {
           AC-045-01 "Trois couches : une couche métier (hors auto-opti, p. ex. auto-js pour le job shop) qui traduit le modèle et la représentation en opérations graphiques ; des algorithmes génériques dans auto-opti (sélection, placement, coloration, regroupement), empilables et réutilisables ; le dessin dans le Rendu web"
           AC-045-02 "auto-opti fournit l'interface des opérations métier (sélection, traduction inverse) ; l'implémentation est dans la couche métier (p. ex. auto-js)"
         }
       }
-      US-046 "À construire (#52) — En tant qu'utilisateur, je veux une opération graphique riche, afin de la lire et de la colorer." {
+      // À construire (#52)
+      US-046 "En tant qu'utilisateur, je veux une opération graphique riche, afin de la lire et de la colorer." {
         acceptance-criteria {
           AC-046-01 "Une opération graphique a un identifiant et une map de caractéristiques (nom, libellé et autres métadonnées)"
           AC-046-02 "Le fait d'être sur le chemin critique est un champ structuré, à part de la map de caractéristiques ; il est produit par l'évaluation sur l'ordonnancement complet (avant la sélection du viewport), le Gantt se contentant de l'afficher"
         }
       }
-      US-047 "À construire (#52) — En tant qu'utilisateur, je veux ne charger que ce que je regarde, afin de tenir un très grand ordonnancement." {
+      // À construire (#52)
+      US-047 "En tant qu'utilisateur, je veux ne charger que ce que je regarde, afin de tenir un très grand ordonnancement." {
         acceptance-criteria {
           AC-047-01 "La sélection est métier (dépend de la représentation) : son interface est dans auto-opti, son implémentation dans la couche métier ; elle répond à des questions — une liste d'identifiants, ce qui est relié à une ressource, ce qui est entre deux dates — et rend un ensemble d'opérations du viewport"
           AC-047-02 "Une borne limite le nombre d'opérations rendues, appliquée avant tout envoi au front-end"
@@ -851,20 +899,23 @@ product "auto-opti" {
           AC-047-04 "Deux niveaux de filtre distincts : le viewport (ce qu'on a prévu de regarder, calculé par la sélection) et l'état d'interface (zoom, opérations cachées par l'utilisateur), ce dernier local et sans aller-retour"
         }
       }
-      US-048 "À construire (#52) — En tant qu'utilisateur, je veux placer et colorer les opérations par des règles génériques, afin d'adapter la lecture." {
+      // À construire (#52)
+      US-048 "En tant qu'utilisateur, je veux placer et colorer les opérations par des règles génériques, afin d'adapter la lecture." {
         acceptance-criteria {
           AC-048-01 "Le placement convertit une date en position via le même agrégateur de tranches que le moteur d'évaluation (affichage et moteur agrègent et désagrègent identiquement — indispensable puisqu'on modifie aussi via l'affichage)"
           AC-048-02 "La coloration est un registre d'algorithmes nommés et paramétrés (p. ex. « colorer par machine » avec le chemin de la caractéristique à lire), avec des palettes par défaut"
           AC-048-03 "Le regroupement des lignes est paramétrable — on choisit quelle ressource définit les lignes et on en change rapidement — par un algorithme générique sur les caractéristiques"
         }
       }
-      US-049 "À construire (#52) — En tant qu'utilisateur, je veux voir les ressources sur le Gantt, afin de lire l'occupation." {
+      // À construire (#52)
+      US-049 "En tant qu'utilisateur, je veux voir les ressources sur le Gantt, afin de lire l'occupation." {
         acceptance-criteria {
           AC-049-01 "Une ligne par ressource ; une opération qui utilise plusieurs ressources n'est dessinée que sur sa ressource principale (machine), les secondaires figurant dans ses caractéristiques (survol) ; coloration ou badges par ressource pour quelques ressources"
           AC-049-02 "La charge d'une ressource (capacité > 1) s'affiche comme une courbe temporelle d'indicateur ; dans un premier temps on réutilise la représentation temporelle d'un critère qui est une variable temporelle (sans fusionner avec la courbe d'avancement)"
         }
       }
-      US-050 "À construire (#52) — En tant qu'utilisateur, je veux une ergonomie de Gantt complète, afin de naviguer et d'inspecter." {
+      // À construire (#52)
+      US-050 "En tant qu'utilisateur, je veux une ergonomie de Gantt complète, afin de naviguer et d'inspecter." {
         acceptance-criteria {
           AC-050-01 "État d'interface local, dans le Rendu web, sans aller-retour : zoom, déplacement du point de référence, autofit (ajusté à ce qui est encore visible après les filtres) — distinct du viewport"
           AC-050-02 "Clic gauche : sélection et mise en évidence de l'opération ; sélection multiple (Ctrl ou rectangle)"
@@ -872,7 +923,8 @@ product "auto-opti" {
           AC-050-04 "Mise en évidence des liens prédécesseurs et successeurs, ceux du chemin critique spécialement ; légende des couleurs et badges ; curseur temporel suivant la souris ; raccourcis clavier (zoom, autofit, navigation)"
         }
       }
-      US-051 "À construire (#52) — En tant qu'utilisateur, je veux que ma retouche se réévalue, afin de voir ce qu'elle entraîne." {
+      // À construire (#52)
+      US-051 "En tant qu'utilisateur, je veux que ma retouche se réévalue, afin de voir ce qu'elle entraîne." {
         acceptance-criteria {
           AC-051-01 "La traduction inverse (Gantt → représentation) est métier, écrite en cljc (p. ex. auto-js) ; elle tourne là où l'application décide, y compris dans le navigateur, puis on relance l'évaluation (US-044)"
           AC-051-02 "La réévaluation passe par un port à adaptateurs — local (navigateur, éventuellement web worker pour ne pas figer l'interface) et distant (REST) — l'application choisissant selon la taille du problème ; auto-opti n'impose pas où"
@@ -1059,7 +1111,8 @@ product "auto-opti" {
                présentations. Seul le noyau portable est tenu à l'indépendance technologique. Le rendu web est bâti sur
                le socle et aligné sur sa stack et ses versions ; le noyau portable n'en dépend pas. Les séparer en deux
                projets pourra se faire plus tard si besoin, et un portage (p. ex. Android) partirait des technologies
-               web. Des démonstrateurs (Monte-Carlo, Gantt de job shop) sont publiés sur la landing"
+               web. Un démonstrateur (Gantt de job shop) est publié sur la landing ; celui de Monte-Carlo
+               vient d'auto-sim"
     source organizational
     constrains "FEAT-015"
   }
@@ -1138,11 +1191,9 @@ product "auto-opti" {
   // Source : wiki hephaistox, design/Automaton-licences-fr.md (2026-12-08), grille des licences ; PR #24
   constraint "Double licence AGPL-3.0 et commerciale" {
     statement "auto-opti, composant d'optimisation qui porte la valeur commerciale, est distribué sous double licence :
-               AGPL-3.0 pour l'usage ouvert, et licence commerciale payante (COMMERCIAL.md, à finaliser avec un juriste)
-               pour l'usage fermé. Les fichiers du dépôt (LICENSE.md et pom.xml en CC BY-NC 4.0, package.json en MIT)
-               sont à mettre en conformité (#75)"
+               AGPL-3.0 pour l'usage ouvert (LICENSE.md), et licence commerciale payante pour l'usage fermé (COMMERCIAL.md)"
     source contractual
-    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-014"
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-016", "FEAT-014"
   }
 
   // Source : wiki hephaistox, home.org, « Repositories »
@@ -1182,28 +1233,27 @@ product "auto-opti" {
     constrains "FEAT-013"
   }
 
-  // Source : landing/socle/socle_commun.sysreq (REQ-COD-001, REQ-SEC-014, REQ-LIV-001, REQ-LIV-003), sur le modèle de la
+  // Source : dépôt hephaistox/socle, socle_commun.sysreq (socle:REQ-COD-001, socle:REQ-SEC-014, socle:REQ-LIV-001, socle:REQ-LIV-003), sur le modèle de la
   // contrainte de même nom du PRD d'auto-core
   constraint "Règles du socle applicables à une bibliothèque" {
-    statement "Le code ne décrit pas l'historique de ses modifications (REQ-COD-001) et aucune dépendance ne présente
-               de vulnérabilité publiée critique ou haute (REQ-SEC-014). Transposées à une bibliothèque (proposé),
+    statement "Le code ne décrit pas l'historique de ses modifications (socle:REQ-COD-001) et aucune dépendance ne présente
+               de vulnérabilité publiée critique ou haute (socle:REQ-SEC-014). Transposées à une bibliothèque (proposé),
                les règles de livraison minimale valent pour ce qu'auto-opti transmet à ses consommateurs : aucune
-               dépendance d'exécution inutile (REQ-LIV-003) et aucune aide de test livrée dans les sources (REQ-LIV-001,
+               dépendance d'exécution inutile (socle:REQ-LIV-003) et aucune aide de test livrée dans les sources (socle:REQ-LIV-001,
                #79). Les autres exigences du socle visent les applications : auto-opti ne l'adopte pas"
     source organizational
-    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-014"
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-016", "FEAT-014"
   }
 
   // ---------------------------------------------------------------------------
   // Registre des décisions — questions ouvertes
   // ---------------------------------------------------------------------------
 
-  open-question "Mise en conformité des fichiers de licence" {
-    question "Quand et comment remplacer les licences déclarées dans le dépôt par la double licence AGPL-3.0 et
-              commerciale ?"
+  open-question "Texte de la licence commerciale" {
+    question "Quels sont les termes de la licence commerciale d'auto-opti ?"
     context "Le fond est décidé (grille des licences du 2026-12-08, contrainte « Double licence AGPL-3.0 et
-             commerciale ») ; LICENSE.md et pom.xml déclarent encore CC BY-NC 4.0, package.json MIT (#75). La PR
-             #24 propose le changement ; COMMERCIAL.md reste à finaliser avec un juriste."
+             commerciale ») et les fichiers du dépôt déclarent la double licence. COMMERCIAL.md n'en est que
+             l'annonce : son texte attend un juriste (#75)."
     owner "Anthony Caumond"
     deadline 2027-01-31
     status open
@@ -1229,7 +1279,7 @@ product "auto-opti" {
 
   release "R0 — Existant" {
     target-date "2026-12-08"
-    theme "Ce que fait le code de la branche specy au commit 0d024a8, décrit par la rétro-spécification (#12)"
+    theme "Ce que fait le code à cette date, décrit par la rétro-spécification (#12)"
     status shipped
     includes {
       "FEAT-001"
@@ -1246,19 +1296,24 @@ product "auto-opti" {
 
   release "R1 — Conformité aux spécifications" {
     target-date "2026-12-31"
-    theme "Code conforme aux spécifications validées : écarts tranchés et corrigés (#14, #15)"
+    theme "Code conforme aux spécifications validées : écarts tranchés et corrigés (#14, #15) ; ce dont la R1 d'auto-sim a besoin : graines par adresse (#31) et port d'exécution (#33)"
     status planned
     depends-on "R0 — Existant"
+    includes {
+      "FEAT-011"
+      "FEAT-016"
+    }
     exit-criteria {
       "Chaque exigence validée est couverte par un test ou par une issue d'écart ouverte"
       "Toutes les lois du registre par défaut se rejouent à graine fixée"
       "auto-js et auto-sim épinglent un commit d'origin/main"
+      "Une réplication d'auto-sim tire sa graine de son adresse, et s'exécute par le port d'exécution"
     }
   }
 
   release "R2 — Chaîne de bout en bout" {
     target-date "2027 T1 (proposé)"
-    theme "Annuaire typé, évaluation à adresse, évaluation de critère, graines par adresse et descente stochastique"
+    theme "Annuaire typé, évaluation à adresse, évaluation de critère, nombres aléatoires communs (#31) et descente stochastique"
     status planned
     depends-on "R1 — Conformité aux spécifications"
     includes {
@@ -1266,7 +1321,6 @@ product "auto-opti" {
       "FEAT-006"
       "FEAT-007"
       "FEAT-010"
-      "FEAT-011"
       "FEAT-014"
     }
     exit-criteria {
@@ -1277,7 +1331,7 @@ product "auto-opti" {
 
   release "R3 — Exécution parallèle et traces" {
     target-date "2027 (proposé)"
-    theme "Exécution parallèle générique (mécanisme et sonde de vivacité injectés, rejeu sur délai), et traces en version debug, stockées, récupérables et rejouables"
+    theme "Exécution parallèle générique, sur le port de la R1 (mécanisme et sonde de vivacité injectés, rejeu sur délai), et traces en version debug, stockées, récupérables et rejouables"
     status planned
     depends-on "R2 — Chaîne de bout en bout"
     includes {
