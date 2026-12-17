@@ -23,13 +23,13 @@
                              chunk-size)))
     (capacity [_] (count contiguous))
     (get-after [_ k]
-      (->> (map (partial get contiguous) (range k (count contiguous)))
-           (filter some?)
-           first))
+      (let [size (count contiguous)]
+        (loop [i (max k 0)]
+          (when (< i size) (let [v (get contiguous i)] (if (some? v) v (recur (inc i))))))))
     (get-before [_ k]
-      (->> (map (partial get contiguous) (range k -1 -1))
-           (filter some?)
-           first))
+      ;; A loop, not a lazy sequence: a measure read at each bucket of a simulation must cost no allocation.
+      (loop [i (min k (dec (count contiguous)))]
+        (when (>= i 0) (let [v (get contiguous i)] (if (some? v) v (recur (dec i)))))))
     (get-exact [_ k] (get contiguous k))
     (get-measures [this buckets] (map (fn [k] (opt-tb-ss/get-exact this k)) buckets))
     (nb-set [_] n)
