@@ -238,7 +238,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             enforcement rejection
           }
           // NOTE: aucune garde sur normal (scale), uniformInt, categorical (poids) ni
-          // dirichlet (n'importe quelle liste d'alphas positifs).
+          // dirichlet (n'importe quelle liste d'alphas positifs). Issue : #95.
         }
       }
 

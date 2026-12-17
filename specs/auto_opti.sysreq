@@ -1420,7 +1420,8 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
   REQ-NFR-003 "Générateurs rapides propres à une plateforme" : ubiquitous
     source "AC-001-06 ; src/clj/auto_opti/prng/impl/xoroshiro128_jvm.clj ; src/cljs/auto_opti/prng/impl/xoroshiro128_js.cljs ;
             src/cljc/auto_opti/prng.cljc:prng-registry"
-    :: "La vitesse se paie en portabilité : l'utilisateur doit le savoir avant de choisir"
+    :: "La vitesse se paie en portabilité : l'utilisateur doit le savoir avant de choisir. Vérifiée hors test :
+        relecture des docstrings"
     "auto-opti doit indiquer dans la documentation de chaque générateur rapide (xoroshiro128-jvm, xoshiro256-jvm,
      xoroshiro128-js) qu'il est propre à sa plateforme et que sa suite diffère de celle du générateur portable."
     priority should
@@ -1441,7 +1442,8 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-006 "Générateurs non cryptographiques" : ubiquitous
     source "Constraint: Générateurs non cryptographiques ; src/cljc/auto_opti/prng.cljc (docstring du namespace)"
-    :: "Sécurité : les xoroshiro et le générateur natif sont prévisibles"
+    :: "Sécurité : les xoroshiro et le générateur natif sont prévisibles. Vérifiée hors test : relecture des
+        docstrings"
     "auto-opti doit déclarer dans la documentation de ses générateurs qu'ils ne sont pas sûrs du point de vue
      cryptographique et ne doivent servir ni aux clés, ni aux jetons, ni aux sels de mots de passe, ni aux nonces."
     priority must
@@ -1449,7 +1451,8 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
   REQ-NFR-007 "Graine par défaut signalée" : ubiquitous
     depends-on REQ-PRN-003
     source "AC-001-02 ; src/cljc/auto_opti/prng.cljc (docstring du namespace)"
-    :: "Sécurité et justesse : la graine fixe est un piège partout où l'unicité est supposée"
+    :: "Sécurité et justesse : la graine fixe est un piège partout où l'unicité est supposée. Vérifiée hors test :
+        relecture des docstrings"
     "auto-opti doit signaler, dans la documentation des générateurs et par un avertissement journalisé à l'usage, que
      sans graine explicite, tout générateur produit la même suite."
     priority should
@@ -1465,14 +1468,15 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
   REQ-NFR-009 "Générateurs rapides non partagés" : ubiquitous
     source "AC-001-08 ; src/cljc/auto_opti/prng/stateful.cljc (docstring) ; src/clj/auto_opti/prng/impl/xoroshiro128_jvm.clj ;
             issue #33"
-    :: "Les générateurs rapides modifient leur état en place"
+    :: "Les générateurs rapides modifient leur état en place. Vérifiée hors test : relecture des docstrings"
     "auto-opti doit indiquer dans la documentation des générateurs rapides qu'ils ne sont pas sûrs entre threads et
      que chaque thread doit avoir le sien, obtenu par duplication ou saut."
     priority must
 
   REQ-NFR-010 "Rapidité des générateurs JVM" : ubiquitous
     source "AC-002-06 ; test: test/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj:xoro-time-efficiency"
-    :: "Seuils du benchmark, dépendants de la machine et exclus des tests ordinaires (-e :benchmark)"
+    :: "Seuils du benchmark, dépendants de la machine et exclus des tests ordinaires (-e :benchmark). Vérifiée hors
+        test : benchmark lancé à la main (-i :benchmark), dépendant de la machine"
     "auto-opti doit tirer avec xoroshiro128-jvm une valeur brute ou un double en moins de 10,1 ns en moyenne, et un
      entier en moins de 14,4 ns en moyenne."
     priority could
@@ -1486,7 +1490,8 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-012 "Indépendance technologique" : ubiquitous
     source "Constraint: Bibliothèque d'optimisation dédiée, flexibilité avant vitesse ; CLAUDE.md ; docs/wiki/design_decisions.org (décision 0)"
-    :: "Le noyau portable (cljc) fournit des briques agnostiques ; le rendu vit dans la couche Rendu web (cljs) du même projet"
+    :: "Le noyau portable (cljc) fournit des briques agnostiques ; le rendu vit dans la couche Rendu web (cljs) du
+        même projet. Vérifiée hors test : relecture de deps.edn"
     "Le noyau portable d'auto-opti doit ne dépendre d'aucune technologie de rendu ni d'aucun solveur ; la couche Rendu
      web (cljs), elle, assure le dessin et peut dépendre du socle."
     priority must
@@ -1514,13 +1519,14 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-016 "Dépendances utilisées seulement" : ubiquitous
     source "AC-029-01 ; Constraint: Règles du socle applicables à une bibliothèque ; deps.edn"
-    :: "Chaque dépendance est transmise aux projets qui utilisent auto-opti"
+    :: "Chaque dépendance est transmise aux projets qui utilisent auto-opti. Vérifiée hors test : relecture de deps.edn"
     "auto-opti doit ne déclarer comme dépendance d'exécution que des bibliothèques que son code source utilise."
     priority should
 
   REQ-NFR-017 "Licence" : ubiquitous
     source "AC-029-02 ; Constraint: Double licence AGPL-3.0 et commerciale ; question « Mise en conformité des fichiers de licence » ; LICENSE.md ; pom.xml"
-    :: "auto-opti porte la valeur commerciale de l'écosystème : l'AGPL dissuade l'usage fermé, la licence commerciale le permet contre paiement (grille des licences Automaton)"
+    :: "auto-opti porte la valeur commerciale de l'écosystème : l'AGPL dissuade l'usage fermé, la licence commerciale
+        le permet contre paiement (grille des licences Automaton). Vérifiée hors test : relecture de LICENSE.md et package.json"
     "auto-opti doit être distribué sous double licence : AGPL-3.0, et une licence commerciale pour l'usage fermé."
     priority should
 

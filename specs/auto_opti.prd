@@ -191,7 +191,7 @@ product "auto-opti" {
     summary "La rétro-spécification (#12) relève 36 écarts, dont quatre cassent la reproductibilité ou la portabilité :
              16 lois de kixi-stats ignorent le générateur (#56), la loi normale fait sauter le générateur partagé
              (#62), des constantes diffèrent entre clj et cljs (#71), src/cljs absent des :paths (#77)."
-    source-reference "issues GitHub du label « écart » (#55 à #87) ; specs/sysreq-gaps.report"
+    source-reference "issues GitHub du label « écart » (#55 à #87)"
     date 2026-12-08
     confidence strong
     supports "Reproductibilité des tirages"
