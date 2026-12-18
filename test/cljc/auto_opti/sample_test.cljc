@@ -79,3 +79,59 @@
   (is (opt-maths/approx= 1e-15 0.0 (sut/erf 0)))
   (is (opt-maths/approx= 1e-12 0.8427007929497149 (sut/erf 1)) "erf(1), far below the 1.5e-7 error")
   (is (opt-maths/approx= 1e-12 -0.8427007929497149 (sut/erf -1)) "erf is odd"))
+
+(defn- approx= [a b] (< (abs (- a b)) 1e-9))
+
+(deftest critical-value-test
+  (is (approx= 1.959963984540054 sut/z-95) "1.96 for a 95% interval")
+  (is (approx= 2.5758293035489004 (sut/critical-value 0.01)) "2.58 for a 99% interval"))
+
+(deftest aggregate-test
+  (let [{:keys [n mean std-dev ci-half-width ci]
+         :as agg}
+        (sut/aggregate [1 2 3 4])]
+    (is (= 4 n))
+    (is (approx= 2.5 mean))
+    (is (approx= 1.2909944487358056 std-dev) "Sample standard deviation, divided by n - 1")
+    (is (approx= (/ (* sut/z-95 std-dev) 2) ci-half-width) "95% confidence interval")
+    (is (= [(- mean ci-half-width) (+ mean ci-half-width)] ci))
+    (is (not (contains? agg :m2)) "The sum of squared deviations stays inside"))
+  (is (approx= (* 2 (:ci-half-width (sut/aggregate [1 2 3 4])))
+               (:ci-half-width (sut/aggregate [1 2 3 4] (* 2 sut/z-95))))
+      "The critical value is a parameter")
+  (let [{:keys [n mean std-dev ci-half-width ci]} (sut/aggregate [3])]
+    (is (= [1 3.0 0.0] [n mean std-dev]))
+    (is (nil? ci-half-width) "No interval with a single value")
+    (is (nil? ci)))
+  (is (nil? (sut/aggregate [])) "No aggregate without value"))
+
+(deftest convergence-test
+  (let [values [0.5 1.5 -2 7 3.25]
+        convergence (sut/convergence values)]
+    (is (= (count values) (count convergence)) "One aggregate after each value")
+    (is (= (map #(sut/aggregate (take % values)) (range 1 (inc (count values)))) convergence)
+        "The aggregate after each value")
+    (is (= (sut/aggregate values) (peek convergence)) "The last one is the aggregate")
+    (is (= (:n (peek (sut/convergence values 3.0))) 5)))
+  (is (= [] (sut/convergence [])))
+  (is (= (dissoc (reduce sut/add-value {} [1 2 3 4]) :m2) (sut/aggregate [1 2 3 4]))
+      "The running aggregate, one value at a time"))
+
+(deftest proportion-test
+  (doseq [[k n] [[8 10] [0 5] [5 5] [785 1000] [1 2]]]
+    (let [{:keys [mean ci]} (sut/proportion k n 4)
+          agg (sut/aggregate (concat (repeat k 4) (repeat (- n k) 0)))]
+      (is (approx= (* 4.0 (/ k n)) mean) "scale × k / n")
+      (is (approx= (:mean agg) mean) "The mean of the values, from the counts alone")
+      (is (every? true? (map approx= (:ci agg) ci))
+          "The interval of the values, from the counts alone")))
+  (is (= {:mean 4.0
+          :ci nil}
+         (sut/proportion 1 1 4))
+      "No interval for a single trial")
+  (is (= {:mean 0.0
+          :ci nil}
+         (sut/proportion 0 1 4)))
+  (let [half #(- (second (:ci %)) (:mean %))]
+    (is (approx= (* 2 (half (sut/proportion 8 10 4))) (half (sut/proportion 8 10 4 (* 2 sut/z-95))))
+        "The critical value is a parameter")))

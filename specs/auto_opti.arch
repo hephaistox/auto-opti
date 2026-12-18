@@ -268,6 +268,10 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       safe quantile(1: required Loi loi, 2: required double p) returns double
       safe mediane(1: required Loi loi) returns double
       safe cumulative(1: required Loi loi, 2: required double x) returns double
+      safe quantileNormal(1: required double moyenne, 2: required double ecartType, 3: required double p) returns double
+        :: "normal-quantile : la formule de la loi normale, sans loi ni générateur (#99)"
+      safe valeurCritiqueNormale(1: required double alpha, 2: required Nom queue) returns double
+        :: "normal-critical-value : la valeur critique de la loi normale standard, sans loi ni générateur (#99)"
       resoudre(1: required ValeurEdn loiOuNombre) returns ValeurEdn :: "resolve : tire une loi, rend un nombre tel quel"
       creerValeurAleatoire(1: required ValeurEdn description) returns ValeurEdn
         :: "auto-opti.random-value/random-value : une map décrit une loi, toute autre valeur un littéral"
@@ -295,6 +299,11 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       safe effectif(1: required list<double> echantillon) returns long :: "n"
       safe erf(1: required double x) returns double
       safe frequences(1: required list<double> echantillon, 2: required double intervalle) returns map<double, long> :: "freq"
+      safe valeurCritique(1: required double alpha) returns double :: "critical-value, z-95 : loi normale standard, bilatérale (#98, #99)"
+      safe ajouterUneValeur(1: required ValeurEdn agregat, 2: required double x) returns ValeurEdn :: "add-value : Welford, moyenne, écart-type d'échantillon et intervalle de confiance (#98)"
+      safe convergence(1: required list<double> echantillon) returns list<ValeurEdn> :: "l'agrégat après chaque valeur (#98)"
+      safe agregat(1: required list<double> echantillon) returns ValeurEdn :: "aggregate (#98)"
+      safe proportion(1: required long succes, 2: required long essais, 3: required double echelle) returns ValeurEdn :: "moyenne et intervalle à partir des seuls comptes, en temps constant (#98)"
     }
 
     // source: src/cljc/auto_opti/maths.cljc, src/cljc/auto_opti/maths/gamma.cljc, src/cljc/auto_opti/maths/weighted_sum.cljc

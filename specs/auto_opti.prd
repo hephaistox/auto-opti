@@ -384,10 +384,12 @@ product "auto-opti" {
     persona "Développeur d'une bibliothèque Automaton"
     value-proposition "Résumer un lot de résultats ou de réplications sans bibliothèque supplémentaire"
     priority should
-    status delivered
+    status in-progress
     addresses "Comparer des solutions stochastiques et rejouer un résultat"
     advances "Chaîne d'optimisation de bout en bout"
     stories {
+      // AC-007-04 : erf et erfcinv calculés en doubles primitifs, mêmes valeurs, 12 à 21 fois plus vite (#102,
+      // fusionné) ; reste la précision d'erfc pour les très petits p (#102)
       US-007 "En tant que développeur, je veux résumer une collection de nombres,
               afin de décrire un lot de tirages ou de réplications." {
         acceptance-criteria {
@@ -395,6 +397,16 @@ product "auto-opti" {
           AC-007-02 "Médiane et milieu de l'étendue se calculent ; le milieu de l'étendue ignore les nil"
           AC-007-03 "Les fréquences se comptent par intervalle de largeur donnée, repéré par sa borne basse"
           AC-007-04 "La fonction d'erreur s'approche à 1,5·10^-7 près"
+        }
+      }
+      // Réalisé (#98, #99) ; pour auto-sim US-042
+      US-054 "En tant que développeur d'auto-sim, je veux estimer une moyenne et son intervalle de confiance, en ligne
+              ou à partir de comptes, afin que ni le moteur ni un démonstrateur ne refassent ce calcul." {
+        acceptance-criteria {
+          AC-054-01 "Le quantile de la loi normale standard pour un intervalle à 95 % est offert, calculé par les lois d'auto-opti, sans construire de générateur (#99)"
+          AC-054-02 "Un agrégat en ligne (Welford) rend, après chaque valeur, le nombre, la moyenne, l'écart-type d'échantillon (÷ n-1), la demi-largeur et les bornes de l'intervalle à 95 %, nil pour une seule valeur ; la convergence est la suite de ces agrégats"
+          AC-054-03 "L'estimation d'une proportion se calcule à partir des seuls comptes k et n, avec un facteur d'échelle (4 pour π), en temps constant : moyenne et intervalle à 95 %, nil pour un seul tirage"
+          AC-054-04 "Mêmes résultats en clj et en cljs ; auto-sim (réplications et démonstrateur π) s'appuie dessus et ne garde aucun calcul en double"
         }
       }
     }
@@ -497,12 +509,14 @@ product "auto-opti" {
           AC-011-06 "Le support de la fonction de suivi (observation et arrêt en cours) dépend de la technologie : certaines évaluations ne sont pas interruptibles (p. ex. certains solveurs de programmation linéaire) ; chaque évaluation déclare, en métadonnée, si elle le permet"
         }
       }
+      // À reprendre, prévu le 2026-12-23 (#101)
       US-012 "En tant qu'assembleur, je veux un exemple d'évaluation qui tourne,
               afin de comprendre le contrat d'une évaluation." {
         acceptance-criteria {
           AC-012-01 "L'exemple Monte-Carlo estime π à partir d'une représentation qui porte une graine"
           AC-012-02 "Construit avec un modèle Monte-Carlo invalide, l'exemple ne construit rien et rend nil + un avertissement ; une fonction de validation dédiée rend le refus décrit, champ par champ"
           AC-012-03 "Une fonction de suivi reçoit l'estimation courante à chaque itération"
+          AC-012-04 "Le point d'une graine (uniforme dans le carré, sa distance au centre, dans le disque ou non) et l'estimateur 4·k/n sont des fonctions pures, seule implémentation de l'estimation de π : l'exemple et le démonstrateur π d'auto-sim s'appuient dessus, sans perte de vitesse mesurée (#101)"
         }
       }
       // À construire (#27)
@@ -595,6 +609,15 @@ product "auto-opti" {
           AC-020-02 "L'agrégateur trie les agrégats, complète les fins manquantes et numérote les tranches agrégées à partir de 0"
           AC-020-03 "Un tranche se traduit en tranche agrégée, une tranche agrégée en plage de tranches, une suite de tranches en tranches agrégées distincts"
           AC-020-04 "Une variable agrégée enregistre et lit à la tranche agrégée, ignore une mesure hors agrégat et hérite de la valeur par défaut de la variable enveloppée"
+        }
+      }
+      // À construire, prévu le 2026-12-20 (#100)
+      US-055 "En tant que développeur d'auto-sim, je veux une variable cumulée, afin de lire en temps constant, à toute
+              tranche, le total des mesures enregistrées jusqu'à elle (p. ex. le nombre de fléchettes vertes du
+              démonstrateur π)." {
+        acceptance-criteria {
+          AC-055-01 "Une variable cumulée rend, à chaque tranche, la somme des mesures des tranches jusqu'à elle incluse ; enregistrer et lire se font en temps constant, sur un stockage contigu préalloué"
+          AC-055-02 "Mesurée contre le cumul à la main sur une variable à dernière valeur (500 000 tranches, clj et cljs), elle n'est adoptée que si elle n'est pas plus lente"
         }
       }
       // À construire (#41)
@@ -1300,6 +1323,9 @@ product "auto-opti" {
     status planned
     depends-on "R0 — Existant"
     includes {
+      "FEAT-003"
+      "FEAT-006"
+      "FEAT-008"
       "FEAT-011"
       "FEAT-016"
     }
@@ -1308,6 +1334,7 @@ product "auto-opti" {
       "Toutes les lois du registre par défaut se rejouent à graine fixée"
       "auto-js et auto-sim épinglent un commit d'origin/main"
       "Une réplication d'auto-sim tire sa graine de son adresse, et s'exécute par le port d'exécution"
+      "auto-sim estime moyennes et intervalles de confiance avec auto-opti, au 2026-12-19 (US-054)"
     }
   }
 

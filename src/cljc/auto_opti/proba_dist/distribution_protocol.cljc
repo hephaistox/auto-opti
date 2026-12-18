@@ -33,11 +33,16 @@
      :max (maximum distribution)
      :iqr (when (and q1 q3) (- q3 q1))}))
 
+(defn critical-probability
+  "The probability whose quantile is the critical value at risk `alpha`: `1 - alpha/2` for a two-tailed test (`:<>`),
+  `alpha` for a left-tailed one (`:<`), `1 - alpha` for a right-tailed one (`:>`)."
+  [alpha tails]
+  (case tails
+    :<> (- 1 (* 0.5 alpha))
+    :< alpha
+    :> (- 1 alpha)))
+
 (defn critical-value
   ([distribution] (critical-value distribution 0.05))
   ([distribution alpha] (critical-value distribution alpha :<>))
-  ([distribution alpha tails]
-   (case tails
-     :<> (quantile distribution (- 1 (* 0.5 alpha)))
-     :< (quantile distribution alpha)
-     :> (quantile distribution (- 1 alpha)))))
+  ([distribution alpha tails] (quantile distribution (critical-probability alpha tails))))
