@@ -388,6 +388,8 @@ product "auto-opti" {
     addresses "Comparer des solutions stochastiques et rejouer un résultat"
     advances "Chaîne d'optimisation de bout en bout"
     stories {
+      // AC-007-04 : erf et erfcinv calculés en doubles primitifs, mêmes valeurs, 12 à 21 fois plus vite (#102,
+      // fusionné) ; reste la précision d'erfc pour les très petits p (#102)
       US-007 "En tant que développeur, je veux résumer une collection de nombres,
               afin de décrire un lot de tirages ou de réplications." {
         acceptance-criteria {
@@ -397,7 +399,7 @@ product "auto-opti" {
           AC-007-04 "La fonction d'erreur s'approche à 1,5·10^-7 près"
         }
       }
-      // À construire, prévu le 2026-12-19 (#98, #99 ; auto-sim US-042)
+      // Réalisé (#98, #99) ; pour auto-sim US-042
       US-054 "En tant que développeur d'auto-sim, je veux estimer une moyenne et son intervalle de confiance, en ligne
               ou à partir de comptes, afin que ni le moteur ni un démonstrateur ne refassent ce calcul." {
         acceptance-criteria {
