@@ -5,7 +5,8 @@
   and optimization tips about `http://hugoduncan.org/criterium/0.4/uberdoc.html`."
   (:require
    [auto-opti.maths       :as opt-maths]
-   [auto-opti.maths.gamma :as opt-maths-gamma]))
+   [auto-opti.maths.gamma :as opt-maths-gamma]
+   [auto-opti.proba-dist  :as opt-dstb]))
 
 (defn average
   "Compute the average of the collection `coll`.
@@ -59,3 +60,75 @@
   (->> coll
        (map #(* interval (int (/ % interval))))
        frequencies))
+
+;; ********************************************************************************
+;; Estimation of a mean and its confidence interval (US-054, #98)
+;; ********************************************************************************
+
+(defn critical-value
+  "The critical value of the standard normal law at risk `alpha`, two-tailed: the quantile `1 - alpha/2`, `1.96` at
+  `0.05`. A formula: no distribution nor generator is built (#99)."
+  [alpha]
+  (opt-dstb/normal-critical-value alpha))
+
+(def z-95
+  "The critical value of a 95% confidence interval, two-tailed, under the normal approximation: `1.96`."
+  (critical-value 0.05))
+
+(defn add-value
+  "The running aggregate `agg` (`{}` at first) updated with the value `x`, by Welford's algorithm: one pass, numerically
+  stable. Returns the number `:n` of values, their `:mean`, `:m2` (sum of squared deviations to the mean), the sample
+  standard deviation `:std-dev` (divided by `n - 1`, `0.0` for a single value), and the half width `:ci-half-width`
+  and bounds `:ci` of the confidence interval of the mean, `nil` for a single value.
+
+  `z` is the critical value of the interval, [[z-95]] by default."
+  ([agg x] (add-value agg x z-95))
+  ([{:keys [n mean m2]
+     :or {n 0
+          mean 0.0
+          m2 0.0}}
+    x
+    z]
+   (let [n (inc n)
+         delta (- x mean)
+         mean (+ mean (/ delta n))
+         m2 (+ m2 (* delta (- x mean)))
+         variance (if (> n 1) (/ m2 (dec n)) 0.0)
+         std-dev (opt-maths/sqrt variance)
+         half-width (when (> n 1) (/ (* z std-dev) (opt-maths/sqrt n)))]
+     {:n n
+      :mean mean
+      :m2 m2
+      :std-dev std-dev
+      :ci-half-width half-width
+      :ci (when half-width [(- mean half-width) (+ mean half-width)])})))
+
+(defn convergence
+  "The aggregates after each of the `values`, see [[add-value]], without `:m2`."
+  ([values] (convergence values z-95))
+  ([values z] (mapv #(dissoc % :m2) (rest (reductions #(add-value %1 %2 z) {} values)))))
+
+(defn aggregate
+  "The aggregate of `values`, see [[convergence]]; `nil` for no value."
+  ([values] (aggregate values z-95))
+  ([values z]
+   (some-> (reduce #(add-value %1 %2 z) nil values)
+           (dissoc :m2))))
+
+(defn proportion
+  "The estimation of the mean of a variable worth `scale` for a success and `0` for a failure, from the counts alone:
+  `k` successes out of `n` trials, `n` > 0. In constant time, whatever `n`: `4` as `scale` estimates π from the darts
+  in the circle.
+
+  Returns the `:mean`, `scale × k / n`, and `:ci`, the bounds of the confidence interval of the mean (sample standard
+  deviation, normal approximation), `nil` for a single trial. `z` is the critical value, [[z-95]] by default."
+  ([k n scale] (proportion k n scale z-95))
+  ([k n scale z]
+   (let [scale (double scale)
+         mean (/ (* scale k) n)
+         half-width
+         (when (> n 1)
+           (let [variance (/ (+ (* k (- scale mean) (- scale mean)) (* (- n k) mean mean)) (dec n))]
+             (/ (* z (opt-maths/sqrt variance)) (opt-maths/sqrt n))))]
+     {:mean mean
+      :ci (when half-width [(- mean half-width) (+ mean half-width)])})))

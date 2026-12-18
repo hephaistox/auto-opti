@@ -7,6 +7,7 @@
    [auto-opti.prng                             :as opt-prng]
    [auto-opti.proba-dist.distribution-protocol :as opt-distribution-prot]
    [auto-opti.proba-dist.impl.factory          :as opt-distribution-factory]
+   [auto-opti.proba-dist.impl.normal           :as opt-normal]
    [auto-opti.proba-dist.registry              :as opt-random-registry]))
 
 (def distribution-registry "Returns the base registry." opt-random-registry/registry)
@@ -107,6 +108,20 @@
   ([distribution] (opt-distribution-prot/critical-value distribution))
   ([distribution alpha] (opt-distribution-prot/critical-value distribution alpha))
   ([distribution alpha tails] (opt-distribution-prot/critical-value distribution alpha tails)))
+
+(defn normal-quantile
+  "The quantile at `p` of the normal law of mean `location` and standard deviation `scale` (the standard one by
+  default), the same as the one of its distribution, computed with no distribution nor generator (#99)."
+  ([p] (normal-quantile 0 1 p))
+  ([location scale p] (opt-normal/quantile location scale p)))
+
+(defn normal-critical-value
+  "The critical value of the standard normal law at risk `alpha` (default `0.05`), the same as [[critical-value]] of its
+  distribution, computed with no distribution nor generator (#99): `1.96` at `0.05`, two-tailed. `tails` as in
+  [[critical-value]]."
+  ([] (normal-critical-value 0.05))
+  ([alpha] (normal-critical-value alpha :<>))
+  ([alpha tails] (normal-quantile (opt-distribution-prot/critical-probability alpha tails))))
 
 (defn resolve
   "Turns a `distribution` into its actual value"

@@ -471,6 +471,32 @@ requirements "Échantillons" scoped-to Echantillons {
     "Quand un utilisateur demande l'écart-type d'échantillon d'une collection de nombres, auto-opti doit rendre la
      racine carrée de sa variance d'échantillon, et nil pour moins de deux valeurs."
     priority must
+
+  REQ-ECH-010 "Valeur critique d'un intervalle de confiance" : event-driven
+    source "AC-054-01 ; #98, #99 ; src/cljc/auto_opti/sample.cljc:critical-value, z-95 ; src/cljc/auto_opti/proba_dist.cljc:normal-quantile, normal-critical-value ; test: test/cljc/auto_opti/sample_test.cljc, test/cljc/auto_opti/proba_dist_test.cljc"
+    :: "Le 1,96 d'un intervalle à 95 % vient des lois d'auto-opti, pas d'une constante recopiée chez chaque consommateur"
+    "Quand un utilisateur demande la valeur critique d'un risque α, auto-opti doit rendre le quantile 1 - α/2 de la loi
+     normale standard, calculé par la formule de sa loi normale, sans construire de loi ni de générateur."
+    priority must
+
+  REQ-ECH-011 "Agrégat en ligne d'une moyenne" : event-driven
+    depends-on REQ-ECH-010
+    source "AC-054-02 ; #98 ; src/cljc/auto_opti/sample.cljc:add-value, convergence, aggregate ; test: test/cljc/auto_opti/sample_test.cljc"
+    :: "Résumer des réplications au fil de l'eau, en une passe stable (Welford), sans garder les valeurs"
+    "Quand un utilisateur ajoute une valeur à un agrégat en ligne, auto-opti doit rendre le nombre de valeurs, leur
+     moyenne, leur écart-type d'échantillon (÷ n-1, 0 pour une seule valeur), la demi-largeur et les bornes de
+     l'intervalle de confiance de la moyenne (approximation normale, valeur critique 1,96 par défaut), nil pour une
+     seule valeur ; la convergence d'une suite de valeurs doit être la suite de ces agrégats."
+    priority must
+
+  REQ-ECH-012 "Estimation d'une proportion à partir des comptes" : event-driven
+    depends-on REQ-ECH-010
+    source "AC-054-03 ; #98 ; src/cljc/auto_opti/sample.cljc:proportion ; test: test/cljc/auto_opti/sample_test.cljc"
+    :: "Lire l'estimation à n'importe quelle date d'un indicateur sans reparcourir les tirages (démonstrateur π d'auto-sim)"
+    "Quand un utilisateur demande l'estimation d'une variable valant un facteur d'échelle en cas de succès et 0 sinon, à
+     partir de k succès sur n essais, auto-opti doit rendre, en temps constant, la moyenne facteur × k / n et les bornes
+     de son intervalle de confiance, égales à celles de l'agrégat des n valeurs, nil pour un seul essai."
+    priority must
 }
 
 // -----------------------------------------------------------------------------

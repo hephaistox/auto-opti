@@ -90,3 +90,21 @@
   (is (nil? (sut/distribution #::opti{:dstb-name :poisson
                                       :lambda -1}))
       "Parameters out of the domain build nothing"))
+
+(deftest normal-quantile-test
+  (let [normal (sut/distribution #::opti{:dstb-name :normal
+                                         :location 10
+                                         :scale 2})
+        standard (sut/distribution #::opti{:dstb-name :normal
+                                           :location 0
+                                           :scale 1})]
+    (doseq [p [0.01 0.025 0.25 0.5 0.75 0.975 0.99]]
+      (is (= (sut/quantile normal p) (sut/normal-quantile 10 2 p))
+          "The quantile of the normal law, with no distribution built (#99)")
+      (is (= (sut/quantile standard p) (sut/normal-quantile p)) "The standard law by default"))
+    (doseq [alpha [0.01 0.05 0.1]
+            tails [:<> :< :>]]
+      (is (= (sut/critical-value standard alpha tails) (sut/normal-critical-value alpha tails))
+          "The critical value of the standard normal law, with no distribution built (#99)"))
+    (is (= (sut/critical-value standard) (sut/normal-critical-value))
+        "Two-tailed at 5% by default")))
