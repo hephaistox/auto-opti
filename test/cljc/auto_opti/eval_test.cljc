@@ -49,16 +49,7 @@
                        :iterations 100000}
                       {:seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fe"})]
       (is (number? pi))
-      (is (< 3.0 pi 3.3) "Montecarlo approximation is close to π")))
-  (testing "`:eval` returns nil when iterations is not a number."
-    (let [eval-fn (-> sut/registry
-                      :montecarlo-pi
-                      ::opti/eval-fn)]
-      (is (nil? (eval-fn {}
-                         nil
-                         {:radius 100
-                          :iterations nil}
-                         {:seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fe"}))))))
+      (is (< 3.0 pi 3.3) "Montecarlo approximation is close to π"))))
 
 (deftest valid-eval-test
   (is (nil? (sut/valid-eval :montecarlo-pi
@@ -89,6 +80,13 @@
                           {:radius "r"
                            :iterations 100}))
       "Refused parameters build nothing")
+  (is
+   (nil? (sut/eval-map :montecarlo-pi
+                       nil
+                       nil
+                       {:radius 100
+                        :iterations nil}))
+   "Neither does a missing number of iterations: the model is checked before the evaluation, not by it")
   (is (let [eval-fn (sut/eval-map :montecarlo-pi
                                   nil
                                   nil

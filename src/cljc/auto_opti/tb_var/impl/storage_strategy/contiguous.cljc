@@ -1,26 +1,21 @@
 (ns auto-opti.tb-var.impl.storage-strategy.contiguous
-  "Stores data in a contiguous data structure.
+  "Stores data in a contiguous data structure, a vector with one slot per bucket from `0` to the last one set.
 
-  Adding an element outside the initial capacity will add chunk-size element, plus what's missing to store the element."
+  Setting the bucket following the last one appends to the vector; setting a later one appends also `nil` for the
+  buckets skipped. Nothing is allocated in advance: in a persistent vector, appending costs less than replacing a slot."
   {:no-doc true}
   (:require
    [auto-opti.tb-var.impl.storage-strategy :as opt-tb-ss]))
 
-(defn continuous-accept-k
-  "Adds necessary slots so position `k` is in the `contiguous` datastructure.
-  Size is increased with at least `chunk-size` element after it."
-  [contiguous k chunk-size]
-  (vec (cond-> contiguous
-         (>= k (count contiguous)) (concat (repeat (+ chunk-size 1 (- k (count contiguous)))
-                                                   nil)))))
+(defn- assoc-slot
+  "Sets `v` in the slot `k` of the vector `contiguous`, the slots missing before it are filled with `nil`."
+  [contiguous k v]
+  (loop [contiguous contiguous]
+    (if (< (count contiguous) k) (recur (conj contiguous nil)) (assoc contiguous k v))))
 
-(defrecord ContiguousStrategy [contiguous n chunk-size]
+(defrecord ContiguousStrategy [contiguous]
   opt-tb-ss/BucketData
-    (assoc-date [this k v]
-      (let [new-contiguous (continuous-accept-k contiguous k chunk-size)]
-        (ContiguousStrategy. (assoc new-contiguous k v)
-                             (if (nil? (opt-tb-ss/get-exact this k)) (inc n) n)
-                             chunk-size)))
+    (assoc-date [_ k v] (ContiguousStrategy. (assoc-slot contiguous k v)))
     (capacity [_] (count contiguous))
     (get-after [_ k]
       (let [size (count contiguous)]
@@ -32,7 +27,7 @@
         (when (>= i 0) (let [v (get contiguous i)] (if (some? v) v (recur (dec i)))))))
     (get-exact [_ k] (get contiguous k))
     (get-measures [this buckets] (map (fn [k] (opt-tb-ss/get-exact this k)) buckets))
-    (nb-set [_] n)
+    (nb-set [_] (count (filter some? contiguous)))
     (range-dates [this] [(->> (range 0 (count contiguous))
                               (filter (partial opt-tb-ss/get-exact this))
                               first)
@@ -40,9 +35,6 @@
                               (filter (partial opt-tb-ss/get-exact this))
                               first)])
     (update-date [_ k f args]
-      (let [contiguous (continuous-accept-k contiguous k chunk-size)]
-        (if-let [v (second (find contiguous k))]
-          (ContiguousStrategy. (assoc contiguous k (apply f v args)) n chunk-size)
-          (ContiguousStrategy. (assoc contiguous k (apply f nil args)) (inc n) chunk-size)))))
+      (ContiguousStrategy. (assoc-slot contiguous k (apply f (get contiguous k) args)))))
 
-(defn make [n] (->ContiguousStrategy (vec (repeat n nil)) 0 2))
+(defn make [] (->ContiguousStrategy []))

@@ -1,58 +1,45 @@
 (ns auto-opti.eval.montecarlo
-  "Evaluate an approximation of `π` with the montecarlo method."
+  "Evaluate an approximation of `π` with the montecarlo method, the darts and the estimator of `auto-opti.problems.montecarlo`."
   {:no-doc true}
   (:refer-clojure :exclude [eval])
   (:require
-   [auto-core.schema     :as opt-schema]
-   [auto-opti            :as-alias opti]
-   [auto-opti.proba-dist :as opt-dstb]))
+   [auto-core.schema              :as opt-schema]
+   [auto-opti                     :as-alias opti]
+   [auto-opti.prng                :as opt-prng]
+   [auto-opti.problems.montecarlo :as opt-mc]
+   [auto-opti.sample              :as opt-sample]))
 
 (defn eval
-  "`x` and `y` are drawn in an uniform distribution in `[-radius;radius]` interval.
+  "Draws `iterations` darts in the square `[-radius;radius[²` with one generator built from `seed`, and returns the
+  estimation of `π`, `4 × nb-in / iterations`, `nb-in` being the darts in the disk of radius `radius` (see
+  `auto-opti.problems.montecarlo`). `nil` without a draw.
+
+  The model is not checked here: [[valid-pars]] does, called by `auto-opti.eval/eval-map` before building.
 
   `iterations` is the number of points drawn in this one evaluation: they are draws, not replications.
 
-  * So the points at coordinatess (x,y) are in a square of edge `2*radius` and surface `4*radius*radius`.
-  * A point is in the circle when its distance from the center of the circle - the origin - is less that radius. This distance is `(square root of x2 + y2)`
-
-  * So, if we assume the distribution is perfect, the calculation of the distribution between the circle and the square are based on their surface:
-      * square: total number of drawns -> 4*radius*radius
-      * circle: number of drawns with distance less than radius from the origin -> π*radius*radius
-
-  So dividing the total number of drawns regarding the numbers in the circle, we have:
-
-  * (nb-in / nb-total) = (/ π*radius*radius 4*radius*radius) = π/4
-  * π = 4*(nb-in/nb-total)"
+  `iterator-fn`, optional, is called before each draw and after the last one with `:nb-in`, `:it`, the draws
+  done, `:intermediate-criteria`, the estimation so far, and `:iterations`."
   [_params
    iterator-fn
    {:keys [radius iterations]
     :as _model}
    {:keys [seed]
     :as _rep}]
-  (when (and (number? radius) (number? iterations))
-    (let [radius-square (* radius radius)
-          unif-dst (opt-dstb/distribution #::opti{:dstb-name :uniform
-                                                  :seed seed
-                                                  :a (- radius)
-                                                  :b radius})]
-      (when (number? iterations)
-        (loop [it 0
-               nb-in 0]
-          (when (fn? iterator-fn)
-            (iterator-fn {:nb-in nb-in
-                          :it it
-                          :intermediate-criteria (when (pos? it)
-                                                   (-> (/ nb-in it)
-                                                       (* 4.0)))
-                          :iterations iterations}))
-          (if (< it iterations)
-            (let [x (opt-dstb/draw unif-dst)
-                  y (opt-dstb/draw unif-dst)
-                  in-circle? (<= (+ (* x x) (* y y)) radius-square)]
-              (recur (inc it) (if in-circle? (inc nb-in) nb-in)))
-            (when (pos? it)
-              (-> (/ nb-in it)
-                  (* 4.0)))))))))
+  (let [prng (opt-prng/prng #::opti{:seed seed})
+        radius (double radius)
+        -radius (- radius)]
+    (loop [it 0
+           nb-in 0]
+      (when iterator-fn
+        (iterator-fn {:nb-in nb-in
+                      :it it
+                      :intermediate-criteria (when (pos? it)
+                                               (:mean (opt-mc/estimate nb-in it opt-sample/z-95)))
+                      :iterations iterations}))
+      (if (< it iterations)
+        (recur (inc it) (if (opt-mc/draw-in? prng -radius radius) (inc nb-in) nb-in))
+        (when (pos? it) (:mean (opt-mc/estimate nb-in it opt-sample/z-95)))))))
 
 (def mc-model-schema [:map [:radius :int] [:iterations :int]])
 

@@ -8,7 +8,7 @@
   (assoc-date [this bucket v]
    "Associates value `v` to date `bucket`")
   (capacity [_]
-   "Returns the size of the capacity.")
+   "Returns the number of slots of the storage, set or not.")
   (get-after [this bucket]
    "Returns the first value after `bucket`")
   (get-before [this bucket]
@@ -25,6 +25,6 @@
    "Updates the value at `bucket` with function `f`,  `args` is a collection of supplementary data passed to `f`"))
 
 (defn occupation-rate
-  "Calculates the occupation rate of `storage`."
+  "Calculates the occupation rate of `storage`, the part of its slots that are set, `0` when it is empty."
   [storage]
-  (/ (nb-set storage) (capacity storage)))
+  (let [capacity (capacity storage)] (if (zero? capacity) 0 (/ (nb-set storage) capacity))))

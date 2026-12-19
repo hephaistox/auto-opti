@@ -18,7 +18,7 @@
            (-> (sut/make (opt-tb-deltas/make) 10)
                (opt-tb-protocol/measure 10 :v)
                (opt-tb-protocol/get-measure 10))
-           (-> (sut/make (opt-tb-contiguous/make 10) 10)
+           (-> (sut/make (opt-tb-contiguous/make) 10)
                (opt-tb-protocol/measure 10 :v)
                (opt-tb-protocol/get-measure 10))))))
 
@@ -28,6 +28,6 @@
            (-> (sut/make (opt-tb-deltas/make) 0)
                (opt-tb-protocol/measure 10 :v)
                (opt-tb-protocol/get-measures (range 8 14)))
-           (-> (sut/make (opt-tb-contiguous/make 10) 0)
+           (-> (sut/make (opt-tb-contiguous/make) 0)
                (opt-tb-protocol/measure 10 :v)
                (opt-tb-protocol/get-measures (range 8 14)))))))

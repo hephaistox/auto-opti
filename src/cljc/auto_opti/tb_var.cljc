@@ -1,7 +1,7 @@
 (ns auto-opti.tb-var
   "`tb-var` stores a `value` at a `bucket` in time.
 
-  You can choose among the following variant `tb-var-additive-deltas`, `tb-var-additive-contiguous`, `tb-var-latest-deltas`, `tb-var-latest-contiguous`, or even build you own as it implements the `opt-tb-protocol`.
+  You can choose among the following variant `tb-var-additive-deltas`, `tb-var-additive-contiguous`, `tb-var-latest-deltas`, `tb-var-latest-contiguous`, `tb-var-cumulative-deltas`, `tb-var-cumulative-contiguous`, or even build you own as it implements the `opt-tb-protocol`.
 
   The \"`bucket`\" concept is a natural integer (starting at `0`) representing the time in the internals of the simulation.
 
@@ -14,6 +14,7 @@
    [auto-opti.tb-var.impl.storage-strategy.deltas     :as opt-tb-deltas]
    [auto-opti.tb-var.impl.var-additive                :as opt-tb-var-additive]
    [auto-opti.tb-var.impl.var-aggregated              :as opt-tb-var-aggregated]
+   [auto-opti.tb-var.impl.var-cumulative              :as opt-tb-var-cumulative]
    [auto-opti.tb-var.impl.var-latest                  :as opt-tb-var-latest]
    [auto-opti.tb-var.protocol                         :as opt-tb-protocol]))
 
@@ -46,9 +47,8 @@
   For instance, a production is additive, since a new production recorded in the same scenario-time is added to the previous auto-opti.tb-var.impl.additive.
 
   This form is optimized for variables that has values all over the horizon, as it is storing in contiguous data structure."
-  ([default-value size] (opt-tb-var-additive/make (opt-tb-contiguous/make size) default-value))
-  ([default-value] (opt-tb-var-additive/make (opt-tb-contiguous/make 10) default-value))
-  ([] (opt-tb-var-additive/make (opt-tb-contiguous/make 10))))
+  ([default-value] (opt-tb-var-additive/make (opt-tb-contiguous/make) default-value))
+  ([] (opt-tb-var-additive/make (opt-tb-contiguous/make))))
 
 (defn tb-var-latest-deltas
   "A `tb-var-latest` is a time-based variable that, when a measure is set at bucket `b`, is setting all further buckets to this value unless another measure is done in between.
@@ -77,8 +77,43 @@
   For instance, a stock level is such, since a new stock level will be recorded at that moment.
 
   This form particularly is optimized for variables that has values all over the horizon, as it is storing in contiguous data strucure."
-  ([default-value size] (opt-tb-var-latest/make (opt-tb-contiguous/make size) default-value))
-  ([default-value] (opt-tb-var-latest/make (opt-tb-contiguous/make 10) default-value)))
+  [default-value]
+  (opt-tb-var-latest/make (opt-tb-contiguous/make) default-value))
+
+(defn tb-var-cumulative-deltas
+  "A `tb-var-cumulative` is a running total: a measure of `data` at bucket `b` adds `data` to the value of `b` and of
+  every later bucket.
+
+  * `default-value` is the value before any measure, the \"`0`\" of your `+` operator.
+  * Several measures at the same bucket add up.
+  * The values should be numerical to support +.
+
+  For instance, the number of successes so far in a sequence of trials, measured `1` at each success.
+
+  Measuring in the order of the buckets only adds one total; a measure before the last measured bucket also updates the
+  totals after it.
+
+  This form is optimized for variables that has few values over the horizon, as it is storing only the measured buckets."
+  ([default-value] (opt-tb-var-cumulative/make (opt-tb-deltas/make) default-value))
+  ([] (tb-var-cumulative-deltas 0)))
+
+(defn tb-var-cumulative-contiguous
+  "A `tb-var-cumulative` is a running total: a measure of `data` at bucket `b` adds `data` to the value of `b` and of
+  every later bucket.
+
+  * `default-value` is the value before any measure, the \"`0`\" of your `+` operator.
+  * Several measures at the same bucket add up.
+  * The values should be numerical to support +.
+
+  For instance, the number of successes so far in a sequence of trials, measured `1` at each success.
+
+  Measuring in the order of the buckets only adds one total; a measure before the last measured bucket also updates the
+  totals after it.
+
+  This form is optimized for variables that has values all over the horizon, as it is storing in contiguous data structure:
+  a bucket is read at once when it is measured, else after the buckets without measure just before it."
+  ([default-value] (opt-tb-var-cumulative/make (opt-tb-contiguous/make) default-value))
+  ([] (tb-var-cumulative-contiguous 0)))
 
 (defn default
   "Default value before measurement in the `tb-var`."

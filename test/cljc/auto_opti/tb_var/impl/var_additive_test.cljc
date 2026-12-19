@@ -17,7 +17,7 @@
            (-> (sut/make (opt-tb-deltas/make))
                (opt-tb-protocol/measure 10 3)
                (opt-tb-protocol/get-measure 10))
-           (-> (sut/make (opt-tb-contiguous/make 14))
+           (-> (sut/make (opt-tb-contiguous/make))
                (opt-tb-protocol/measure 10 3)
                (opt-tb-protocol/get-measure 10)))))
   (testing "Both storage implementation works the same, measures are added."
@@ -27,7 +27,7 @@
                (opt-tb-protocol/measure 10 3)
                (opt-tb-protocol/measure 10 3)
                (opt-tb-protocol/get-measure 10))
-           (-> (sut/make (opt-tb-contiguous/make 14))
+           (-> (sut/make (opt-tb-contiguous/make))
                (opt-tb-protocol/measure 10 3)
                (opt-tb-protocol/measure 10 3)
                (opt-tb-protocol/measure 10 3)

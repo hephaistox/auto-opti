@@ -509,7 +509,7 @@ product "auto-opti" {
           AC-011-06 "Le support de la fonction de suivi (observation et arrêt en cours) dépend de la technologie : certaines évaluations ne sont pas interruptibles (p. ex. certains solveurs de programmation linéaire) ; chaque évaluation déclare, en métadonnée, si elle le permet"
         }
       }
-      // À reprendre, prévu le 2026-12-23 (#101)
+      // Réalisé : AC-012-04 (#101)
       US-012 "En tant qu'assembleur, je veux un exemple d'évaluation qui tourne,
               afin de comprendre le contrat d'une évaluation." {
         acceptance-criteria {
@@ -611,12 +611,12 @@ product "auto-opti" {
           AC-020-04 "Une variable agrégée enregistre et lit à la tranche agrégée, ignore une mesure hors agrégat et hérite de la valeur par défaut de la variable enveloppée"
         }
       }
-      // À construire, prévu le 2026-12-20 (#100)
+      // Réalisé (#100) ; pour auto-sim (démonstrateur π)
       US-055 "En tant que développeur d'auto-sim, je veux une variable cumulée, afin de lire en temps constant, à toute
               tranche, le total des mesures enregistrées jusqu'à elle (p. ex. le nombre de fléchettes vertes du
               démonstrateur π)." {
         acceptance-criteria {
-          AC-055-01 "Une variable cumulée rend, à chaque tranche, la somme des mesures des tranches jusqu'à elle incluse ; enregistrer et lire se font en temps constant, sur un stockage contigu préalloué"
+          AC-055-01 "Une variable cumulée rend, à chaque tranche, la somme des mesures des tranches jusqu'à elle incluse ; son stockage, par écarts ou contigu, se choisit comme pour les autres variables ; en contigu, lire une tranche mesurée et enregistrer dans l'ordre des tranches se font en temps constant"
           AC-055-02 "Mesurée contre le cumul à la main sur une variable à dernière valeur (500 000 tranches, clj et cljs), elle n'est adoptée que si elle n'est pas plus lente"
         }
       }
@@ -1155,6 +1155,16 @@ product "auto-opti" {
     statement "Chaque brique (générateur, loi, comparateur, évaluation, représentation) est configurée par une map de
                paramètres aux clés qualifiées par auto-opti et un registre par défaut, que l'utilisateur enrichit ou
                remplace"
+    source technical
+    constrains "FEAT-001", "FEAT-002", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-010"
+  }
+
+  // Source : décision du mainteneur du 2026-12-19 ; docs/wiki/design_decisions.org, décision 3
+  constraint "Valider à la construction, jamais à l'usage" {
+    statement "La configuration d'une brique (évaluation, évaluation de critère, comparateur, générateur, loi…) est
+               vérifiée une seule fois, par sa fonction de validation dédiée, appelée par la fonction qui la construit ;
+               la brique construite ne la revérifie pas. Les données reçues à chaque appel sont vérifiées à leur entrée
+               dans la chaîne. Un cas qui a un sens métier (critère absent non comparable) n'est pas une validation"
     source technical
     constrains "FEAT-001", "FEAT-002", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-010"
   }

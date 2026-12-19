@@ -898,7 +898,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // source: src/cljc/auto_opti/tb_var.cljc
       domain service FabriqueDeVariablesTemporelles :: "Constructeurs des variables temporelles [tb-var-additive-deltas, tb-var-additive-contiguous, tb-var-latest-deltas, tb-var-latest-contiguous, tb-var-aggregated, aggregator]" {
         operations {
-          creer(semantique: SemantiqueTemporelle, stockage: StrategieDeStockage, valeurParDefaut: Mesure) : VariableTemporelle :: "Capacité initiale 10 pour le stockage contigu" {
+          creer(semantique: SemantiqueTemporelle, stockage: StrategieDeStockage, valeurParDefaut: Mesure) : VariableTemporelle :: "Le stockage contigu s'agrandit au fil des mesures, sans allocation préalable" {
             safe
           }
           creerAgregee(agregateur: Agregateur, variable: VariableTemporelle) : VariableTemporelle :: "[tb-var-aggregated]" {

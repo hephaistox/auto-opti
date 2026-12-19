@@ -668,6 +668,15 @@ requirements "Comparaison de critères" scoped-to Criteres {
      avertissement."
     priority should
 
+  REQ-CRI-015 "Paramètres de comparateur refusés" : unwanted
+    depends-on REQ-CRI-009, REQ-NFR-019
+    source "Constraint: Valider à la construction, jamais à l'usage ; issue #105 ; src/cljc/auto_opti/crit_comp.cljc:valid-crit-comp"
+    :: "À construire (issue #105) : valid-crit-comp ne vérifie que le nom ; le schéma params-schema du registre n'est pas appliqué"
+    "Si les paramètres d'un comparateur ne respectent pas le schéma de son entrée de registre, alors auto-opti doit ne
+     rien construire, rendre nil et journaliser un avertissement ; une fonction de validation dédiée doit rendre, à la
+     demande, les erreurs champ par champ."
+    priority should
+
   // À construire : évaluation de critère (issue #30).
 
   REQ-CRI-011 "Agrégation des réplications" : event-driven
@@ -753,6 +762,16 @@ requirements "Évaluations" scoped-to Evaluations {
     "Quand l'évaluation montecarlo-pi reçoit un rayon, un nombre d'itérations et une représentation qui porte une
      graine, auto-opti doit tirer autant de points uniformes dans le carré [-rayon ; rayon]² que d'itérations, et rendre
      4 fois la part de ces points situés dans le disque de même rayon."
+    priority must
+
+  REQ-EVA-014 "Fléchette et estimateur de π" : event-driven
+    depends-on REQ-ECH-012
+    source "AC-012-04 ; #101 ; src/cljc/auto_opti/problems/montecarlo.cljc (dart, draw-dart, draw-in?, estimate), eval/montecarlo.cljc:eval ; test: test/cljc/auto_opti/problems/montecarlo_test.cljc, eval/montecarlo_test.cljc"
+    :: "Une seule implémentation de l'estimation de π, pour l'évaluation d'exemple et le démonstrateur d'auto-sim ; mêmes valeurs qu'avant, plus rapide (500 000 tirages : 103 → 77 ms en clj)"
+    "Quand on lui donne une graine, ou un générateur, et un rayon, auto-opti doit rendre une fléchette
+     tirée uniformément dans le carré [-rayon ; rayon[², avec sa distance au centre et son appartenance au disque de même
+     rayon (distance strictement inférieure) ; et, quand on lui donne k fléchettes dans le disque sur n et une
+     valeur critique, l'estimation 4·k/n de π et son intervalle de confiance, en temps constant."
     priority must
 
   REQ-EVA-007 "Modèle Monte-Carlo invalide" : unwanted
@@ -972,12 +991,12 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     priority must
 
   REQ-VTB-011 "Stockage contigu" : optional
-    source "AC-019-01 ; src/cljc/auto_opti/tb_var/impl/storage_strategy/contiguous.cljc ; test:
+    source "AC-019-01 ; #106 ; src/cljc/auto_opti/tb_var/impl/storage_strategy/contiguous.cljc ; test:
             test/cljc/auto_opti/tb_var/impl/storage_strategy/contiguous_test.cljc"
     :: "Efficace pour une variable qui change à presque chaque tranche"
-    "Là où l'utilisateur choisit le stockage contigu, auto-opti doit stocker les tranches dans un tableau de capacité
-     initiale donnée, 10 par défaut, étendu jusqu'à la tranche mesurée et d'un bloc de tranches au-delà quand une mesure dépasse
-     la capacité."
+    "Là où l'utilisateur choisit le stockage contigu, auto-opti doit stocker les tranches dans un tableau d'une case par
+     tranche, de la première à la dernière mesurée, étendu jusqu'à la tranche mesurée quand une mesure le dépasse, sans
+     allocation préalable."
     priority must
 
   REQ-VTB-012 "Résultats indépendants du stockage" : ubiquitous
@@ -1073,6 +1092,15 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     "Quand un utilisateur demande la valeur par défaut d'une variable agrégée, auto-opti doit rendre celle de la
      variable enveloppée."
     priority should
+
+  REQ-VTB-023 "Variable cumulée" : event-driven
+    depends-on REQ-VTB-010, REQ-VTB-011, REQ-VTB-012
+    source "AC-055-01, AC-055-02 ; #100 ; src/cljc/auto_opti/tb_var/impl/var_cumulative.cljc, tb_var.cljc (tb-var-cumulative-deltas, tb-var-cumulative-contiguous) ; test: test/cljc/auto_opti/tb_var/impl/var_cumulative_test.cljc"
+    :: "Un compteur courant lisible à toute tranche, sur le stockage choisi ; en contigu, plus rapide que le cumul à la main (500 000 tranches : 62 → 24 ms en clj, 150 → 60 ms en cljs)"
+    "Quand une valeur est mesurée à une tranche d'une variable cumulée, auto-opti doit l'ajouter à la valeur de cette
+     tranche et de toutes les suivantes, une tranche sans mesure prenant le total de la dernière tranche mesurée avant
+     elle, et la valeur par défaut, 0 par défaut, s'il n'y en a pas."
+    priority must
 }
 
 // -----------------------------------------------------------------------------
@@ -1567,4 +1595,13 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
      éviter les coûts répétés inutilement à grande échelle (p. ex. stocker le type dans chaque représentation) ; ce
      principe n'inverse pas « flexibilité avant vitesse », il impose d'en mesurer le coût."
     priority should
+
+  REQ-NFR-019 "Valider à la construction, jamais à l'usage" : ubiquitous
+    depends-on REQ-NFR-011, REQ-NFR-018
+    source "Constraint: Valider à la construction, jamais à l'usage ; docs/wiki/design_decisions.org (décision 3) ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/cljc/auto_opti/eval_test.cljc:eval-map-test"
+    :: "Une brique est appelée des millions de fois avec la même configuration : la vérifier à chaque appel coûte, et
+        double la règle. Vaut pour les évaluations, les évaluations de critère, les comparateurs et toute brique d'un registre"
+    "auto-opti doit vérifier la configuration d'une brique une seule fois, à sa construction, par sa fonction de
+     validation dédiée ; la brique construite doit ne pas la revérifier."
+    priority must
 }

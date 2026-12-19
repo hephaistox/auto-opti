@@ -40,9 +40,12 @@
                        :iterations 0}
                       {}))
       "No draw, no estimate")
-  (is (nil? (sut/eval nil nil {:radius ""} {})) "radius should be a string")
-  (is (nil? (sut/eval nil nil {:iterations ""} {})) "iterations should be a string")
-  (is (nil? (sut/eval nil nil {} {:seed nil})) "seed can be skipped"))
+  (is (number? (sut/eval {}
+                         nil
+                         {:radius 1
+                          :iterations 10}
+                         {:seed nil}))
+      "seed can be skipped"))
 
 (deftest valid-pars-test
   (is (= {:model {:error {:radius ["should be an integer"]

@@ -20,9 +20,9 @@ conventions:
     Echantillons: auto-opti.sample
     Mathematiques: auto-opti.maths, auto-opti.maths.gamma, auto-opti.maths.weighted-sum
     ComparateurDeCriteres: auto-opti.crit-comp
-    Evaluateur: auto-opti.eval, auto-opti.eval.montecarlo
+    Evaluateur: auto-opti.eval, auto-opti.eval.montecarlo, auto-opti.problems.montecarlo
     Representations: auto-opti.rep
-    VariablesParSeau: auto-opti.tb-var, auto-opti.tb-var.protocol, auto-opti.tb-var.impl.var-additive, auto-opti.tb-var.impl.var-latest, auto-opti.tb-var.impl.var-aggregated, auto-opti.tb-var.impl.aggregate, auto-opti.tb-var.impl.aggregates, auto-opti.tb-var.impl.aggregator, auto-opti.tb-var.impl.aggregator-item, auto-opti.tb-var.impl.storage-strategy, auto-opti.tb-var.impl.storage-strategy.deltas, auto-opti.tb-var.impl.storage-strategy.contiguous
+    VariablesParSeau: auto-opti.tb-var, auto-opti.tb-var.protocol, auto-opti.tb-var.impl.var-additive, auto-opti.tb-var.impl.var-latest, auto-opti.tb-var.impl.var-cumulative, auto-opti.tb-var.impl.var-aggregated, auto-opti.tb-var.impl.aggregate, auto-opti.tb-var.impl.aggregates, auto-opti.tb-var.impl.aggregator, auto-opti.tb-var.impl.aggregator-item, auto-opti.tb-var.impl.storage-strategy, auto-opti.tb-var.impl.storage-strategy.deltas, auto-opti.tb-var.impl.storage-strategy.contiguous
     SuitesDeTestsDesGenerateurs: auto-opti.prng.impl.test-suites
     DescenteIterative: auto-opti.iterative.descent
     GenerateursJvm: auto-opti.prng.impl.xoroshiro128-jvm, auto-opti.prng.impl.xoshiro256-jvm, auto-opti.prng.impl.xoro-common-jvm
@@ -41,6 +41,7 @@ conventions:
     ComparaisonDeCriteres: "auto-opti.crit-comp/crit-comp-fn ; registre default-registry"
     ContratDeComparaison: "(fn [crit1 crit2]) -> :equal | :better | :worse | :nc"
     Evaluations: "auto-opti.eval/eval-map ; registre registry"
+    EstimationDePi: "fonctions publiques d'auto-opti.problems.montecarlo (dart, draw-dart, draw-in?, estimate)"
     ContratDEvaluation: "::opti/eval-fn (fn [params iterator-fn model rep]) et ::opti/valid-pars (fn [params iterator-fn model])"
     ContratDIterateur: "iterator-fn (fn [{:nb-in :it :intermediate-criteria :iterations}])"
     TypesDeRepresentation: "auto-opti.rep/valid-rep ; registre registry"

@@ -28,10 +28,12 @@
 
 (deftest occupation-rate-contiguous-test
   (testing "A fresh contiguous storage is empty."
-    (is (zero? (sut/occupation-rate (opt-tb-contiguous/make 10)))))
-  (testing "The rate reflects the number of set buckets over the capacity."
+    (is (zero? (sut/occupation-rate (opt-tb-contiguous/make)))))
+  (testing "The rate reflects the number of set buckets over the slots, from 0 to the last set."
     (is (= #?(:clj 1/5
               :cljs 0.2)
-           (-> (opt-tb-contiguous/make 5)
-               (sut/assoc-date 0 :v)
-               sut/occupation-rate)))))
+           (-> (opt-tb-contiguous/make)
+               (sut/assoc-date 4 :v)
+               sut/occupation-rate))))
+  (testing "Empty storages, whatever the strategy"
+    (is (= [0 0] (map sut/occupation-rate [(opt-tb-contiguous/make) (opt-tb-deltas/make)])))))

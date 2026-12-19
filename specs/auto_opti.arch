@@ -16,6 +16,8 @@
 // Convention d'erreur (règle générale, tout outil) : une entrée mal configurée — nom inconnu dans un registre,
 // paramètres hors domaine — ne construit rien et renvoie nil, sans lever d'exception ; elle journalise un
 // avertissement (journal cljc d'auto-core) et le traitement se poursuit.
+// Convention de validation (REQ-NFR-019) : la configuration est vérifiée une fois, par la fonction de validation dédiée
+// que le constructeur appelle ; la brique construite ne la revérifie pas.
 // Hors périmètre, décidé : vraies évaluations, simulation (auto-sim), générateur de scénarios, programmation linéaire.
 // Non modélisés, dans auto-opti (décidé) : artefact d'expérience (REQ-EXE-009 à 012) ; adaptateur distant (REQ-EXE-003).
 // NOTE: les liens satisfies vers auto_opti.sysreq restent à poser (#96).
@@ -34,6 +36,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
   // NOTE: auto-sim dépend d'auto-opti, jamais l'inverse (auto-sim:REQ-NFR-006). Il atteint l'aléa par sa seule façade
   //       auto-sim.alea (auto-sim#38), et les maths directement.
   externalSystem AutoSim :: "auto-sim, moteur de simulation : tire ses aléas et ses lois d'auto-opti, en prend les fonctions numériques, les graines des réplications et l'exécution" {
+    consumes EstimationDePi
     consumes FonctionsMathematiques
     consumes GenerationAleatoire
     consumes LoisDeProbabilite
@@ -336,6 +339,14 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         :: "eval-map"
     }
 
+    // source: src/cljc/auto_opti/problems/montecarlo.cljc
+    interface EstimationDePi :: "auto-opti.problems.montecarlo : fléchettes et estimateur de π, seule implémentation (#101)" {
+      safe flechette(1: required Graine graine, 2: required double rayon) returns ValeurEdn :: "dart : ::x ::y ::distance ::in?, un générateur par fléchette"
+      flechetteSuivante(1: required Generateur generateur, 2: required double opposeDuRayon, 3: required double rayon) returns ValeurEdn :: "draw-dart : fait avancer le générateur"
+      dansLeDisque(1: required Generateur generateur, 2: required double opposeDuRayon, 3: required double rayon) returns boolean :: "draw-in? : même tirage, sans construire la fléchette"
+      safe estimation(1: required long dansLeDisque, 2: required long tirages, 3: required double valeurCritique) returns ValeurEdn :: "estimate : 4·k/n et intervalle, via sample/proportion"
+    }
+
     // source: src/cljc/auto_opti/eval/montecarlo.cljc (eval, valid-pars)
     interface ContratDEvaluation :: "Contrat d'une entrée du registre des évaluations" {
       evaluer(1: required ValeurEdn parametres, 2: required Fonction iterateur, 3: required ValeurEdn modele, 4: required ValeurEdn representation) returns ValeurEdn
@@ -359,9 +370,11 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // source: src/cljc/auto_opti/tb_var.cljc
     interface VariablesTemporelles :: "auto-opti.tb-var : variables par tranche de temps, immuables" {
       safe additiveParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-additive-deltas"
-      safe additiveContigue(1: optional ValeurEdn valeurParDefaut, 2: optional long taille) returns VariableTemporelle :: "tb-var-additive-contiguous"
+      safe additiveContigue(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-additive-contiguous"
       safe derniereParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-latest-deltas"
-      safe derniereContigue(1: required ValeurEdn valeurParDefaut, 2: optional long taille) returns VariableTemporelle :: "tb-var-latest-contiguous"
+      safe derniereContigue(1: required ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-latest-contiguous"
+      safe cumuleeParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-cumulative-deltas : total courant (#100)"
+      safe cumuleeContigue(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-cumulative-contiguous : total courant (#100)"
       safe valeurParDefaut(1: required VariableTemporelle variable) returns ValeurEdn :: "default"
       safe mesure(1: required VariableTemporelle variable, 2: required Tranche tranche) returns ValeurEdn :: "get-measure"
       safe mesures(1: required VariableTemporelle variable, 2: required list<Tranche> tranches) returns list<ValeurEdn> :: "get-measures"
@@ -484,12 +497,14 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         provides ContratDeComparaison
         requires FonctionsMathematiques
       }
-      // source: src/cljc/auto_opti/eval.cljc, eval/montecarlo.cljc
-      component Evaluateur :: "Registre d'évaluations ; seule entrée : montecarlo-pi, de démonstration" {
+      // source: src/cljc/auto_opti/eval.cljc, eval/montecarlo.cljc, problems/montecarlo.cljc
+      component Evaluateur :: "Registre d'évaluations ; seule entrée : montecarlo-pi, de démonstration, sur les fléchettes d'auto-opti.problems.montecarlo" {
         provides Evaluations
+        provides EstimationDePi
         provides ContratDEvaluation
         requires ContratDIterateur
         requires LoisDeProbabilite
+        requires Statistiques
         requires ValidationDesDonnees
       }
       // source: src/cljc/auto_opti/rep.cljc
@@ -596,6 +611,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     connect AutoSim -> Mathematiques.FonctionsMathematiques over "Appel de fonction" sync
     connect AutoSim -> Generateurs.GenerationAleatoire over "Appel de fonction" sync
     connect AutoSim -> Lois.LoisDeProbabilite over "Appel de fonction" sync
+    connect AutoSim -> Evaluateur.EstimationDePi over "Appel de fonction (#101)" sync
     connect AutoSim -> Graines.GrainesParAdresse over "Appel de fonction (auto-sim#40)" sync
     connect AutoSim -> PortDExecution.MoteurDExecution over "Appel de fonction (à construire, #33, auto-sim#39)" sync
     // source: ../auto_js/src/cljc/auto_js/sim/{js,activity}.cljc, ../auto_js/src/cljc/auto_js/rendering/printer.cljc

@@ -6,13 +6,13 @@
    [auto-opti        :as-alias opti]
    [auto-opti.tb-var :as sut]))
 
-(deftest tb-var-additive-contiguous-beyond-capacity-test
+(deftest tb-var-additive-contiguous-far-bucket-test
   (is (= 7
-         (-> (sut/tb-var-additive-contiguous 0 5)
+         (-> (sut/tb-var-additive-contiguous 0)
              (sut/measure 12 3)
              (sut/measure 12 4)
              (sut/get-measure 12)))
-      "A measure beyond the initial capacity extends the storage"))
+      "A measure far from the last one extends the storage"))
 
 (deftest tb-var-additive-composition-test
   (is (= 0
@@ -111,3 +111,13 @@
                                (sut/measure 10 3)
                                (sut/measure 14 4))]
            (mapv #(sut/get-measure tb-var-agg1 %) [9 10 11 14 15 16])))))
+
+(deftest tb-var-cumulative-test
+  (doseq [tb [(sut/tb-var-cumulative-deltas)
+              (sut/tb-var-cumulative-deltas 0)
+              (sut/tb-var-cumulative-contiguous)
+              (sut/tb-var-cumulative-contiguous 0)]]
+    (let [tb (reduce (fn [tb [b d]] (sut/measure tb b d)) tb [[0 1] [2 1] [3 0]])]
+      (is (= 0 (sut/default tb)))
+      (is (= [1 1 2 2 2] (sut/get-measures tb (range 5))) "A running total, read at any bucket")
+      (is (= 2 (sut/get-measure tb 1000))))))
