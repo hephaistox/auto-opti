@@ -54,3 +54,22 @@ Optimization should be possible in all platform and return the same results as f
 - Write code in cljc files
 - Conditional readers help to create the same results for both clojure and clojurescript
 - Clojurescript IEEE floating numbers are not used as it, but limited to mimic java version
+
+## Decision 3 - Validate when building, never when using
+
+### Decision
+
+The configuration of a brick (model, parameters, registry entry) is checked once, by its dedicated validation function (`valid-eval` and `valid-pars`, `valid-crit-comp`, `valid-prng`, `valid-distribution`...), called by the function that builds it (`eval-map`, `crit-comp-fn`, `prng`, `distribution`...). What is built trusts its configuration and does not check it again.
+
+### Rationale
+
+- An evaluation or a comparison is called millions of times: a check in it is paid at each call, for a configuration that does not change.
+- A check in two places ends up with two different rules, and the one in the evaluation returns `nil` without telling why.
+- The validation function describes the error, field by field; the built function can't.
+
+### Consequence
+
+- A refused configuration builds nothing: `nil` and a logged warning, the detail on demand.
+- Calling directly an `eval-fn` or the `:f` of a comparator, without its builder, is at the caller's own risk: a wrong parameter may throw.
+- Data received at each call (representation, criteria) are checked where they enter the chain (`valid-rep`), not in each brick.
+- Cases that have a meaning are not validation, and stay in the built function: a missing criterion is not comparable (`:nc`), an evaluation without draw has no solution, an optional function may be absent.
