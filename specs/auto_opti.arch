@@ -132,6 +132,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       1: optional Nom nomDuGenerateur      // :auto-opti/prng-name, :xoroshiro128 par défaut
       2: optional Graine graine            // :auto-opti/seed, uuid fixe par défaut : même suite à chaque appel
       3: optional map<Nom, Fonction> registre // :auto-opti/registry, prng-registry par défaut
+      4: optional boolean sansEtat            // :auto-opti/stateless?, stateless-prng-registry par défaut quand vrai
     }
 
     // source: src/cljc/auto_opti/proba_dist.cljc (fonction distribution)
@@ -224,8 +225,11 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     interface GenerationAleatoire :: "auto-opti.prng : construction d'un générateur par registre, puis tirages" {
       safe registre() returns map<Nom, Fonction>
         :: "prng-registry : :xoroshiro128 et :built-in partout ; :xoroshiro128-jvm, :xoshiro256-jvm sur la JVM ; :xoroshiro128-js en JavaScript"
+      safe registreSansEtat() returns map<Nom, Fonction> :: "stateless-prng-registry : :xoroshiro128"
       creer(1: required ParametresDeGenerateur parametres) returns Generateur throws (GraineInvalide)
-        :: "prng ; nil si le nom est absent du registre"
+        :: "prng ; nil si le nom est absent du registre ; une valeur sans état quand sansEtat"
+      safe reelSansEtat(1: required ValeurEdn generateur, 2: required double min, 3: required double max) returns list<ValeurEdn>
+        :: "draw-double : [x generateur-suivant], le générateur sans état inchangé"
       repartirDeLaGraine(1: required Generateur generateur) returns Generateur :: "from-seed, nouveau générateur qui repart de la graine"
       sauter(1: required Generateur generateur) returns Generateur :: "jump"
       safe graine(1: required Generateur generateur) returns Graine :: "uuid-seed"

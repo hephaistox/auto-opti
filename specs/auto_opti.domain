@@ -139,6 +139,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         fields {
           nomDeGenerateur : NomDeGenerateur default("xoroshiro128") :: "[::opti/prng-name]"
           graine : Graine optional :: "[::opti/seed] ; absente, la graine par défaut est utilisée"
+          sansEtat : boolean default(false) :: "[::opti/stateless?] ; vrai, le générateur est une valeur, construit dans l'annuaire des générateurs sans état (REQ-PRN-025)"
         }
         // NOTE: l'annuaire lui-même peut être passé dans la map (::opti/registry) : map mot-clé → fonction, sans
         // type Specy.

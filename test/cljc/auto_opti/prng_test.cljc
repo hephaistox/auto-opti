@@ -110,6 +110,30 @@
   (is (contains? (sut/valid-prng #::opti{:seed "not-a-uuid"}) :seed) "An invalid seed is reported")
   (is (contains? (sut/valid-prng #::opti{:seed 12}) :seed) "A seed of the wrong type is reported"))
 
+(deftest stateless-prng-test
+  (let [seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3d"
+        stateless (sut/prng #::opti{:seed seed
+                                    :stateless? true})
+        [x next-prng] (sut/draw-double stateless 0 1)]
+    (is (= [x x] [(first (sut/draw-double stateless 0 1)) (first (sut/draw-double stateless 0 1))])
+        "A stateless generator is a value: drawing again from it gives the same double")
+    (is (= [x (first (sut/draw-double next-prng 0 1))]
+           (let [stateful (sut/prng #::opti{:seed seed})]
+             [(sut/as-double stateful 0 1) (sut/as-double stateful 0 1)]))
+        "Its successive draws are those of its version with a state")
+    (is (some? (sut/prng #::opti{:stateless? true})) "With the default seed and name")
+    (is (nil? (sut/valid-prng #::opti{:stateless? true}))
+        "Default parameters build a stateless prng")
+    (is (= {:error :not-found
+            :prng-name :built-in
+            :stateless? true}
+           (sut/valid-prng #::opti{:prng-name :built-in
+                                   :stateless? true}))
+        "A generator without stateless version is reported")
+    (is (nil? (sut/prng #::opti{:prng-name :built-in
+                                :stateless? true}))
+        "and builds nothing")))
+
 (deftest prng-refused-test
   (is (nil? (sut/prng #::opti{:prng-name :unknown}))
       "An unknown name builds nothing, without exception")

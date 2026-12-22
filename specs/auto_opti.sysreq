@@ -100,6 +100,17 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
      générateur qui respecte le contrat d'un générateur."
     priority should
 
+  REQ-PRN-025 "Générateur sans état demandé par la map de paramètres" : event-driven
+    depends-on REQ-PRN-001
+    source "src/cljc/auto_opti/prng.cljc:stateless-prng-registry, prng, valid-prng, draw-double ; test: test/cljc/auto_opti/prng_test.cljc:stateless-prng-test"
+    :: "Un générateur sans état est une valeur : un état qui le garde (une simulation qui revient en arrière) retrouve
+        les mêmes tirages. Savoir quels générateurs existent sans état appartient à auto-opti, pas à ses utilisateurs"
+    "Quand la map de paramètres porte ::opti/stateless? vrai, auto-opti doit construire le générateur nommé dans le
+     registre des générateurs sans état, qui ne contient que xoroshiro128, chaque tirage rendant la valeur tirée et le
+     générateur du tirage suivant ; un nom absent de ce registre doit être refusé comme un générateur inconnu, le refus
+     indiquant qu'un générateur sans état était demandé."
+    priority should
+
   REQ-PRN-010 "Générateurs propres à la plateforme" : ubiquitous
     source "AC-001-06 ; src/cljc/auto_opti/prng.cljc:prng-registry"
     :: "Un générateur rapide n'existe que sur sa plateforme : l'utiliser ailleurs doit être impossible plutôt que faux"

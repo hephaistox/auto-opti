@@ -14,6 +14,7 @@
       :cljs [auto-opti.prng.impl.xoroshiro128-js :as opt-prng-xoro-fast])
    #?(:clj [auto-opti.prng.impl.xoshiro256-jvm :as opt-prng-xoshiro-256])
    [auto-opti.prng.stateful          :as opt-prng-stateful]
+   [auto-opti.prng.stateless         :as opt-prng-stateless]
    [auto-opti.seed                   :as opt-seed]))
 
 (def seed-schema "Malli schema documenting `::opti/seed`, see `auto-opti.seed`." opt-seed/schema)
@@ -35,28 +36,45 @@
                   :xoshiro256-jvm (fn [{::opti/keys [seed]}] (opt-prng-xoshiro-256/make seed))}
             :cljs {:xoroshiro128-js (fn [{::opti/keys [seed]}] (opt-prng-xoro-fast/make seed))})))
 
+(def stateless-prng-registry
+  "Registry of the prngs existing without state, with a function turning a seed into a value: a draw does not change
+  it, it returns the value drawn and the next generator, see `draw-double`. Built when `::opti/stateless?` is true.
+
+  * `:xoroshiro128` - portable, the same values as its version with a state.
+
+  The fastest generators of each platform change their state in place: they have no stateless version."
+  {:xoroshiro128 (fn [{::opti/keys [seed]}] (opt-prng-xoro/make-stateless seed))})
+
+(defn- registry-of
+  [{::opti/keys [registry stateless?]}]
+  (or registry (if stateless? stateless-prng-registry prng-registry)))
+
 (defn valid-prng
   "Check that the parameter map `params` builds a `prng`.
 
   Returns `nil` when valid; otherwise a map describing the problem: `{:error :not-found :prng-name prng-name}`
-  when the name is absent from the registry, or `{:seed <humanized-errors>}` when the seed is not a uuid."
-  [{::opti/keys [prng-name seed registry]}]
+  when the name is absent from the registry, with `:stateless? true` when a stateless one was asked, or
+  `{:seed <humanized-errors>}` when the seed is not a uuid."
+  [{::opti/keys [prng-name seed stateless?]
+    :as params}]
   (let [prng-name (or prng-name :xoroshiro128)
-        registry (or registry prng-registry)]
+        registry (registry-of params)]
     (cond
-      (not (contains? registry prng-name)) {:error :not-found
-                                            :prng-name prng-name}
+      (not (contains? registry prng-name)) (cond-> {:error :not-found
+                                                    :prng-name prng-name}
+                                             stateless? (assoc :stateless? true))
       (and (some? seed) (not (uuid? seed)))
       (when-let [errors (core-schema/validate-data-humanize seed-schema seed)] {:seed errors}))))
 
 (defn prng
-  "Creates a `prng` based on a parameter map.
+  "Creates a `prng` based on a parameter map: `::opti/prng-name` in `::opti/registry`, `prng-registry` by default, or
+  `stateless-prng-registry` when `::opti/stateless?` is true, and `::opti/seed`.
 
   Returns nil and logs a warning when `params` don't build a prng, see `valid-prng` for the detailed reason."
-  [{::opti/keys [prng-name seed registry]
+  [{::opti/keys [prng-name seed]
     :as params}]
   (let [prng-name (or prng-name :xoroshiro128)
-        registry (or registry prng-registry)]
+        registry (registry-of params)]
     (if-let [problem (valid-prng params)]
       (do (core-log/warn-data problem "prng not built, see `auto-opti.prng/valid-prng`") nil)
       ((get registry prng-name) (assoc params ::opti/seed (or seed opt-seed/default))))))
@@ -112,3 +130,9 @@
   [prng n min-double max-double]
   (when (and min-double max-double n)
     (repeatedly n #(opt-prng-stateful/rnd-double prng min-double max-double))))
+
+(defn draw-double
+  "`[x prng']`: `x`, a double drawn with the stateless `prng` in `[min-double; max-double[`, and `prng'`, the generator
+  of the next draw, `prng` left as is, see `stateless-prng-registry`."
+  [prng min-double max-double]
+  [(opt-prng-stateless/peek-double prng min-double max-double) (opt-prng-stateless/next prng)])
