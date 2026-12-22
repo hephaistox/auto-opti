@@ -700,7 +700,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     }
     // source: .github/workflows/commit_validation.yml
     environment integrationContinue {
-      node runnerGitHub :: "ubuntu-latest, versions d'outils fixées dans le workflow" {
+      node runnerGitHub :: "ubuntu-latest, versions d'outils fixées dans .github/tool-versions.env" {
         deploy ChaineCI
         deploy NoyauPortable
         deploy ImplementationsJvm

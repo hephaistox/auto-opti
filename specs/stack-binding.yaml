@@ -110,12 +110,13 @@ buildsCljs:
   browserTest:  { cible: browser-test, nsRegexp: "-test$", sortie: target/browser-test, devHttp: 9603, tache: "bb cljs-browser-test" }
   ports:        { http: 9503, nrepl: 7103 }
 
-# Outils (versions fixées en CI dans commit_validation.yml)
+# Outils (versions fixées dans .github/tool-versions.env, lu par les workflows et tenu à jour par bb deps,
+# socle:REQ-CHD-012, socle:REQ-MAJ-008)
 outils:
-  java:       { version: "21 (Temurin, check-latest)" }
+  java:       { version: "21.0.13 (Temurin)" }
   clojureCli: { version: "1.12.8.1686" }
-  babashka:   { version: "1.13.230" }
-  cljKondo:   { version: "2026.12.01" }
+  babashka:   { version: "1.13.232" }
+  cljKondo:   { version: "2026.12.07" }
   zprint:     { version: "1.3.0", configuration: "~/.zprintrc avec :search-config? true, puis .zprintrc du projet (copie d'auto-build)" }
   fdFind:     { version: "paquet apt d'Ubuntu" }
   nodejs:     { version: "celle du runner Ubuntu" }
