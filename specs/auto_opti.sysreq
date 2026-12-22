@@ -208,7 +208,9 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-021 "État initial jamais nul" : ubiquitous
     source "AC-003-04 ; src/clj/auto_opti/prng/impl/xoroshiro128_jvm.clj:uuid->state ;
-            src/cljs/auto_opti/prng/impl/xoroshiro128_js.cljs:uuid->lane-state"
+            src/cljs/auto_opti/prng/impl/xoroshiro128_js.cljs:uuid->lane-state ;
+            src/cljc/auto_opti/prng/impl/xoroshiro128.cljc:make-stateless ; test:
+            test/unit/cljc/auto_opti/prng_test.cljc:null-seed-test"
     :: "Un état nul bloque les générateurs xoroshiro sur zéro"
     "auto-opti doit dériver de toute graine, uuid nul compris, un état initial non nul."
     priority must

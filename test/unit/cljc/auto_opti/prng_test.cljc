@@ -177,3 +177,12 @@
       "An invalid seed builds nothing, without exception")
   (is (nil? (sut/prng #::opti{:seed 12}))
       "A seed of the wrong type builds nothing, without exception"))
+
+(deftest null-seed-test
+  (let [seed #uuid "00000000-0000-0000-0000-000000000000"]
+    (doseq [prng-name [:xoroshiro128 :fastest]]
+      (let [prng (sut/prng #::opti{:prng-name prng-name
+                                   :seed seed})]
+        (is (= seed (sut/uuid-seed prng)))
+        (is (every? pos? (sut/as-doubles prng 5 0 1))
+            "The null uuid draws something else than 0")))))

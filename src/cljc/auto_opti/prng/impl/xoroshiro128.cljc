@@ -28,11 +28,19 @@
         (if (>= m 0) (+ min-int m) (+ min-int r m))))
     (peek-double [_ a b] (+ a (* (opt-maths/long->unit-double (xoro/value xoro-object)) (- b a)))))
 
+(def ^:private null-seed #uuid "00000000-0000-0000-0000-000000000000")
+
+(def ^:private null-seed-state
+  "The seed whose halves start the generator of the null uuid: a null state draws nothing but `0`."
+  #uuid "9e3779b9-7f4a-7c15-f39c-c0605cedc834")
+
 (defn make-stateless
   "With the optional `uuid` parameter used as a seed, the stateless version of the xoroshiro prng is generated."
   [uuid-seed]
   (when (uuid? uuid-seed)
-    (->Xoroshiro128 (xoro/xoroshiro128+ (opt-seed/halves uuid-seed)) uuid-seed)))
+    (->Xoroshiro128 (xoro/xoroshiro128+ (opt-seed/halves
+                                         (if (= null-seed uuid-seed) null-seed-state uuid-seed)))
+                    uuid-seed)))
 
 (defn make
   "With the optional `uuid` parameter used as a seed, the stateful version of the xoroshiro prng is generated."
