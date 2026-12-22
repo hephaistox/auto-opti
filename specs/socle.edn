@@ -166,7 +166,6 @@
                   :le "2026-12-22"
                   :lu "fd38f6369120"}
    "REQ-STR-001" {:titre "Tests par propriété pour ce qui vaut pour toute entrée"
-                  :statut :ecart
-                  :issue 114
+                  :statut :tenue
                   :le "2026-12-22"
                   :lu "daa74c1d8720"}}}}

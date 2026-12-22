@@ -95,6 +95,7 @@ libraries:
 outillage:
   clojurescript:    { lib: thheller/shadow-cljs, version: "3.7.1", portee: "alias :cljs-deps ; npm ^3.7.1 dans package.json" }
   benchmark:        { lib: criterium/criterium, version: "0.4.6", portee: "alias :test-clj (xoroshiro128_jvm_test) et :cljs-deps (REPL)" }
+  testsGeneratifs:  { lib: org.clojure/test.check, version: "1.1.3", portee: "alias :test-clj, :cljs-deps" }
   graphiques:       { lib: com.hypirion/clj-xchart, version: "0.2.0", portee: "alias :cljs-deps, pour les blocs (comment …) des tests à la REPL" }
   sourceMaps:       { lib: source-map-support, version: "^0.5.21", portee: "npm, tests sous Node.js" }
   lanceurDeTests:   { lib: com.cognitect/test-runner, version: "git, commit fixé dans deps.edn", portee: "alias :clj-test-runner, :test-clj (exclut :benchmark)" }
