@@ -240,10 +240,10 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       entiers(1: required Generateur generateur, 2: required long n, 3: required long min, 4: required long max) returns list<long>
       reel(1: required Generateur generateur, 2: required double min, 3: required double max) returns double
       paireDeReels(1: required Generateur generateur, 2: required double min, 3: required double max) returns list<double>
-      avecPaireDEntiers(1: required Generateur generateur, 2: required long min, 3: required long max, 4: required Fonction f) returns ValeurEdn
-        :: "with-int-pair : (f i j), sans construire la paire"
-      avecPaireDeReels(1: required Generateur generateur, 2: required double min, 3: required double max, 4: required Fonction f) returns ValeurEdn
-        :: "with-double-pair : (f x y), sans construire la paire"
+      lierPaireDEntiers(1: required Generateur generateur, 2: required long min, 3: required long max, 4: required ValeurEdn corps) returns ValeurEdn
+        :: "let-int-pair, macro : [i j] liés le temps du corps, sans construire la paire"
+      lierPaireDeReels(1: required Generateur generateur, 2: required double min, 3: required double max, 4: required ValeurEdn corps) returns ValeurEdn
+        :: "let-double-pair, macro : [x y] liés le temps du corps, sans construire la paire"
       reels(1: required Generateur generateur, 2: required long n, 3: required double min, 4: required double max) returns list<double>
     }
 

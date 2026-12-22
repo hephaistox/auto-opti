@@ -1,0 +1,3 @@
+;; The pair macros of auto-opti.prng bind their names as fn binds its parameters
+{:lint-as {auto-opti.prng/let-double-pair clojure.core/fn
+           auto-opti.prng/let-int-pair clojure.core/fn}}

@@ -15,7 +15,8 @@
    #?(:clj [auto-opti.prng.impl.xoshiro256-jvm :as opt-prng-xoshiro-256])
    [auto-opti.prng.stateful          :as opt-prng-stateful]
    [auto-opti.prng.stateless         :as opt-prng-stateless]
-   [auto-opti.seed                   :as opt-seed]))
+   [auto-opti.seed                   :as opt-seed])
+  #?(:cljs (:require-macros [auto-opti.prng :refer [let-double-pair let-int-pair]])))
 
 (def seed-schema "Malli schema documenting `::opti/seed`, see `auto-opti.seed`." opt-seed/schema)
 
@@ -105,21 +106,40 @@
   [prng min-int max-int]
   (when (and min-int max-int) (opt-prng-stateful/rnd-int prng min-int max-int)))
 
-(defn with-int-pair
-  "`(f i j)`, with `i` and `j` a pair of random integers drawn with `prng` between `[min-int; max-int[`, e.g. a point of a
-  grid. The intent is a pair, a point of dimension 2: the place to treat it so that the pair is uniform, should a
-  generator need it. Builds no pair, the fastest way to draw one.
+#?(:clj
+     (defn- pair-of
+       "The expansion of a pair: `x` and `y` drawn one after the other with `rnd` in `[a; b[`, then `body`; `nil`, nothing
+  drawn, when a bound is missing, checked only when a bound is not a number written in the code."
+       [rnd [x y] prng a b body]
+       (let [checked? (not (and (number? a) (number? b)))
+             p (gensym "prng")
+             a' (gensym "a")
+             b' (gensym "b")
+             drawn `(let [~x (~rnd ~p ~a' ~b') ~y (~rnd ~p ~a' ~b')] ~@body)]
+         `(let [~p ~prng ~a' ~a ~b' ~b] ~(if checked? `(when (and ~a' ~b') ~drawn) drawn)))))
 
-  `nil`, nothing drawn, when a bound is missing."
-  [prng min-int max-int f]
-  (when (and min-int max-int)
-    (f (opt-prng-stateful/rnd-int prng min-int max-int)
-       (opt-prng-stateful/rnd-int prng min-int max-int))))
+#?(:clj
+     (defmacro let-double-pair
+       "Evaluates `body` with `x` and `y` bound to a pair of random doubles drawn with `prng` between
+  `[min-double; max-double[`, e.g. the coordinates of a point: `(let-double-pair [x y] prng -1.0 1.0 (< (+ (* x x) (* y y)) 1.0))`.
+
+  The intent is a pair, a point of dimension 2: the place to treat it so that the pair is uniform, should a generator
+  need it. Expanded in place, it builds no pair: the fastest way to draw one. `nil`, nothing drawn, when a bound is
+  missing."
+       [[x y] prng min-double max-double & body]
+       (pair-of `opt-prng-stateful/rnd-double [x y] prng min-double max-double body)))
+
+#?(:clj
+     (defmacro let-int-pair
+       "As [[let-double-pair]], `i` and `j` a pair of random integers drawn with `prng` between `[min-int; max-int[`,
+  e.g. a cell of a grid."
+       [[i j] prng min-int max-int & body]
+       (pair-of `opt-prng-stateful/rnd-int [i j] prng min-int max-int body)))
 
 (defn as-int-pair
-  "Returns a pair of random integer between `[min-int; max-int[`, see [[with-int-pair]]."
+  "Returns a pair of random integer between `[min-int; max-int[`, see [[let-int-pair]]."
   [prng min-int max-int]
-  (with-int-pair prng min-int max-int (fn [i j] [i j])))
+  (let-int-pair [i j] prng min-int max-int [i j]))
 
 (defn as-ints
   "Draw `n` random integers with `prng`, between `[min-int; max-int[`."
@@ -131,21 +151,10 @@
   [prng min-double max-double]
   (when (and min-double max-double) (opt-prng-stateful/rnd-double prng min-double max-double)))
 
-(defn with-double-pair
-  "`(f x y)`, with `x` and `y` a pair of random doubles drawn with `prng` between `[min-double; max-double[`, e.g. the
-  coordinates of a point. The intent is a pair, a point of dimension 2: the place to treat it so that the pair is
-  uniform, should a generator need it. Builds no pair, the fastest way to draw one.
-
-  `nil`, nothing drawn, when a bound is missing."
-  [prng min-double max-double f]
-  (when (and min-double max-double)
-    (f (opt-prng-stateful/rnd-double prng min-double max-double)
-       (opt-prng-stateful/rnd-double prng min-double max-double))))
-
 (defn as-double-pair
-  "Returns a pair of random doubles between `[min-double; max-double[`, see [[with-double-pair]]."
+  "Returns a pair of random doubles between `[min-double; max-double[`, see [[let-double-pair]]."
   [prng min-double max-double]
-  (with-double-pair prng min-double max-double (fn [x y] [x y])))
+  (let-double-pair [x y] prng min-double max-double [x y]))
 
 (defn as-doubles
   "Draw `n` random doubles with `prng`, between `[min-double; max-double[`."

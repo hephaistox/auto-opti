@@ -143,11 +143,11 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-014 "Paire de valeurs" : event-driven
     depends-on REQ-PRN-011, REQ-PRN-012
-    source "AC-002-02 ; src/cljc/auto_opti/prng.cljc:as-int-pair, as-double-pair, with-int-pair, with-double-pair ; issue #38 ; test:
+    source "AC-002-02 ; src/cljc/auto_opti/prng.cljc:as-int-pair, as-double-pair, let-int-pair, let-double-pair ; issue #38 ; test:
             test/cljc/auto_opti/prng_test.cljc:prng-pair"
     :: "Tirer deux valeurs d'un coup, du type demandé"
     "Quand un utilisateur tire une paire d'entiers ou de doubles, auto-opti doit rendre deux valeurs du type demandé,
-     tirées l'une après l'autre dans [minimum ; maximum[, ou les passer à une fonction sans construire la paire, la
+     tirées l'une après l'autre dans [minimum ; maximum[, ou les lier à deux noms le temps d'une expression sans construire la paire, la
      paire étant le lieu où un générateur qui en a besoin la traite pour qu'elle soit uniforme en dimension 2."
     priority must
 
