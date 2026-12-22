@@ -1,8 +1,8 @@
 // auto-opti — Exigences système
-// Exigences extraites du code existant (branche specy) puis validées à la relecture (#14, 2026-12-11) : code, tests, exemples exécutables, wiki du projet, document
+// Exigences extraites du code existant (branche specy) puis validées à la relecture (#14, 2026-12-11) : code, tests, exemples exécutables, guides du projet, document
 // de conception d'Automaton et issues GitHub #25 à #38. Chaque source commence par le critère d'acceptation (AC-…) ou
 // la contrainte (Constraint: …) d'auto_opti.prd que l'exigence réalise, éventuellement la question ouverte du PRD qui
-// la concerne, puis la source d'origine : code (fichier:fonction), tests, wiki ou issues.
+// la concerne, puis la source d'origine : code (fichier:fonction), tests, guides ou issues.
 // Les exigences dont la justification dit « À construire » n'ont pas encore de code : elle cite l'issue qui les décrit.
 // Une exigence d'un autre projet est citée avec le nom de ce projet (auto-sim:REQ-CTL-004).
 // Le système nommé dans les énoncés est « auto-opti » : la bibliothèque clj/cljs/cljc de briques d'optimisation
