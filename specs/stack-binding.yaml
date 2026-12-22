@@ -137,7 +137,7 @@ chaineMain:
 # Workflows périodiques
 periodiques:
   dependances: { workflow: dependencies.yml, cadence: "hebdomadaire", outil: "bb deps (auto-build, antq)", fusion: "automatique si la validation réussit" }
-  documentation: { workflow: docs.yml, cadence: "à chaque tag poussé", outil: "bb docs (codox, specy) : gh-pages et wiki", exigences: "auto-build:REQ-DOC-010" }
+  documentation: { workflow: docs.yml, cadence: "à chaque tag poussé", outil: "bb docs (codox, specy) : gh-pages", exigences: "auto-build:REQ-DOC-010" }
 
 # Publication : les consommateurs épinglent un commit de main par :git/sha (bb propagate depuis la racine du monorepo, auto-build:REQ-MNT-001)
 chainePublication:
