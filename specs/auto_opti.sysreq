@@ -26,7 +26,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
   REQ-PRN-001 "Générateur construit par une map de paramètres" : event-driven
     source "AC-001-01 ; src/cljc/auto_opti/prng.cljc:prng"
     :: "Changer de générateur ou de graine doit se faire en changeant la map de paramètres, sans toucher au code
-        (wiki prng.org, décision 1)"
+        (docs/codox/prng.md, décision 1)"
     "Quand un utilisateur demande un générateur avec une map de paramètres, auto-opti doit construire le générateur
      nommé par ::opti/prng-name dans le registre ::opti/registry, ou dans le registre par défaut si la map n'en
      donne pas."
@@ -52,7 +52,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-004 "Graine uuid" : ubiquitous
     source "AC-001-02 ; src/cljc/auto_opti/seed.cljc:schema"
-    :: "Une graine uuid se persiste telle quelle dans un fichier ou une base (wiki prng.org)"
+    :: "Une graine uuid se persiste telle quelle dans un fichier ou une base (docs/codox/prng.md)"
     "auto-opti doit accepter comme graine un uuid, et seulement un uuid : une graine écrite en chaîne est lue
      (parse-uuid) là où elle entre, par l'appelant."
     priority must
@@ -77,7 +77,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     priority should
 
   REQ-PRN-007 "Registre de générateurs enrichissable" : ubiquitous
-    source "AC-001-05 ; src/cljc/auto_opti/prng.cljc:prng-registry ; docs/wiki/prng.org"
+    source "AC-001-05 ; src/cljc/auto_opti/prng.cljc:prng-registry ; docs/codox/prng.md"
     :: "Aucun générateur n'est meilleur que tous les autres et de nouveaux apparaissent régulièrement : l'utilisateur
         doit pouvoir ajouter le sien (décision 1)"
     "auto-opti doit permettre à l'utilisateur de fournir son propre registre de générateurs, chaque entrée associant un
@@ -153,8 +153,8 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-015 "Suite de n valeurs" : event-driven
     source "AC-002-02 ; src/cljc/auto_opti/prng.cljc:as-ints, as-doubles ; test: test/cljc/auto_opti/prng_test.cljc:prng-set"
-    :: "Tirer un lot de valeurs sans boucle à écrire ; aucune équiprobabilité des n-uplets n'est promise (wiki
-        prng.org)"
+    :: "Tirer un lot de valeurs sans boucle à écrire ; aucune équiprobabilité des n-uplets n'est promise (
+        docs/codox/prng.md)"
     "Quand un utilisateur demande n entiers ou n doubles, auto-opti doit rendre n valeurs de [minimum ; maximum[,
      tirées l'une après l'autre."
     priority should
@@ -186,7 +186,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-018 "Graine rendue" : event-driven
     depends-on REQ-PRN-004
-    source "AC-003-02 ; src/cljc/auto_opti/prng.cljc:uuid-seed ; docs/wiki/prng.org"
+    source "AC-003-02 ; src/cljc/auto_opti/prng.cljc:uuid-seed ; docs/codox/prng.md"
     :: "Persister la graine d'un run pour le rejouer plus tard"
     "Quand un utilisateur demande la graine d'un générateur, auto-opti doit rendre l'uuid avec lequel il a été
      construit, à partir duquel un nouveau générateur produit la même suite."
@@ -194,8 +194,8 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-019 "Saut" : event-driven
     source "AC-003-03 ; src/clj/auto_opti/prng/impl/xoroshiro128_jvm.clj:jump! ;
-            src/clj/auto_opti/prng/impl/xoshiro256_jvm.clj:jump! ; docs/wiki/prng.org"
-    :: "Obtenir un flux statistiquement indépendant sans stocker une nouvelle graine (wiki prng.org, Jump)"
+            src/clj/auto_opti/prng/impl/xoshiro256_jvm.clj:jump! ; docs/codox/prng.md"
+    :: "Obtenir un flux statistiquement indépendant sans stocker une nouvelle graine (docs/codox/prng.md, Jump)"
     "Quand un utilisateur fait sauter un générateur xoroshiro, auto-opti doit avancer son état de 2^64 tirages
      (xoroshiro128) ou de 2^128 tirages (xoshiro256), et rendre ce même générateur."
     priority must
@@ -224,13 +224,13 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
   REQ-PRN-023 "Uniformité des entiers" : ubiquitous
     source "AC-002-04 ; test: test/cljc/auto_opti/prng/impl/xoroshiro128_test.cljc:test-uniformity-test ;
             test/cljs/auto_opti/prng/impl/xoroshiro128_js_test.cljs:uniformity"
-    :: "Les générateurs intégrés aux langages sont rarement les meilleurs en uniformité (wiki prng.org)"
+    :: "Les générateurs intégrés aux langages sont rarement les meilleurs en uniformité (docs/codox/prng.md)"
     "auto-opti doit tirer, sur 10 000 entiers de [0 ; 10[, des effectifs par valeur dont le coefficient de variation
      reste sous 3 % (sous 5 % pour xoroshiro128-js)."
     priority must
 
   REQ-PRN-024 "Générateur de la plateforme" : optional
-    source "AC-002-05 ; src/cljc/auto_opti/prng/impl/built_in.cljc:Builtin ; docs/wiki/prng.org"
+    source "AC-002-05 ; src/cljc/auto_opti/prng/impl/built_in.cljc:Builtin ; docs/codox/prng.md"
     :: "Comparer au générateur natif ; il n'a pas de graine, ses résultats changent à chaque exécution"
     "Là où l'utilisateur choisit le générateur built-in, auto-opti doit tirer avec le générateur aléatoire de la
      plateforme, sans graine, et refuser par une erreur la duplication, la remise à zéro et la lecture de la graine."
@@ -261,7 +261,7 @@ requirements "Lois de probabilité" scoped-to Lois {
 
   REQ-LOI-003 "Générateur fourni ou construit" : event-driven
     depends-on REQ-LOI-001, REQ-PRN-001
-    source "AC-004-02 ; Constraint: Lois injectées dans la simulation par un port ; src/cljc/auto_opti/proba_dist.cljc:distribution ; docs/wiki/proba_dist.org"
+    source "AC-004-02 ; Constraint: Lois injectées dans la simulation par un port ; src/cljc/auto_opti/proba_dist.cljc:distribution ; docs/codox/proba_dist.md"
     :: "Plusieurs lois d'un même modèle partagent une graine en partageant leur générateur"
     "Quand la map de paramètres fournit un générateur (::opti/prng), auto-opti doit tirer la loi avec ce générateur,
      et sinon en construire un à partir de ::opti/prng-name et ::opti/seed."
@@ -530,7 +530,7 @@ requirements "Mathématiques portables" scoped-to Mathematiques {
   prd-source "auto_opti.prd"
 
   REQ-MAT-001 "Fonctions de base communes" : ubiquitous
-    source "AC-008-01 ; Constraint: Mêmes résultats sur la JVM et en JavaScript ; src/cljc/auto_opti/maths.cljc ; docs/wiki/design_decisions.org (décision 2)"
+    source "AC-008-01 ; Constraint: Mêmes résultats sur la JVM et en JavaScript ; src/cljc/auto_opti/maths.cljc ; docs/codox/design_decisions.md (décision 2)"
     :: "Un même calcul doit s'écrire une fois en cljc et donner le même résultat sur les deux plateformes"
     "auto-opti doit offrir, sous le même nom en Clojure et en ClojureScript, la racine carrée, la puissance, la racine
      n-ième, le logarithme népérien, log1p, l'exponentielle, les fonctions trigonométriques, les arrondis inférieur et
@@ -618,7 +618,7 @@ requirements "Comparaison de critères" scoped-to Criteres {
   prd-source "auto_opti.prd"
 
   REQ-CRI-001 "Comparateur construit par une map de paramètres" : event-driven
-    source "AC-009-01 ; src/cljc/auto_opti/crit_comp.cljc:crit-comp-fn ; docs/wiki/crit_comp.org"
+    source "AC-009-01 ; src/cljc/auto_opti/crit_comp.cljc:crit-comp-fn ; docs/codox/crit_comp.md"
     :: "Passer d'un critère à un autre en changeant la map de paramètres (décision 1)"
     "Quand un utilisateur demande un comparateur avec une map de paramètres, auto-opti doit rendre la fonction de
      comparaison de deux critères nommée par ::opti/crit-comp-name dans le registre ::opti/registry, ou dans le
@@ -626,7 +626,7 @@ requirements "Comparaison de critères" scoped-to Criteres {
     priority must
 
   REQ-CRI-002 "Résultat d'une comparaison" : ubiquitous
-    source "AC-009-01 ; src/cljc/auto_opti/crit_comp.cljc:default-registry ; docs/wiki/crit_comp.org"
+    source "AC-009-01 ; src/cljc/auto_opti/crit_comp.cljc:default-registry ; docs/codox/crit_comp.md"
     :: "Un vocabulaire commun à tous les comparateurs, ordres partiels compris"
     "auto-opti doit qualifier le premier critère par rapport au second par :better, :worse ou :equal, ou par la
      seule valeur de non-comparabilité :nc pour un critère absent ou les ordres partiels."
@@ -652,7 +652,7 @@ requirements "Comparaison de critères" scoped-to Criteres {
     priority should
 
   REQ-CRI-006 "Comparaison hiérarchique" : ubiquitous
-    source "AC-009-03 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :hierarchise ; docs/wiki/crit_comp.org"
+    source "AC-009-03 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :hierarchise ; docs/codox/crit_comp.md"
     :: "Plusieurs critères dont l'importance relative est totalement ordonnée"
     "auto-opti doit comparer, pour le comparateur :hierarchise, deux critères composante par composante dans l'ordre
      ::opti/order, chaque composante avec son propre comparateur, en ne passant à la composante suivante qu'en cas
@@ -993,7 +993,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
 
   REQ-VTB-008 "Ordre des mesures indifférent" : ubiquitous
     depends-on REQ-VTB-006
-    source "AC-018-04 ; src/cljc/auto_opti/tb_var/impl/var_latest.cljc (docstring) ; docs/wiki/tb_var.org"
+    source "AC-018-04 ; src/cljc/auto_opti/tb_var/impl/var_latest.cljc (docstring) ; docs/codox/tb_var.md"
     :: "Une simulation n'enregistre pas toujours ses mesures dans l'ordre chronologique"
     "auto-opti doit rendre les mêmes valeurs d'une variable à dernière valeur quel que soit l'ordre dans lequel ses
      mesures à des tranches différents ont été enregistrées."
@@ -1482,16 +1482,16 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-001 "Tirages identiques en Clojure et en ClojureScript" : ubiquitous
     depends-on REQ-PRN-002
-    source "AC-001-07 ; Constraint: Mêmes résultats sur la JVM et en JavaScript ; docs/wiki/design_decisions.org (décision 2) ; src/cljc/auto_opti/prng/impl/xoroshiro128.cljc ; test:
+    source "AC-001-07 ; Constraint: Mêmes résultats sur la JVM et en JavaScript ; docs/codox/design_decisions.md (décision 2) ; src/cljc/auto_opti/prng/impl/xoroshiro128.cljc ; test:
             test/cljc/auto_opti/prng_test.cljc"
     :: "Optimiser côté navigateur ou côté serveur avec les mêmes résultats ; les générateurs multi-plateformes sont
-        rares (wiki prng.org)"
+        rares (docs/codox/prng.md)"
     "auto-opti doit produire avec le générateur xoroshiro128 portable, pour une même graine, la même suite d'entiers et
      de doubles en Clojure et en ClojureScript."
     priority must
 
   REQ-NFR-002 "Mêmes résultats sur les deux plateformes" : ubiquitous
-    source "Constraint: Mêmes résultats sur la JVM et en JavaScript ; docs/wiki/design_decisions.org (décision 2) ; src/cljc/auto_opti/maths.cljc (docstring du namespace)"
+    source "Constraint: Mêmes résultats sur la JVM et en JavaScript ; docs/codox/design_decisions.md (décision 2) ; src/cljc/auto_opti/maths.cljc (docstring du namespace)"
     :: "Écrire une fois en cljc et obtenir les mêmes résultats, autant que les nombres des plateformes le permettent"
     "auto-opti doit rendre, pour chaque fonction d'un espace de noms cljc et les mêmes arguments, le même résultat en
      Clojure et en ClojureScript, lois tirées avec le générateur portable comprises."
@@ -1507,14 +1507,14 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority should
 
   REQ-NFR-004 "Code en cljc" : ubiquitous
-    source "Constraint: Code de domaine en cljc ; Constraint: Mêmes résultats sur la JVM et en JavaScript ; docs/wiki/design_decisions.org (décision 2) ; CLAUDE.md"
+    source "Constraint: Code de domaine en cljc ; Constraint: Mêmes résultats sur la JVM et en JavaScript ; docs/codox/design_decisions.md (décision 2) ; CLAUDE.md"
     :: "Seule une technologie propre à une plateforme justifie de quitter le cljc"
     "auto-opti doit écrire en cljc tout code indépendant de la plateforme, et réserver les espaces de noms clj et cljs
      aux générateurs rapides propres à une plateforme."
     priority must
 
   REQ-NFR-005 "Déterminisme à graine fixée" : ubiquitous
-    source "AC-003-06 ; docs/wiki/prng.org (Reproductibilité) ; docs/examples/README.org ; test: test/cljc/auto_opti/prng_test.cljc"
+    source "AC-003-06 ; docs/codox/prng.md (Reproductibilité) ; docs/examples/README.org ; test: test/cljc/auto_opti/prng_test.cljc"
     :: "Rejouer une expérience à l'identique, y compris les exemples de la documentation"
     "auto-opti doit rendre, à graine et paramètres fixés, les mêmes tirages, les mêmes lois tirées et les mêmes
      évaluations d'une exécution à l'autre."
@@ -1562,14 +1562,14 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority could
 
   REQ-NFR-011 "Maps de paramètres et registres" : ubiquitous
-    source "Constraint: Chaîne configurée par maps de paramètres et registres ; docs/wiki/design_decisions.org (décision 1) ; CLAUDE.md"
+    source "Constraint: Chaîne configurée par maps de paramètres et registres ; docs/codox/design_decisions.md (décision 1) ; CLAUDE.md"
     :: "La flexibilité prime sur la vitesse brute : changer de modèle, de méthode ou de critère par paramètres"
     "auto-opti doit configurer chaque brique (générateur, loi, comparateur, évaluation, représentation) par une map de
      paramètres aux clés qualifiées par auto-opti et un registre que l'utilisateur peut remplacer."
     priority must
 
   REQ-NFR-012 "Indépendance technologique" : ubiquitous
-    source "Constraint: Bibliothèque d'optimisation dédiée, flexibilité avant vitesse ; CLAUDE.md ; docs/wiki/design_decisions.org (décision 0)"
+    source "Constraint: Bibliothèque d'optimisation dédiée, flexibilité avant vitesse ; CLAUDE.md ; docs/codox/design_decisions.md (décision 0)"
     :: "Le noyau portable (cljc) fournit des briques agnostiques ; le rendu vit dans la couche Rendu web (cljs) du
         même projet. Vérifiée hors test : relecture de deps.edn"
     "Le noyau portable d'auto-opti doit ne dépendre d'aucune technologie de rendu ni d'aucun solveur ; la couche Rendu
@@ -1621,7 +1621,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-019 "Valider à la construction, jamais à l'usage" : ubiquitous
     depends-on REQ-NFR-011, REQ-NFR-018
-    source "Constraint: Valider à la construction, jamais à l'usage ; docs/wiki/design_decisions.org (décision 3) ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/cljc/auto_opti/eval_test.cljc:eval-map-test"
+    source "Constraint: Valider à la construction, jamais à l'usage ; docs/codox/design_decisions.md (décision 3) ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/cljc/auto_opti/eval_test.cljc:eval-map-test"
     :: "Une brique est appelée des millions de fois avec la même configuration : la vérifier à chaque appel coûte, et
         double la règle. Vaut pour les évaluations, les évaluations de critère, les comparateurs et toute brique d'un registre"
     "auto-opti doit vérifier la configuration d'une brique une seule fois, à sa construction, par sa fonction de

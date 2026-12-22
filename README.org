@@ -4,7 +4,7 @@
 
 [[https://github.com/hephaistox/auto-opti/actions/workflows/commit_validation.yml][https://github.com/hephaistox/auto-opti/actions/workflows/commit_validation.yml/badge.svg]] [[https://github.com/hephaistox/auto-opti/actions/workflows/deps_check.yml][https://github.com/hephaistox/auto-opti/actions/workflows/deps_check.yml/badge.svg]] [[https://github.com/hephaistox/auto-opti/actions/workflows/dependencies.yml][https://github.com/hephaistox/auto-opti/actions/workflows/dependencies.yml/badge.svg]]
 
-[[https://github.com/hephaistox/hephaistox/wiki][https://img.shields.io/badge/wiki-hephaistox-blue.svg]] [[https://github.com/hephaistox/auto-opti/wiki][https://img.shields.io/badge/wiki-project-blue.svg]] [[https://github.com/hephaistox/auto-opti/discussions][https://img.shields.io/badge/discussions-blue.svg]]
+[[https://github.com/hephaistox/hephaistox/wiki][https://img.shields.io/badge/wiki-hephaistox-blue.svg]] [[https://github.com/hephaistox/auto-opti/discussions][https://img.shields.io/badge/discussions-blue.svg]]
 [[https://hephaistox.github.io/auto-opti/][https://img.shields.io/badge/documentation-blue.svg]]
 
 
@@ -47,11 +47,10 @@ The specifications live in =specs/= (=auto_opti.prd=, =.sysreq=, =.domain=, =.ar
 | =bb deps=              | Upgrade the auto-build pin and the Clojure dependencies                                   |
 | =bb deploy=            | Tag a version on a validated commit of =main=                                             |
 | =bb docs=              | Generate the API documentation (codox)                                                    |
-| =bb init=              | Add the wiki repository under =docs/=                                                     |
 
 The CI (=.github/workflows/commit_validation.yml=) fails if the pushed code is not formatted: run =bb bp= before pushing.
-* Wiki
-See more details in the [[https://github.com/hephaistox/auto-opti/wiki][wiki]].
+* Documentation
+The guides are in [[file:docs/codox/home.md][docs/codox/]], published with the API and the specifications in the [[https://hephaistox.github.io/auto-opti/][documentation]] of each version. Runnable examples are in [[file:docs/examples/README.org][docs/examples/]].
 * LICENCE
 See the license in [[LICENSE.md]].
 

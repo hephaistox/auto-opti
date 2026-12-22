@@ -13,7 +13,7 @@
   :codox
   {:exec-args
    {:description
-    "auto-opti gather features for all optimization techniques. This website describes the API, see https://github.com/hephaistox/auto-opti/wiki for more informations."
+    "auto-opti gather features for all optimization techniques. This website describes the API, with guides and specifications."
     :doc-paths ["docs/codox"]
     :metadata {:doc/format :markdown}
     :name "auto-opti"

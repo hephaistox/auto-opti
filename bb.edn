@@ -106,9 +106,6 @@
                         [auto-build.echo :refer [level1-header]]]
              :task (-> (heph-info/heph-info level1-header (current-task) ".")
                        exit)}
-  init {:doc "Execute at first to add wiki repo"
-        :requires [[auto-build.tasks.init :as task-init] [auto-build.echo :refer [level1-header]]]
-        :task (task-init/run level1-header "git@github.com:hephaistox/auto-opti.wiki.git")}
   lint {:doc "Lint"
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
         :task (-> (task-lint/lint level1-header ["src" "test"] "." (current-task))

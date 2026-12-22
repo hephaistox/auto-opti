@@ -24,7 +24,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   // récursive (FEAT-010, FEAT-014 ; paquet iterative, en partie à construire).
   subdomain Optimisation core :: "Optimiser une solution par des métaheuristiques (descentes déterministes et stochastiques, recuit simulé, kangourou) et par exploration de paramètres, en enchaînant les briques via la Transformation récursive"
   // NOTE: classification to confirm — ce sont les paquets prng, proba-dist et sample ; la reproductibilité JVM/JS est
-  // une exigence propre (décision 2 du wiki).
+  // une exigence propre (décision 2 de docs/codox/design_decisions.md).
   subdomain AleaReproductible supporting :: "Tirer des nombres pseudo-aléatoires, des lois de probabilité et des statistiques descriptives, de façon reproductible à partir d'une graine"
   // NOTE: classification to confirm — c'est le paquet tb-var.
   subdomain MesuresDansLeTemps supporting :: "Mesurer une grandeur par tranche de temps, avec agrégation des tranches"
@@ -642,7 +642,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // source: src/cljc/auto_opti/eval.cljc, docs/wiki/eval.org
+      // source: src/cljc/auto_opti/eval.cljc, docs/codox/eval.md
       value ModeleDuProbleme :: "Description du problème à résoudre, connue d'avance : une donnée de l'utilisateur, hors d'auto-opti, qui la transporte sans la lire ; seule l'évaluation qui la reçoit sait la lire et la valider [model]" {
         fields { }
         // Pour montecarloPi : une map du rayon (radius) et du nombre d'itérations (iterations), entiers.
@@ -656,7 +656,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         fields { }
       }
 
-      // source: src/cljc/auto_opti/crit_comp.cljc, docs/wiki/crit_comp.org
+      // source: src/cljc/auto_opti/crit_comp.cljc, docs/codox/crit_comp.md
       value Critere :: "Ce qui rend deux solutions comparables : un critère SE DÉFINIT par sa comparabilité (sa raison d'être, à la différence d'une représentation qui n'est qu'un input). Hors d'auto-opti, seule la comparaison le lit" {
         fields { }
         // Donnée de l'utilisateur : seul le comparateur sait la lire. Formes lues par les comparateurs par défaut :

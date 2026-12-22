@@ -2,7 +2,7 @@
 // Les fonctionnalités qui décrivent l'existant ont le statut delivered ; un commentaire « À construire », avec son
 // issue, précède les histoires qui n'ont pas encore de code. Ce qui vient d'une source la cite ; ce qui est proposé, sans source,
 // porte la mention « proposé » pour la relecture (#14).
-// Sources : code et tests de la branche specy, wiki du projet (docs/wiki, dont design_decisions.org), tasks.org,
+// Sources : code et tests de la branche specy, guides du projet (docs/codox, dont design_decisions.md), tasks.org,
 // wiki hephaistox (home.org, design/Automaton-conception-fr.md, design/Automaton-licences-fr.md, design/adr.org),
 // socle commun (dépôt hephaistox/socle, socle_commun.sysreq), issues #12 et #25 à #38 avec leurs décisions du 2026-12-08,
 // rétro-spécification de l'issue #12 (auto_opti.sysreq ; écarts devenus des issues GitHub, label « écart »).
@@ -27,7 +27,7 @@ product "auto-opti" {
                auto-js tirent des aléas, modélisent des durées et des grandeurs dans le temps, et comparent
                des solutions ; une application peut optimiser côté serveur comme dans le navigateur."
     complication "Ces besoins sont spécifiques à l'optimisation (décision 0) : un générateur aux tirages identiques en
-                  Clojure et en ClojureScript est rare (wiki prng.org), une loi tirée hors du générateur du modèle
+                  Clojure et en ClojureScript est rare (docs/codox/prng.md), une loi tirée hors du générateur du modèle
                   rend une expérience impossible à rejouer (#56), et une chaîne codée en dur interdit de
                   changer de modèle, de méthode ou de critère — ce qui est justement recherché en conception
                   (décision 1). Réécrites dans chaque projet, ces briques divergent et la reproductibilité se perd."
@@ -287,7 +287,7 @@ product "auto-opti" {
     addresses "Tirer des aléas reproductibles sur toute plateforme"
     advances "Reproductibilité des tirages"
     non-goals {
-      "Garantir l'équiprobabilité des n-uplets tirés — les valeurs d'un lot sont tirées l'une après l'autre (wiki prng.org)"
+      "Garantir l'équiprobabilité des n-uplets tirés — les valeurs d'un lot sont tirées l'une après l'autre (docs/codox/prng.md)"
     }
     stories {
       US-001 "En tant que développeur, je veux construire un générateur par une map de paramètres,
@@ -1119,7 +1119,7 @@ product "auto-opti" {
   // Registre des décisions — contraintes
   // ---------------------------------------------------------------------------
 
-  // Source : docs/wiki/design_decisions.org, décision 0 « Optimization DSL »
+  // Source : docs/codox/design_decisions.md, décision 0 « Optimization DSL »
   constraint "Bibliothèque d'optimisation dédiée, flexibilité avant vitesse" {
     statement "Les besoins propres à l'optimisation sont rassemblés dans une bibliothèque dédiée, auto-opti, dont les
                briques sont faites pour s'assembler ; la flexibilité (changer de modèle, de méthode, de paramètres)
@@ -1150,7 +1150,7 @@ product "auto-opti" {
     constrains "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-010", "FEAT-012", "FEAT-014", "FEAT-015"
   }
 
-  // Source : docs/wiki/design_decisions.org, décision 1 « Optimization flexibility »
+  // Source : docs/codox/design_decisions.md, décision 1 « Optimization flexibility »
   constraint "Chaîne configurée par maps de paramètres et registres" {
     statement "Chaque brique (générateur, loi, comparateur, évaluation, représentation) est configurée par une map de
                paramètres aux clés qualifiées par auto-opti et un registre par défaut, que l'utilisateur enrichit ou
@@ -1159,7 +1159,7 @@ product "auto-opti" {
     constrains "FEAT-001", "FEAT-002", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-010"
   }
 
-  // Source : décision du mainteneur du 2026-12-19 ; docs/wiki/design_decisions.org, décision 3
+  // Source : décision du mainteneur du 2026-12-19 ; docs/codox/design_decisions.md, décision 3
   constraint "Valider à la construction, jamais à l'usage" {
     statement "La configuration d'une brique (évaluation, évaluation de critère, comparateur, générateur, loi…) est
                vérifiée une seule fois, par sa fonction de validation dédiée, appelée par la fonction qui la construit ;
@@ -1169,7 +1169,7 @@ product "auto-opti" {
     constrains "FEAT-001", "FEAT-002", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-010"
   }
 
-  // Source : docs/wiki/design_decisions.org, décision 2 « Java efficiency, javascript compliancy »
+  // Source : docs/codox/design_decisions.md, décision 2 « Java efficiency, javascript compliancy »
   constraint "Mêmes résultats sur la JVM et en JavaScript" {
     statement "L'optimisation est possible sur toutes les plateformes et rend les mêmes résultats autant que possible,
                surtout pour l'aléa : le code est écrit en cljc, les espaces de noms clj et cljs sont réservés aux

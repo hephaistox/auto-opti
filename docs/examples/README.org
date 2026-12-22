@@ -11,8 +11,8 @@ feature through its public parameter-map + registry API, exercises it, and
 changes in a breaking way, the example throws.
 
 Each example is a single =*.org= file: prose plus one or more =#+begin_src
-clojure= blocks. That one file is both the documentation (it renders on the wiki
-/ GitHub and is runnable interactively through *org-babel*) and the CI artifact —
+clojure= blocks. That one file is both the documentation (it renders on GitHub
+and is runnable interactively through *org-babel*) and the CI artifact —
 =bb examples= extracts the clojure block(s) and runs them headlessly. There is no
 separate =.clj= copy to keep in sync.
 

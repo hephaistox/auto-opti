@@ -53,7 +53,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     consumes VariablesTemporelles
   }
   // Code d'assemblage du développeur : il fournit les fonctions que les registres et les évaluations appellent.
-  // source: src/cljc/auto_opti/eval.cljc (registry « que les utilisateurs enrichissent »), docs/wiki/design_decisions.org (décision 1)
+  // source: src/cljc/auto_opti/eval.cljc (registry « que les utilisateurs enrichissent »), docs/codox/design_decisions.md (décision 1)
   externalSystem CodeDAssemblage :: "Code qui assemble les briques (projet consommateur, REPL, exemples) ; enrichit les registres et passe ses fonctions" {
     provides ContratDIterateur
     provides ContratDEvaluation
