@@ -85,7 +85,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
   externalSystem KixiStats :: "kixi.stats : lois de probabilité supplémentaires (bêta, gamma, Poisson…), tirées avec une graine fournie par auto-opti" {
     provides DistributionsKixi
   }
-  // source: deps.edn (criterium/criterium 0.4.6), test/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj
+  // source: deps.edn (criterium/criterium 0.4.6), test/unit/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj
   externalSystem Criterium :: "Mesure de performance sur la JVM ; requise par un test seulement" {
     provides MesureDePerformance
   }
@@ -405,7 +405,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       safe mesurer(1: required VariableTemporelle variable, 2: required Tranche tranche, 3: required ValeurEdn donnee) returns VariableTemporelle :: "measure"
     }
 
-    // source: test/cljc/auto_opti/prng/impl/test_suites.cljc
+    // source: test/unit/cljc/auto_opti/prng/impl/test_suites.cljc
     interface SuitesDeQualite :: "Batteries de tests clojure.test communes aux générateurs" {
       lancerTestsDeQualite(1: required Fonction fabrique, 2: required Graine graine1, 3: required Graine graine2) returns void :: "run-quality-tests"
       lancerTestsDuProtocole(1: required Fonction fabrique, 2: required Graine graine1, 3: required Graine graine2) returns void :: "run-prng-protocol-tests"
@@ -443,7 +443,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       safe minimum(1: required ValeurEdn loi) returns double
       safe maximum(1: required ValeurEdn loi) returns double
     }
-    // source: test/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj
+    // source: test/unit/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj
     interface MesureDePerformance :: "criterium.core" {
       mesurer(1: required Fonction expression) returns ValeurEdn
     }
@@ -532,7 +532,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         requires ValidationDesDonnees
         requires StructuresDeDonnees
       }
-      // source: test/cljc/auto_opti/prng/impl/test_suites.cljc
+      // source: test/unit/cljc/auto_opti/prng/impl/test_suites.cljc
       // NOTE: code de test (clojure.test) livré dans src : appelé seulement par les tests.
       component SuitesDeTestsDesGenerateurs :: "Batteries de tests des générateurs, dans les sources de test (non livrées)" {
         provides SuitesDeQualite
@@ -668,11 +668,11 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     connect VariablesParTranche.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
     connect VariablesParTranche.StructuresDeDonnees -> AutoCore.StructuresDeDonnees over "Appel de fonction" sync
 
-    // source: test/cljc/auto_opti/prng/impl/test_suites.cljc
+    // source: test/unit/cljc/auto_opti/prng/impl/test_suites.cljc
     connect SuitesDeTestsDesGenerateurs.GenerateurAvecEtat -> GenerateursJvm.GenerateurAvecEtat over "Protocole PRNG (tests)" sync
     connect SuitesDeTestsDesGenerateurs.Statistiques -> Echantillons.Statistiques over "Appel de fonction" sync
 
-    // source: test/clj, test/cljc, test/cljs
+    // source: test/unit/clj, test/unit/cljc, test/unit/cljs
     connect ValidationDesCommits.SuitesDeQualite -> SuitesDeTestsDesGenerateurs.SuitesDeQualite over "Tests Clojure et ClojureScript" sync
     connect ValidationDesCommits.GenerationAleatoire -> Generateurs.GenerationAleatoire over "Tests Clojure et ClojureScript" sync
     connect ValidationDesCommits.LoisDeProbabilite -> Lois.LoisDeProbabilite over "Tests Clojure et ClojureScript" sync

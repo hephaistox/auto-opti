@@ -34,7 +34,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-002 "xoroshiro128 par défaut" : event-driven
     depends-on REQ-PRN-001
-    source "AC-001-01 ; src/cljc/auto_opti/prng.cljc:prng ; test: test/cljc/auto_opti/prng_test.cljc"
+    source "AC-001-01 ; src/cljc/auto_opti/prng.cljc:prng ; test: test/unit/cljc/auto_opti/prng_test.cljc"
     :: "Le générateur par défaut est le seul dont les tirages sont identiques en Clojure et en ClojureScript"
     "Quand la map de paramètres ne nomme aucun générateur, auto-opti doit construire le générateur xoroshiro128
      portable."
@@ -42,7 +42,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-003 "Graine par défaut fixe" : state-driven
     depends-on REQ-PRN-001
-    source "AC-001-02 ; src/cljc/auto_opti/prng.cljc:prng ; test: test/cljc/auto_opti/prng_test.cljc:prng-test"
+    source "AC-001-02 ; src/cljc/auto_opti/prng.cljc:prng ; test: test/unit/cljc/auto_opti/prng_test.cljc:prng-test"
     :: "Décision (2026-12-10) : la graine fixe est conservée comme racine reproductible de la dérivation par adresse. La
         docstring du namespace signale le piège partout où l'unicité est supposée, et son usage est journalisé (warn)"
     "Tant que la map de paramètres ne donne aucune graine, auto-opti doit utiliser la graine fixe
@@ -102,7 +102,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-025 "Générateur sans état demandé par la map de paramètres" : event-driven
     depends-on REQ-PRN-001
-    source "src/cljc/auto_opti/prng.cljc:stateless-prng-registry, prng, valid-prng, draw-double ; test: test/cljc/auto_opti/prng_test.cljc:stateless-prng-test"
+    source "src/cljc/auto_opti/prng.cljc:stateless-prng-registry, prng, valid-prng, draw-double ; test: test/unit/cljc/auto_opti/prng_test.cljc:stateless-prng-test"
     :: "Un générateur sans état est une valeur : un état qui le garde (une simulation qui revient en arrière) retrouve
         les mêmes tirages. Savoir quels générateurs existent sans état appartient à auto-opti, pas à ses utilisateurs"
     "Quand la map de paramètres porte ::opti/stateless? vrai, auto-opti doit construire le générateur nommé dans le
@@ -121,14 +121,14 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     priority must
 
   REQ-PRN-011 "Entier dans [minimum ; maximum[" : event-driven
-    source "AC-002-01 ; src/cljc/auto_opti/prng.cljc:as-int ; test: test/cljc/auto_opti/prng/impl/test_suites.cljc"
+    source "AC-002-01 ; src/cljc/auto_opti/prng.cljc:as-int ; test: test/unit/cljc/auto_opti/prng/impl/test_suites.cljc"
     :: "Le tirage de base de toute simulation"
     "Quand un utilisateur tire un entier entre un minimum et un maximum, auto-opti doit rendre un entier de
      [minimum ; maximum[ et faire avancer le générateur."
     priority must
 
   REQ-PRN-012 "Double dans [minimum ; maximum[" : event-driven
-    source "AC-002-01 ; src/cljc/auto_opti/prng.cljc:as-double ; test: test/cljc/auto_opti/prng/impl/test_suites.cljc"
+    source "AC-002-01 ; src/cljc/auto_opti/prng.cljc:as-double ; test: test/unit/cljc/auto_opti/prng/impl/test_suites.cljc"
     :: "Le tirage de base des lois continues"
     "Quand un utilisateur tire un double entre un minimum et un maximum, auto-opti doit rendre un double de
      [minimum ; maximum[ et faire avancer le générateur."
@@ -144,7 +144,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
   REQ-PRN-014 "Paire de valeurs" : event-driven
     depends-on REQ-PRN-011, REQ-PRN-012
     source "AC-002-02 ; src/cljc/auto_opti/prng.cljc:as-int-pair, as-double-pair, let-int-pair, let-double-pair ; issue #38 ; test:
-            test/cljc/auto_opti/prng_test.cljc:prng-pair"
+            test/unit/cljc/auto_opti/prng_test.cljc:prng-pair"
     :: "Tirer deux valeurs d'un coup, du type demandé"
     "Quand un utilisateur tire une paire d'entiers ou de doubles, auto-opti doit rendre deux valeurs du type demandé,
      tirées l'une après l'autre dans [minimum ; maximum[, ou les lier à deux noms le temps d'une expression sans construire la paire, la
@@ -152,7 +152,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     priority must
 
   REQ-PRN-015 "Suite de n valeurs" : event-driven
-    source "AC-002-02 ; src/cljc/auto_opti/prng.cljc:as-ints, as-doubles ; test: test/cljc/auto_opti/prng_test.cljc:prng-set"
+    source "AC-002-02 ; src/cljc/auto_opti/prng.cljc:as-ints, as-doubles ; test: test/unit/cljc/auto_opti/prng_test.cljc:prng-set"
     :: "Tirer un lot de valeurs sans boucle à écrire ; aucune équiprobabilité des n-uplets n'est promise (
         docs/codox/prng.md)"
     "Quand un utilisateur demande n entiers ou n doubles, auto-opti doit rendre n valeurs de [minimum ; maximum[,
@@ -161,7 +161,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-016 "Nouveau générateur depuis la graine" : event-driven
     source "AC-003-01 ; src/cljc/auto_opti/prng/stateful.cljc:from-seed ; test:
-            test/cljc/auto_opti/prng/impl/test_suites.cljc:run-prng-protocol-tests"
+            test/unit/cljc/auto_opti/prng/impl/test_suites.cljc:run-prng-protocol-tests"
     :: "Rejouer la même suite dans un autre générateur, par exemple un par thread"
     "Quand un utilisateur repart de la graine d'un générateur (from-seed), auto-opti doit rendre un nouveau
      générateur, indépendant du premier, qui repart de la graine quel que soit le nombre de tirages déjà faits."
@@ -169,15 +169,15 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-017 "Remise à zéro" : event-driven
     source "AC-003-01 ; src/cljc/auto_opti/prng/stateful.cljc:reset ; test:
-            test/cljc/auto_opti/prng/impl/test_suites.cljc:run-prng-protocol-tests"
+            test/unit/cljc/auto_opti/prng/impl/test_suites.cljc:run-prng-protocol-tests"
     :: "Rejouer une suite sans reconstruire le générateur"
     "Quand un utilisateur remet un générateur à zéro, auto-opti doit le faire repartir de sa graine, de sorte que les
      tirages suivants rejouent la suite depuis le début."
     priority must
 
   REQ-PRN-026 "Copie d'un générateur" : event-driven
-    source "auto-sim #88 ; src/cljc/auto_opti/prng.cljc:copy ; test: test/cljc/auto_opti/prng_test.cljc:copy-test,
-            test/cljc/auto_opti/prng/impl/test_suites.cljc:run-prng-protocol-tests"
+    source "auto-sim #88 ; src/cljc/auto_opti/prng.cljc:copy ; test: test/unit/cljc/auto_opti/prng_test.cljc:copy-test,
+            test/unit/cljc/auto_opti/prng/impl/test_suites.cljc:run-prng-protocol-tests"
     :: "Garder l'état d'un générateur pour en repartir, p. ex. un instantané de simulation rejoué par un pilote,
         sans compter les tirages ni rejouer la suite depuis la graine"
     "Quand un utilisateur copie un générateur, auto-opti doit rendre un nouveau générateur dans le même état, qui tire
@@ -201,7 +201,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     priority must
 
   REQ-PRN-020 "Graines différentes, suites différentes" : ubiquitous
-    source "AC-003-04 ; test: test/cljc/auto_opti/prng/impl/test_suites.cljc:test-different-seeds"
+    source "AC-003-04 ; test: test/unit/cljc/auto_opti/prng/impl/test_suites.cljc:test-different-seeds"
     :: "Deux graines distinctes doivent donner deux expériences distinctes"
     "auto-opti doit produire des suites différentes à partir de graines différentes."
     priority must
@@ -214,16 +214,16 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     priority must
 
   REQ-PRN-022 "Conformité à l'algorithme de référence" : ubiquitous
-    source "AC-003-05 ; test: test/clj/auto_opti/prng/impl/reference_implementation_test.clj ;
-            test/cljs/auto_opti/prng/impl/xoroshiro128_js_test.cljs ; test/c/xoro_test.cpp ; test/c/xoro256_test.cpp"
+    source "AC-003-05 ; test: test/unit/clj/auto_opti/prng/impl/reference_implementation_test.clj ;
+            test/unit/cljs/auto_opti/prng/impl/xoroshiro128_js_test.cljs ; test/c/xoro_test.cpp ; test/c/xoro256_test.cpp"
     :: "Les qualités statistiques publiées ne valent que pour l'algorithme exact"
     "auto-opti doit produire, à état initial égal, les mêmes valeurs brutes de 64 bits que l'implémentation C de
      référence de xoroshiro128+ (a=24, b=16, c=37) et de xoshiro256+ (a=17, b=45)."
     priority must
 
   REQ-PRN-023 "Uniformité des entiers" : ubiquitous
-    source "AC-002-04 ; test: test/cljc/auto_opti/prng/impl/xoroshiro128_test.cljc:test-uniformity-test ;
-            test/cljs/auto_opti/prng/impl/xoroshiro128_js_test.cljs:uniformity"
+    source "AC-002-04 ; test: test/unit/cljc/auto_opti/prng/impl/xoroshiro128_test.cljc:test-uniformity-test ;
+            test/unit/cljs/auto_opti/prng/impl/xoroshiro128_js_test.cljs:uniformity"
     :: "Les générateurs intégrés aux langages sont rarement les meilleurs en uniformité (docs/codox/prng.md)"
     "auto-opti doit tirer, sur 10 000 entiers de [0 ; 10[, des effectifs par valeur dont le coefficient de variation
      reste sous 3 % (sous 5 % pour xoroshiro128-js)."
@@ -254,7 +254,7 @@ requirements "Lois de probabilité" scoped-to Lois {
 
   REQ-LOI-002 "Loi uniforme par défaut" : event-driven
     depends-on REQ-LOI-001
-    source "AC-004-01 ; src/cljc/auto_opti/proba_dist.cljc:distribution ; test: test/cljc/auto_opti/proba_dist_test.cljc"
+    source "AC-004-01 ; src/cljc/auto_opti/proba_dist.cljc:distribution ; test: test/unit/cljc/auto_opti/proba_dist_test.cljc"
     :: "La loi la plus simple quand aucune n'est nommée"
     "Quand la map de paramètres ne nomme aucune loi, auto-opti doit construire une loi uniforme."
     priority must
@@ -291,7 +291,7 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-007 "Lois disponibles" : ubiquitous
     depends-on REQ-LOI-006
     source "AC-004-05 ; src/cljc/auto_opti/proba_dist/registry.cljc:registry ; test:
-            test/cljc/auto_opti/proba_dist/impl/factory_test.cljc:build-test"
+            test/unit/cljc/auto_opti/proba_dist/impl/factory_test.cljc:build-test"
     :: "Les lois courantes de la simulation sont prêtes à l'emploi"
     "auto-opti doit offrir dans le registre par défaut les lois bernoulli, beta, beta-binomial, binomial, categorical,
      cauchy, chi-squared, dirichlet, dirichlet-multinomial, exponential, exponential-integer, f, gamma, log-normal,
@@ -308,8 +308,8 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-009 "Lois tirées par le générateur de la loi" : ubiquitous
     depends-on REQ-LOI-003
     source "AC-004-02 ; src/cljc/auto_opti/proba_dist/impl/uniform.cljc ; normal.cljc ; exponential.cljc ; category.cljc ;
-            uniform_integer.cljc ; kixi_stats.cljc ; test: test/cljc/auto_opti/proba_dist/impl/normal_test.cljc:draw-test ;
-            test/cljc/auto_opti/proba_dist/impl/kixi_stats_test.cljc:reproducible-test"
+            uniform_integer.cljc ; kixi_stats.cljc ; test: test/unit/cljc/auto_opti/proba_dist/impl/normal_test.cljc:draw-test ;
+            test/unit/cljc/auto_opti/proba_dist/impl/kixi_stats_test.cljc:reproducible-test"
     :: "Toutes les lois se répètent à graine fixée ; les lois de kixi-stats depuis #56"
     "auto-opti doit tirer toutes les lois du registre par défaut avec le générateur de la loi, celles de kixi-stats
      étant semées à chaque tirage par un entier tiré de ce générateur."
@@ -331,7 +331,7 @@ requirements "Lois de probabilité" scoped-to Lois {
 
   REQ-LOI-012 "Loi uniforme" : ubiquitous
     source "AC-005-01 ; src/cljc/auto_opti/proba_dist/impl/uniform.cljc:Uniform ; test:
-            test/cljc/auto_opti/proba_dist/impl/uniform_test.cljc"
+            test/unit/cljc/auto_opti/proba_dist/impl/uniform_test.cljc"
     :: "La loi de base, entièrement décrite par ses bornes"
     "auto-opti doit tirer la loi uniform de paramètres a et b dans [a ; b[, avec (a+b)/2 pour médiane et une fonction
      de répartition qui vaut 0 jusqu'à a, (x-a)/(b-a) entre a et b, et 1 à partir de b."
@@ -339,14 +339,14 @@ requirements "Lois de probabilité" scoped-to Lois {
 
   REQ-LOI-013 "Loi uniforme entière" : ubiquitous
     source "AC-005-01 ; src/cljc/auto_opti/proba_dist/impl/uniform_integer.cljc:UniformInteger ; test:
-            test/cljc/auto_opti/proba_dist/impl/uniform_integer_test.cljc"
+            test/unit/cljc/auto_opti/proba_dist/impl/uniform_integer_test.cljc"
     :: "Choisir un entier au hasard, par exemple une taille de lot"
     "auto-opti doit tirer la loi uniform-int de paramètres a et b parmi les entiers de [a ; b[."
     priority must
 
   REQ-LOI-014 "Loi normale" : ubiquitous
     source "AC-005-02 ; src/cljc/auto_opti/proba_dist/impl/normal.cljc:rand-normal, Normal ; test:
-            test/cljc/auto_opti/proba_dist/impl/normal_test.cljc"
+            test/unit/cljc/auto_opti/proba_dist/impl/normal_test.cljc"
     :: "Décision (2026-12-10) : Box-Muller tire deux doubles ; chaque tirage consomme deux uniformes et jette la seconde valeur — ni réserve ni saut du générateur (corrige #62)"
     "auto-opti doit tirer la loi normal de paramètres location et scale par la méthode de Box-Muller, avec location
      pour médiane, et -∞ et +∞ pour minimum et maximum. Chaque tirage consomme deux uniformes et jette la seconde
@@ -363,7 +363,7 @@ requirements "Lois de probabilité" scoped-to Lois {
 
   REQ-LOI-016 "Loi exponentielle" : ubiquitous
     source "AC-005-03 ; src/cljc/auto_opti/proba_dist/impl/exponential.cljc:Exponential ; test:
-            test/cljc/auto_opti/proba_dist/impl/exponential_test.cljc"
+            test/unit/cljc/auto_opti/proba_dist/impl/exponential_test.cljc"
     :: "La loi des durées entre arrivées"
     "auto-opti doit tirer la loi exponential de taux rate par inversion de la fonction de répartition, avec
      -ln(0,5)/rate pour médiane, 0 pour minimum et +∞ pour maximum."
@@ -371,7 +371,7 @@ requirements "Lois de probabilité" scoped-to Lois {
 
   REQ-LOI-017 "Loi catégorielle" : ubiquitous
     source "AC-005-04 ; src/cljc/auto_opti/proba_dist/impl/category.cljc:Category ; test:
-            test/cljc/auto_opti/proba_dist/impl/category_test.cljc:assembly-test"
+            test/unit/cljc/auto_opti/proba_dist/impl/category_test.cljc:assembly-test"
     :: "Choisir une catégorie (une catégorie, un produit) selon des poids qui ne somment pas forcément à 1"
     "auto-opti doit tirer, pour la loi categorical, chaque catégorie avec une probabilité égale à son poids divisé par
      la somme des poids."
@@ -380,7 +380,7 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-018 "Loi catégorielle sans poids" : unwanted
     depends-on REQ-LOI-017
     source "AC-005-04 ; src/cljc/auto_opti/proba_dist/impl/category.cljc:Category ; test:
-            test/cljc/auto_opti/proba_dist/impl/category_test.cljc:make-test"
+            test/unit/cljc/auto_opti/proba_dist/impl/category_test.cljc:make-test"
     :: "Aucune catégorie ne peut être tirée"
     "Si la somme des poids d'une loi categorical n'est pas strictement positive, alors auto-opti doit rendre nil au
      tirage."
@@ -395,7 +395,7 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-020 "Résumé d'une loi" : event-driven
     depends-on REQ-LOI-008
     source "AC-006-01 ; src/cljc/auto_opti/proba_dist/distribution_protocol.cljc:summary, iqr ; test:
-            test/cljc/auto_opti/proba_dist/distribution_protocol_test.cljc"
+            test/unit/cljc/auto_opti/proba_dist/distribution_protocol_test.cljc"
     :: "Décrire une loi par ses cinq nombres ; à exposer dans auto-opti.proba-dist (#87)"
     "Quand un utilisateur demande le résumé d'une loi, auto-opti doit rendre son minimum, ses premier et troisième
      quartiles, sa médiane, son maximum et son écart interquartile."
@@ -404,7 +404,7 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-021 "Valeur critique" : event-driven
     depends-on REQ-LOI-008
     source "AC-006-02 ; src/cljc/auto_opti/proba_dist/distribution_protocol.cljc:critical-value ; test:
-            test/cljc/auto_opti/proba_dist/distribution_protocol_test.cljc:critical-value-test"
+            test/unit/cljc/auto_opti/proba_dist/distribution_protocol_test.cljc:critical-value-test"
     :: "Seuil d'un test statistique ; à exposer dans auto-opti.proba-dist (#87)"
     "Quand un utilisateur demande la valeur critique d'une loi au risque α, auto-opti doit rendre le quantile 1-α/2
      pour un test bilatéral, α pour un test à gauche et 1-α pour un test à droite, avec α = 0,05 et un test bilatéral
@@ -414,7 +414,7 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-022 "Valeur aléatoire ou littérale" : event-driven
     depends-on REQ-LOI-001
     source "AC-004-07 ; src/cljc/auto_opti/random_value.cljc:random-value, value ; issue #91 ; test:
-            test/cljc/auto_opti/random_value_test.cljc:random-value-test"
+            test/unit/cljc/auto_opti/random_value_test.cljc:random-value-test"
     :: "Une durée ou une grandeur de modèle est un littéral ou une loi, lue sans test à chaque lecture"
     "Quand un utilisateur construit une valeur aléatoire, auto-opti doit en faire une loi si elle est décrite par une
      map de paramètres et un littéral sinon, puis rendre à chaque lecture un nouveau tirage de la loi ou le littéral."
@@ -429,14 +429,14 @@ requirements "Échantillons" scoped-to Echantillons {
   prd-source "auto_opti.prd"
 
   REQ-ECH-001 "Moyenne" : event-driven
-    source "AC-007-01 ; src/cljc/auto_opti/sample.cljc:average ; test: test/cljc/auto_opti/sample_test.cljc"
+    source "AC-007-01 ; src/cljc/auto_opti/sample.cljc:average ; test: test/unit/cljc/auto_opti/sample_test.cljc"
     :: "Résumer un lot de résultats, par exemple des réplications"
     "Quand un utilisateur demande la moyenne d'une collection de nombres, auto-opti doit rendre leur somme divisée par
      leur nombre, et nil pour une collection vide."
     priority must
 
   REQ-ECH-002 "Variance de population" : event-driven
-    source "AC-007-01 ; src/cljc/auto_opti/sample.cljc:variance ; test: test/cljc/auto_opti/sample_test.cljc"
+    source "AC-007-01 ; src/cljc/auto_opti/sample.cljc:variance ; test: test/unit/cljc/auto_opti/sample_test.cljc"
     :: "La forme de population divise par n ; la forme d'échantillon (÷ n-1) est REQ-ECH-008 (AC-007-01)"
     "Quand un utilisateur demande la variance d'une collection de nombres, auto-opti doit rendre la moyenne des carrés
      moins le carré de la moyenne, et nil pour une collection vide."
@@ -451,7 +451,7 @@ requirements "Échantillons" scoped-to Echantillons {
     priority must
 
   REQ-ECH-004 "Médiane" : event-driven
-    source "AC-007-02 ; src/cljc/auto_opti/sample.cljc:median ; test: test/cljc/auto_opti/sample_test.cljc"
+    source "AC-007-02 ; src/cljc/auto_opti/sample.cljc:median ; test: test/unit/cljc/auto_opti/sample_test.cljc"
     :: "Un résumé insensible aux valeurs extrêmes"
     "Quand un utilisateur demande la médiane d'une collection de nombres, auto-opti doit rendre la valeur centrale de la
      collection triée, ou la moyenne des deux valeurs centrales si leur nombre est pair, et nil pour une collection
@@ -466,7 +466,7 @@ requirements "Échantillons" scoped-to Echantillons {
     priority should
 
   REQ-ECH-006 "Fréquences par intervalle" : event-driven
-    source "AC-007-03 ; src/cljc/auto_opti/sample.cljc:freq ; test: test/cljc/auto_opti/sample_test.cljc"
+    source "AC-007-03 ; src/cljc/auto_opti/sample.cljc:freq ; test: test/unit/cljc/auto_opti/sample_test.cljc"
     :: "Construire un histogramme d'un lot de tirages"
     "Quand un utilisateur demande les fréquences d'une collection pour une largeur d'intervalle, auto-opti doit rendre,
      pour chaque intervalle occupé repéré par sa borne basse, le nombre de valeurs qu'il contient."
@@ -496,7 +496,7 @@ requirements "Échantillons" scoped-to Echantillons {
     priority must
 
   REQ-ECH-010 "Valeur critique d'un intervalle de confiance" : event-driven
-    source "AC-054-01 ; #98, #99 ; src/cljc/auto_opti/sample.cljc:critical-value, z-95 ; src/cljc/auto_opti/proba_dist.cljc:normal-quantile, normal-critical-value ; test: test/cljc/auto_opti/sample_test.cljc, test/cljc/auto_opti/proba_dist_test.cljc"
+    source "AC-054-01 ; #98, #99 ; src/cljc/auto_opti/sample.cljc:critical-value, z-95 ; src/cljc/auto_opti/proba_dist.cljc:normal-quantile, normal-critical-value ; test: test/unit/cljc/auto_opti/sample_test.cljc, test/unit/cljc/auto_opti/proba_dist_test.cljc"
     :: "Le 1,96 d'un intervalle à 95 % vient des lois d'auto-opti, pas d'une constante recopiée chez chaque consommateur"
     "Quand un utilisateur demande la valeur critique d'un risque α, auto-opti doit rendre le quantile 1 - α/2 de la loi
      normale standard, calculé par la formule de sa loi normale, sans construire de loi ni de générateur."
@@ -504,7 +504,7 @@ requirements "Échantillons" scoped-to Echantillons {
 
   REQ-ECH-011 "Agrégat en ligne d'une moyenne" : event-driven
     depends-on REQ-ECH-010
-    source "AC-054-02 ; #98 ; src/cljc/auto_opti/sample.cljc:add-value, convergence, aggregate ; test: test/cljc/auto_opti/sample_test.cljc"
+    source "AC-054-02 ; #98 ; src/cljc/auto_opti/sample.cljc:add-value, convergence, aggregate ; test: test/unit/cljc/auto_opti/sample_test.cljc"
     :: "Résumer des réplications au fil de l'eau, en une passe stable (Welford), sans garder les valeurs"
     "Quand un utilisateur ajoute une valeur à un agrégat en ligne, auto-opti doit rendre le nombre de valeurs, leur
      moyenne, leur écart-type d'échantillon (÷ n-1, 0 pour une seule valeur), la demi-largeur et les bornes de
@@ -514,7 +514,7 @@ requirements "Échantillons" scoped-to Echantillons {
 
   REQ-ECH-012 "Estimation d'une proportion à partir des comptes" : event-driven
     depends-on REQ-ECH-010
-    source "AC-054-03 ; #98 ; src/cljc/auto_opti/sample.cljc:proportion ; test: test/cljc/auto_opti/sample_test.cljc"
+    source "AC-054-03 ; #98 ; src/cljc/auto_opti/sample.cljc:proportion ; test: test/unit/cljc/auto_opti/sample_test.cljc"
     :: "Lire l'estimation à n'importe quelle date d'un indicateur sans reparcourir les tirages (démonstrateur π d'auto-sim)"
     "Quand un utilisateur demande l'estimation d'une variable valant un facteur d'échelle en cas de succès et 0 sinon, à
      partir de k succès sur n essais, auto-opti doit rendre, en temps constant, la moyenne facteur × k / n et les bornes
@@ -546,7 +546,7 @@ requirements "Mathématiques portables" scoped-to Mathematiques {
     priority must
 
   REQ-MAT-003 "Égalité approchée" : event-driven
-    source "AC-008-03 ; src/cljc/auto_opti/maths.cljc:approx= ; test: test/cljc/auto_opti/maths_test.cljc"
+    source "AC-008-03 ; src/cljc/auto_opti/maths.cljc:approx= ; test: test/unit/cljc/auto_opti/maths_test.cljc"
     :: "Comparer des doubles sans dépendre des arrondis"
     "Quand un utilisateur compare deux nombres à une tolérance e près, auto-opti doit répondre vrai si leur écart est
      au plus e, vrai si les deux sont nil et faux si un seul l'est."
@@ -567,7 +567,7 @@ requirements "Mathématiques portables" scoped-to Mathematiques {
     priority should
 
   REQ-MAT-006 "Proportion" : event-driven
-    source "AC-008-03 ; src/cljc/auto_opti/maths.cljc:proportion ; test: test/cljc/auto_opti/maths_test.cljc"
+    source "AC-008-03 ; src/cljc/auto_opti/maths.cljc:proportion ; test: test/unit/cljc/auto_opti/maths_test.cljc"
     :: "Estimer une probabilité par la fréquence d'un évènement"
     "Quand un utilisateur demande la proportion des éléments d'une collection qui vérifient un prédicat, auto-opti doit
      rendre leur part en double, et nil pour une collection vide."
@@ -581,14 +581,14 @@ requirements "Mathématiques portables" scoped-to Mathematiques {
     priority could
 
   REQ-MAT-008 "Fonction affine sur un intervalle" : event-driven
-    source "AC-008-04 ; src/cljc/auto_opti/maths.cljc:interval-affine-fn ; test: test/cljc/auto_opti/maths_test.cljc"
+    source "AC-008-04 ; src/cljc/auto_opti/maths.cljc:interval-affine-fn ; test: test/unit/cljc/auto_opti/maths_test.cljc"
     :: "Décrire une grandeur affine par morceaux"
     "Quand un utilisateur évalue en x la fonction affine ax+b définie sur [x1 ; x2[, auto-opti doit rendre ax+b si x
      est dans l'intervalle et nil sinon, une borne absente valant l'infini."
     priority could
 
   REQ-MAT-009 "Fonctions spéciales" : ubiquitous
-    source "AC-008-05 ; src/cljc/auto_opti/maths/gamma.cljc ; test: test/cljc/auto_opti/maths/gamma_test.cljc"
+    source "AC-008-05 ; src/cljc/auto_opti/maths/gamma.cljc ; test: test/unit/cljc/auto_opti/maths/gamma_test.cljc"
     :: "Les fonctions de répartition et les quantiles des lois en ont besoin"
     "auto-opti doit calculer gamma, log-gamma, bêta, log-bêta, les fonctions bêta et gamma incomplètes régularisées et
      leurs inverses, erf, erfc et l'inverse d'erfc."
@@ -596,7 +596,7 @@ requirements "Mathématiques portables" scoped-to Mathematiques {
 
   REQ-MAT-010 "Somme pondérée" : event-driven
     source "AC-008-04 ; src/cljc/auto_opti/maths/weighted_sum.cljc:weighted-sum ; test:
-            test/cljc/auto_opti/maths/weighted_sum_test.cljc"
+            test/unit/cljc/auto_opti/maths/weighted_sum_test.cljc"
     :: "Agréger plusieurs critères en un seul nombre"
     "Quand un utilisateur calcule la somme pondérée d'une map de critères, auto-opti doit rendre la somme des produits
      de chaque poids par la valeur du critère de même nom, un critère absent valant 0."
@@ -633,13 +633,13 @@ requirements "Comparaison de critères" scoped-to Criteres {
     priority must
 
   REQ-CRI-003 "Plus petit meilleur" : ubiquitous
-    source "AC-009-02 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :smaller ; test: test/cljc/auto_opti/crit_comp_test.cljc"
+    source "AC-009-02 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :smaller ; test: test/unit/cljc/auto_opti/crit_comp_test.cljc"
     :: "Minimiser un coût, une date de fin"
     "auto-opti doit juger, pour le comparateur :smaller, meilleur le plus petit des deux critères selon compare."
     priority must
 
   REQ-CRI-004 "Plus grand meilleur" : ubiquitous
-    source "AC-009-02 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :bigger ; test: test/cljc/auto_opti/crit_comp_test.cljc"
+    source "AC-009-02 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :bigger ; test: test/unit/cljc/auto_opti/crit_comp_test.cljc"
     :: "Maximiser un taux d'occupation, une production"
     "auto-opti doit juger, pour le comparateur :bigger, meilleur le plus grand des deux critères selon compare."
     priority must
@@ -662,14 +662,14 @@ requirements "Comparaison de critères" scoped-to Criteres {
   REQ-CRI-007 "Somme pondérée" : ubiquitous
     depends-on REQ-MAT-010
     source "AC-009-03 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :weighted-sum ; test:
-            test/cljc/auto_opti/crit_comp_test.cljc"
+            test/unit/cljc/auto_opti/crit_comp_test.cljc"
     :: "La plus petite somme pondérée est la meilleure (minimisation)"
     "auto-opti doit comparer, pour le comparateur :weighted-sum, les sommes pondérées des deux critères par
      ::opti/weights, en ignorant les poids nuls ou absents, et juger meilleure la plus petite somme."
     priority must
 
   REQ-CRI-008 "Comparaison stricte" : ubiquitous
-    source "AC-009-03 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :strict ; test: test/cljc/auto_opti/crit_comp_test.cljc"
+    source "AC-009-03 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :strict ; test: test/unit/cljc/auto_opti/crit_comp_test.cljc"
     :: "Dominance de Pareto sur plusieurs composantes, la plus petite valeur étant la meilleure"
     "auto-opti doit rendre, pour le comparateur :strict sur les composantes ::opti/crit-names, :nc si une composante
      manque à l'un des critères, sinon :equal si toutes sont égales, :better si le premier critère n'est pire sur
@@ -742,7 +742,7 @@ requirements "Évaluations" scoped-to Evaluations {
   prd-source "auto_opti.prd"
 
   REQ-EVA-001 "Registre d'évaluations" : ubiquitous
-    source "AC-011-01 ; src/cljc/auto_opti/eval.cljc:registry, registry-schema ; test: test/cljc/auto_opti/eval_test.cljc"
+    source "AC-011-01 ; src/cljc/auto_opti/eval.cljc:registry, registry-schema ; test: test/unit/cljc/auto_opti/eval_test.cljc"
     :: "L'utilisateur branche ses propres évaluations sans modifier la bibliothèque"
     "auto-opti doit offrir un registre d'évaluations que l'utilisateur peut remplacer, dont chaque entrée porte une
      documentation, le type de représentation consommée, une validation des paramètres et la fonction d'évaluation."
@@ -750,7 +750,7 @@ requirements "Évaluations" scoped-to Evaluations {
 
   REQ-EVA-002 "Évaluation prête à l'emploi" : event-driven
     depends-on REQ-EVA-001
-    source "AC-011-02 ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/cljc/auto_opti/eval_test.cljc:eval-map-test"
+    source "AC-011-02 ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/unit/cljc/auto_opti/eval_test.cljc:eval-map-test"
     :: "Valider une fois les paramètres, puis évaluer de nombreuses représentations"
     "Quand un utilisateur demande une évaluation par son nom, avec ses paramètres, une fonction de suivi et un modèle,
      auto-opti doit valider les paramètres et rendre une fonction qui transforme une représentation en solution."
@@ -758,7 +758,7 @@ requirements "Évaluations" scoped-to Evaluations {
 
   REQ-EVA-003 "Évaluation inconnue" : unwanted
     depends-on REQ-EVA-002
-    source "AC-011-03 ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/cljc/auto_opti/eval_test.cljc:eval-map-test"
+    source "AC-011-03 ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/unit/cljc/auto_opti/eval_test.cljc:eval-map-test"
     :: "Option C : la construction ne rend rien ; le détail (nom inconnu) vient d'une fonction de validation dédiée"
     "Si l'évaluation demandée est absente du registre, alors auto-opti doit ne rien construire, rendre nil et
      journaliser un avertissement ; une fonction de validation dédiée doit, à la demande, signaler le nom inconnu."
@@ -780,7 +780,7 @@ requirements "Évaluations" scoped-to Evaluations {
     priority must
 
   REQ-EVA-006 "Estimation de π par Monte-Carlo" : event-driven
-    source "AC-012-01 ; src/cljc/auto_opti/eval/montecarlo.cljc:eval ; test: test/cljc/auto_opti/eval/montecarlo_test.cljc"
+    source "AC-012-01 ; src/cljc/auto_opti/eval/montecarlo.cljc:eval ; test: test/unit/cljc/auto_opti/eval/montecarlo_test.cljc"
     :: "Évaluation d'exemple dont la représentation est une graine"
     "Quand l'évaluation montecarlo-pi reçoit un rayon, un nombre d'itérations et une représentation qui porte une
      graine, auto-opti doit tirer autant de points uniformes dans le carré [-rayon ; rayon]² que d'itérations, et rendre
@@ -789,7 +789,7 @@ requirements "Évaluations" scoped-to Evaluations {
 
   REQ-EVA-014 "Fléchette et estimateur de π" : event-driven
     depends-on REQ-ECH-012
-    source "AC-012-04 ; #101 ; src/cljc/auto_opti/problems/montecarlo.cljc (dart, draw-dart, draw-in?, estimate), eval/montecarlo.cljc:eval ; test: test/cljc/auto_opti/problems/montecarlo_test.cljc, eval/montecarlo_test.cljc"
+    source "AC-012-04 ; #101 ; src/cljc/auto_opti/problems/montecarlo.cljc (dart, draw-dart, draw-in?, estimate), eval/montecarlo.cljc:eval ; test: test/unit/cljc/auto_opti/problems/montecarlo_test.cljc, eval/montecarlo_test.cljc"
     :: "Une seule implémentation de l'estimation de π, pour l'évaluation d'exemple et le démonstrateur d'auto-sim ; mêmes valeurs qu'avant, plus rapide (500 000 tirages : 103 → 77 ms en clj)"
     "Quand on lui donne une graine, ou un générateur, et un rayon, auto-opti doit rendre une fléchette
      tirée uniformément dans le carré [-rayon ; rayon[², avec sa distance au centre et son appartenance au disque de même
@@ -800,7 +800,7 @@ requirements "Évaluations" scoped-to Evaluations {
   REQ-EVA-007 "Modèle Monte-Carlo invalide" : unwanted
     depends-on REQ-EVA-006
     source "AC-012-02 ; src/cljc/auto_opti/eval/montecarlo.cljc:valid-pars ; test:
-            test/cljc/auto_opti/eval/montecarlo_test.cljc:valid-pars-test"
+            test/unit/cljc/auto_opti/eval/montecarlo_test.cljc:valid-pars-test"
     :: "Erreur lisible champ par champ"
     "Si le rayon ou le nombre d'itérations du modèle Monte-Carlo n'est pas un entier, alors auto-opti doit rendre les
      erreurs lisibles sous la clé :model."
@@ -809,7 +809,7 @@ requirements "Évaluations" scoped-to Evaluations {
   REQ-EVA-008 "Fonction de suivi" : event-driven
     depends-on REQ-EVA-006
     source "AC-012-03 ; src/cljc/auto_opti/eval/montecarlo.cljc:eval ; test:
-            test/cljc/auto_opti/eval/montecarlo_test.cljc:eval-test"
+            test/unit/cljc/auto_opti/eval/montecarlo_test.cljc:eval-test"
     :: "Suivre la convergence d'une évaluation longue ; l'issue #37 prévoit de la remplacer par des traces"
     "Quand une fonction de suivi est fournie à l'évaluation montecarlo-pi, auto-opti doit l'appeler à chaque itération
      avec le nombre de points dans le disque, le numéro d'itération, l'estimation courante et le nombre d'itérations."
@@ -868,7 +868,7 @@ requirements "Représentations et annuaire typé" scoped-to Representations {
   prd-source "auto_opti.prd"
 
   REQ-REP-001 "Types de représentation" : ubiquitous
-    source "AC-015-01 ; src/cljc/auto_opti/rep.cljc:registry ; test: test/cljc/auto_opti/rep_test.cljc"
+    source "AC-015-01 ; src/cljc/auto_opti/rep.cljc:registry ; test: test/unit/cljc/auto_opti/rep_test.cljc"
     :: "Une évaluation déclare le type de représentation qu'elle consomme"
     "auto-opti doit associer chaque type de représentation au schéma Malli que doit respecter une représentation de ce
      type, dont le type :seed, une map qui porte un uuid sous :seed."
@@ -876,7 +876,7 @@ requirements "Représentations et annuaire typé" scoped-to Representations {
 
   REQ-REP-002 "Représentation vérifiée" : event-driven
     depends-on REQ-REP-001
-    source "AC-015-02 ; src/cljc/auto_opti/rep.cljc:valid-rep ; test: test/cljc/auto_opti/rep_test.cljc:valid-rep-seed-test"
+    source "AC-015-02 ; src/cljc/auto_opti/rep.cljc:valid-rep ; test: test/unit/cljc/auto_opti/rep_test.cljc:valid-rep-seed-test"
     :: "Refuser une représentation mal formée avant de l'évaluer"
     "Quand un utilisateur vérifie une représentation pour un type, auto-opti doit rendre nil si elle respecte le schéma
      du type, et sinon les erreurs lisibles sous la clé :rep."
@@ -961,7 +961,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     priority should
 
   REQ-VTB-004 "Variable additive" : event-driven
-    source "AC-018-03 ; src/cljc/auto_opti/tb_var/impl/var_additive.cljc:TbVarAdditive ; test: test/cljc/auto_opti/tb_var_test.cljc"
+    source "AC-018-03 ; src/cljc/auto_opti/tb_var/impl/var_additive.cljc:TbVarAdditive ; test: test/unit/cljc/auto_opti/tb_var_test.cljc"
     :: "Une production enregistrée dans une tranche s'ajoute aux précédentes"
     "Quand une mesure est enregistrée dans une tranche d'une variable additive, auto-opti doit l'ajouter à la valeur du
      tranche, ou à la valeur par défaut si la tranche est vide, sans effet sur les autres tranches."
@@ -970,14 +970,14 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
   REQ-VTB-005 "Tranche vide d'une variable additive" : state-driven
     depends-on REQ-VTB-004
     source "AC-018-03 ; src/cljc/auto_opti/tb_var/impl/var_additive.cljc:TbVarAdditive ; test:
-            test/cljc/auto_opti/tb_var_test.cljc"
+            test/unit/cljc/auto_opti/tb_var_test.cljc"
     :: "La valeur par défaut est le zéro de l'addition, 0 si l'utilisateur n'en donne pas"
     "Tant qu'une tranche d'une variable additive n'a reçu aucune mesure, auto-opti doit rendre pour cette tranche la valeur par
      défaut de la variable, 0 par défaut."
     priority must
 
   REQ-VTB-006 "Variable à dernière valeur" : event-driven
-    source "AC-018-04 ; src/cljc/auto_opti/tb_var/impl/var_latest.cljc:TbVarLatest ; test: test/cljc/auto_opti/tb_var_test.cljc"
+    source "AC-018-04 ; src/cljc/auto_opti/tb_var/impl/var_latest.cljc:TbVarLatest ; test: test/unit/cljc/auto_opti/tb_var_test.cljc"
     :: "Un niveau de stock vaut la dernière valeur mesurée"
     "Quand une mesure est enregistrée à la tranche b d'une variable à dernière valeur, auto-opti doit rendre cette valeur
      pour b et pour chaque tranche suivante jusqu'au prochaine tranche mesurée, en remplaçant une mesure antérieure de la même tranche."
@@ -985,7 +985,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
 
   REQ-VTB-007 "Avant la première mesure" : state-driven
     depends-on REQ-VTB-006
-    source "AC-018-04 ; src/cljc/auto_opti/tb_var/impl/var_latest.cljc:TbVarLatest ; test: test/cljc/auto_opti/tb_var_test.cljc"
+    source "AC-018-04 ; src/cljc/auto_opti/tb_var/impl/var_latest.cljc:TbVarLatest ; test: test/unit/cljc/auto_opti/tb_var_test.cljc"
     :: "Rien n'a encore été mesuré"
     "Tant qu'aucune mesure n'est enregistrée à une tranche inférieure ou égale à la tranche lue, auto-opti doit rendre la valeur
      par défaut de la variable à dernière valeur, nil si l'utilisateur n'en donne pas."
@@ -1000,7 +1000,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     priority must
 
   REQ-VTB-009 "Lecture de plusieurs tranches" : event-driven
-    source "AC-018-05 ; src/cljc/auto_opti/tb_var.cljc:get-measures ; test: test/cljc/auto_opti/tb_var_test.cljc"
+    source "AC-018-05 ; src/cljc/auto_opti/tb_var.cljc:get-measures ; test: test/unit/cljc/auto_opti/tb_var_test.cljc"
     :: "Extraire une série pour un rapport ou un graphique"
     "Quand un utilisateur lit plusieurs tranches d'une variable temporelle, auto-opti doit rendre une valeur par tranche
      demandé, dans l'ordre donné."
@@ -1015,7 +1015,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
 
   REQ-VTB-011 "Stockage contigu" : optional
     source "AC-019-01 ; #106 ; src/cljc/auto_opti/tb_var/impl/storage_strategy/contiguous.cljc ; test:
-            test/cljc/auto_opti/tb_var/impl/storage_strategy/contiguous_test.cljc"
+            test/unit/cljc/auto_opti/tb_var/impl/storage_strategy/contiguous_test.cljc"
     :: "Efficace pour une variable qui change à presque chaque tranche"
     "Là où l'utilisateur choisit le stockage contigu, auto-opti doit stocker les tranches dans un tableau d'une case par
      tranche, de la première à la dernière mesurée, étendu jusqu'à la tranche mesurée quand une mesure le dépasse, sans
@@ -1024,8 +1024,8 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
 
   REQ-VTB-012 "Résultats indépendants du stockage" : ubiquitous
     depends-on REQ-VTB-010, REQ-VTB-011
-    source "AC-019-02 ; test: test/cljc/auto_opti/tb_var/impl/var_additive_test.cljc ;
-            test/cljc/auto_opti/tb_var/impl/var_latest_test.cljc"
+    source "AC-019-02 ; test: test/unit/cljc/auto_opti/tb_var/impl/var_additive_test.cljc ;
+            test/unit/cljc/auto_opti/tb_var/impl/var_latest_test.cljc"
     :: "Le stockage est un choix de performance, pas de sens"
     "auto-opti doit rendre les mêmes valeurs pour les mêmes mesures, que la variable soit stockée par écarts ou de façon
      contiguë."
@@ -1041,7 +1041,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
   REQ-VTB-014 "Agrégats invalides" : unwanted
     depends-on REQ-VTB-013
     source "AC-020-01 ; src/cljc/auto_opti/tb_var/impl/aggregates.cljc:validate ; test:
-            test/cljc/auto_opti/tb_var/impl/aggregates_test.cljc:validate-test"
+            test/unit/cljc/auto_opti/tb_var/impl/aggregates_test.cljc:validate-test"
     :: "Un agrégat mal défini rend la traduction des tranches fausse"
     "Si un agrégat n'a pas de tranche de début entière positive ou nulle, a un pas inférieur à 1 ou porte une clé inconnue,
      alors auto-opti doit rendre les erreurs de validation des agrégats."
@@ -1050,7 +1050,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
   REQ-VTB-015 "Construction de l'agrégateur" : event-driven
     depends-on REQ-VTB-013
     source "AC-020-02 ; src/cljc/auto_opti/tb_var/impl/aggregates.cljc:make-aggregator ; test:
-            test/cljc/auto_opti/tb_var/impl/aggregates_test.cljc:make-aggregator-test"
+            test/unit/cljc/auto_opti/tb_var/impl/aggregates_test.cljc:make-aggregator-test"
     :: "Les agrégats se déclarent dans n'importe quel ordre et sans répéter les fins"
     "Quand un utilisateur construit un agrégateur, auto-opti doit trier les agrégats par tranche de début, fixer la fin
      d'un agrégat qui n'en a pas au début du suivant, et numéroter les tranches agrégées à la suite les unes des autres à
@@ -1060,7 +1060,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
   REQ-VTB-016 "Tranche vers tranche agrégée" : event-driven
     depends-on REQ-VTB-015
     source "AC-020-03 ; src/cljc/auto_opti/tb_var/impl/aggregator.cljc:bucket-aggregate ; test:
-            test/cljc/auto_opti/tb_var_test.cljc:aggregator-assembly-test"
+            test/unit/cljc/auto_opti/tb_var_test.cljc:aggregator-assembly-test"
     :: "Retrouver la maille large d'un instant"
     "Quand un utilisateur traduit une tranche en tranche agrégée, auto-opti doit rendre la tranche agrégée de l'agrégat qui contient
      la tranche, et nil si aucun agrégat ne la contient."
@@ -1084,7 +1084,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
   REQ-VTB-019 "Mesure dans une variable agrégée" : event-driven
     depends-on REQ-VTB-016
     source "AC-020-04 ; src/cljc/auto_opti/tb_var/impl/var_aggregated.cljc:TbVarAggregated ; test:
-            test/cljc/auto_opti/tb_var/impl/var_aggregated_test.cljc"
+            test/unit/cljc/auto_opti/tb_var/impl/var_aggregated_test.cljc"
     :: "Les mesures fines s'accumulent dans la maille large"
     "Quand une mesure est enregistrée à une tranche d'une variable agrégée, auto-opti doit l'enregistrer, dans la variable
      enveloppée, à la tranche agrégée de cette tranche."
@@ -1093,7 +1093,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
   REQ-VTB-020 "Mesure hors agrégat" : unwanted
     depends-on REQ-VTB-019
     source "AC-020-04 ; src/cljc/auto_opti/tb_var/impl/var_aggregated.cljc:TbVarAggregated ; test:
-            test/cljc/auto_opti/tb_var/impl/var_aggregated_test.cljc"
+            test/unit/cljc/auto_opti/tb_var/impl/var_aggregated_test.cljc"
     :: "Une mesure hors de l'horizon agrégé est ignorée"
     "Si une mesure est enregistrée à une tranche hors de tout agrégat, alors auto-opti doit rendre la variable agrégée
      inchangée, et nil à la lecture de cette tranche."
@@ -1102,7 +1102,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
   REQ-VTB-021 "Lecture d'une variable agrégée" : event-driven
     depends-on REQ-VTB-019
     source "AC-020-04 ; src/cljc/auto_opti/tb_var/impl/var_aggregated.cljc:TbVarAggregated ; test:
-            test/cljc/auto_opti/tb_var/impl/var_aggregated_test.cljc"
+            test/unit/cljc/auto_opti/tb_var/impl/var_aggregated_test.cljc"
     :: "Toutes les tranches d'un même agrégat partagent la valeur agrégée"
     "Quand un utilisateur lit une tranche d'une variable agrégée, auto-opti doit rendre la valeur de sa tranche agrégée dans la
      variable enveloppée ; pour plusieurs tranches, une valeur par tranche agrégée distincte."
@@ -1118,7 +1118,7 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
 
   REQ-VTB-023 "Variable cumulée" : event-driven
     depends-on REQ-VTB-010, REQ-VTB-011, REQ-VTB-012
-    source "AC-055-01, AC-055-02 ; #100 ; src/cljc/auto_opti/tb_var/impl/var_cumulative.cljc, tb_var.cljc (tb-var-cumulative-deltas, tb-var-cumulative-contiguous) ; test: test/cljc/auto_opti/tb_var/impl/var_cumulative_test.cljc"
+    source "AC-055-01, AC-055-02 ; #100 ; src/cljc/auto_opti/tb_var/impl/var_cumulative.cljc, tb_var.cljc (tb-var-cumulative-deltas, tb-var-cumulative-contiguous) ; test: test/unit/cljc/auto_opti/tb_var/impl/var_cumulative_test.cljc"
     :: "Un compteur courant lisible à toute tranche, sur le stockage choisi ; en contigu, plus rapide que le cumul à la main (500 000 tranches : 62 → 24 ms en clj, 150 → 60 ms en cljs)"
     "Quand une valeur est mesurée à une tranche d'une variable cumulée, auto-opti doit l'ajouter à la valeur de cette
      tranche et de toutes les suivantes, une tranche sans mesure prenant le total de la dernière tranche mesurée avant
@@ -1135,7 +1135,7 @@ requirements "Optimiseurs" scoped-to Optimiseurs {
 
   REQ-OPT-001 "Descente en quarantaine" : state-driven
     source "AC-023-01 ; src/cljc/auto_opti/iterative/descent.cljc:stochastic ; test:
-            test/cljc/auto_opti/iterative/descent_test.cljc"
+            test/unit/cljc/auto_opti/iterative/descent_test.cljc"
     :: "Une logique à moitié écrite ne doit pas rendre de faux résultats"
     "Tant que la descente stochastique n'est pas corrigée, auto-opti doit lever une erreur « not implemented yet » à
      son appel, sans rien exécuter d'autre."
@@ -1483,7 +1483,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
   REQ-NFR-001 "Tirages identiques en Clojure et en ClojureScript" : ubiquitous
     depends-on REQ-PRN-002
     source "AC-001-07 ; Constraint: Mêmes résultats sur la JVM et en JavaScript ; docs/codox/design_decisions.md (décision 2) ; src/cljc/auto_opti/prng/impl/xoroshiro128.cljc ; test:
-            test/cljc/auto_opti/prng_test.cljc"
+            test/unit/cljc/auto_opti/prng_test.cljc"
     :: "Optimiser côté navigateur ou côté serveur avec les mêmes résultats ; les générateurs multi-plateformes sont
         rares (docs/codox/prng.md)"
     "auto-opti doit produire avec le générateur xoroshiro128 portable, pour une même graine, la même suite d'entiers et
@@ -1514,7 +1514,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority must
 
   REQ-NFR-005 "Déterminisme à graine fixée" : ubiquitous
-    source "AC-003-06 ; docs/codox/prng.md (Reproductibilité) ; docs/examples/README.org ; test: test/cljc/auto_opti/prng_test.cljc"
+    source "AC-003-06 ; docs/codox/prng.md (Reproductibilité) ; docs/examples/README.org ; test: test/unit/cljc/auto_opti/prng_test.cljc"
     :: "Rejouer une expérience à l'identique, y compris les exemples de la documentation"
     "auto-opti doit rendre, à graine et paramètres fixés, les mêmes tirages, les mêmes lois tirées et les mêmes
      évaluations d'une exécution à l'autre."
@@ -1554,7 +1554,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority must
 
   REQ-NFR-010 "Rapidité des générateurs JVM" : ubiquitous
-    source "AC-002-06 ; test: test/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj:xoro-time-efficiency"
+    source "AC-002-06 ; test: test/unit/clj/auto_opti/prng/impl/xoroshiro128_jvm_test.clj:xoro-time-efficiency"
     :: "Seuils du benchmark, dépendants de la machine et exclus des tests ordinaires (-e :benchmark). Vérifiée hors
         test : benchmark lancé à la main (-i :benchmark), dépendant de la machine"
     "auto-opti doit tirer avec xoroshiro128-jvm une valeur brute ou un double en moins de 10,1 ns en moyenne, et un
@@ -1621,7 +1621,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-019 "Valider à la construction, jamais à l'usage" : ubiquitous
     depends-on REQ-NFR-011, REQ-NFR-018
-    source "Constraint: Valider à la construction, jamais à l'usage ; docs/codox/design_decisions.md (décision 3) ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/cljc/auto_opti/eval_test.cljc:eval-map-test"
+    source "Constraint: Valider à la construction, jamais à l'usage ; docs/codox/design_decisions.md (décision 3) ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/unit/cljc/auto_opti/eval_test.cljc:eval-map-test"
     :: "Une brique est appelée des millions de fois avec la même configuration : la vérifier à chaque appel coûte, et
         double la règle. Vaut pour les évaluations, les évaluations de critère, les comparateurs et toute brique d'un registre"
     "auto-opti doit vérifier la configuration d'une brique une seule fois, à sa construction, par sa fonction de

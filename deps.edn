@@ -9,7 +9,7 @@
   :cljs-deps {:extra-deps {com.hypirion/clj-xchart {:mvn/version "0.2.0"}
                            criterium/criterium {:mvn/version "0.4.6"}
                            thheller/shadow-cljs {:mvn/version "3.5.15"}}
-              :extra-paths ["src/cljc" "src/cljs" "test/cljc" "test/cljs"]}
+              :extra-paths ["src/cljc" "src/cljs" "test/unit/cljc" "test/unit/cljs"]}
   :codox
   {:exec-args
    {:description
@@ -21,15 +21,15 @@
    :exec-fn codox.main/generate-docs
    :extra-deps {codox/codox {:mvn/version "0.10.8"}}}
   :test-clj {:extra-deps {criterium/criterium {:mvn/version "0.4.6"}}
-             :extra-paths ["test/cljc" "test/clj"]
+             :extra-paths ["test/unit/cljc" "test/unit/clj"]
              :main-opts ["-m"
                          "cognitect.test-runner"
                          "-r"
                          ".*-test.*"
                          "-d"
-                         "test/cljc"
+                         "test/unit/cljc"
                          "-d"
-                         "test/clj"
+                         "test/unit/clj"
                          "-e"
                          ":benchmark"]}}
  :deps

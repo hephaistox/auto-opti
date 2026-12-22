@@ -63,7 +63,7 @@ run any one on its own.
 
 A fixed seed makes each generator deterministic, so the numeric output is stable
 run to run. The exact values shown in the =.org= =#+RESULTS:= blocks are
-the values asserted by the corresponding test namespaces under =test/cljc/=, so
+the values asserted by the corresponding test namespaces under =test/unit/cljc/=, so
 they double as a cross-check. Where a line depends on a longer pseudo-random
 stream the comment describes the shape rather than pinning every digit;
 =bb examples= still verifies that the code runs.

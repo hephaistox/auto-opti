@@ -47,7 +47,7 @@ conventions:
     TypesDeRepresentation: "auto-opti.rep/valid-rep ; registre registry"
     VariablesTemporelles: "fonctions publiques d'auto-opti.tb-var"
     ProtocoleDeVariableTemporelle: "defprotocol auto-opti.tb-var.protocol/TimeBased (default, get-measure, get-measures, measure)"
-    SuitesDeQualite: "fonctions d'auto-opti.prng.impl.test-suites (clojure.test), sous test/cljc"
+    SuitesDeQualite: "fonctions d'auto-opti.prng.impl.test-suites (clojure.test), sous test/unit/cljc"
   # Protocole interne, non modélisé comme interface (détail de niveau 4)
   protocolesInternes:
     BucketData: "auto-opti.tb-var.impl.storage-strategy/BucketData, stratégies deltas et contiguous"
