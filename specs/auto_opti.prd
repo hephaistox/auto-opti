@@ -200,8 +200,8 @@ product "auto-opti" {
   evidence "Conception d'Automaton" {
     type domain-expertise
     summary "La chaîne représentation → évaluation → solution → évaluation de critère → critère, l'annuaire typé, les
-             graines par adresse et les nombres aléatoires communs sont décrits ; la descente stochastique est en
-             quarantaine et aucune chaîne ne s'exécute de bout en bout aujourd'hui."
+             graines par adresse et les nombres aléatoires communs sont décrits ; la descente stochastique reste à
+             construire et aucune chaîne ne s'exécute de bout en bout aujourd'hui."
     source-reference "hephaistox.wiki/design/Automaton-conception-fr.md ; issues #26 à #31"
     date 2026-12-08
     confidence moderate
@@ -229,7 +229,7 @@ product "auto-opti" {
     metric {
       indicator "Exemples de docs/examples qui assemblent une chaîne complète et passent bb examples"
       target "Au moins 1 (proposé)"
-      baseline "0 au 2026-12-08 (descente en quarantaine, #26)"
+      baseline "0 au 2026-12-08 (descente à construire, #26)"
       measurement "bb examples"
     }
   }
@@ -642,8 +642,8 @@ product "auto-opti" {
   }
 
   feature FEAT-010 "Optimiseurs" {
-    summary "Optimiseurs génériques qui ne connaissent que l'espace de représentation ; le premier est la descente
-             stochastique, aujourd'hui en quarantaine"
+    summary "Optimiseurs génériques qui ne connaissent que l'espace de représentation ; le premier sera la descente
+             stochastique"
     persona "Assembleur d'une chaîne d'optimisation"
     value-proposition "Améliorer une solution sans écrire d'optimiseur, et en changer par paramètres"
     priority must
@@ -651,12 +651,6 @@ product "auto-opti" {
     addresses "Assembler une chaîne d'optimisation"
     advances "Chaîne d'optimisation de bout en bout"
     stories {
-      US-023 "En tant qu'assembleur, je veux qu'un optimiseur inachevé refuse de tourner,
-              afin de ne jamais obtenir un faux résultat." {
-        acceptance-criteria {
-          AC-023-01 "Tant qu'elle n'est pas corrigée, la descente stochastique lève une erreur « not implemented yet » sans rien exécuter"
-        }
-      }
       // À construire (#26)
       US-024 "En tant qu'assembleur, je veux une descente stochastique générique,
               afin de valider la chaîne de bout en bout." {
@@ -1362,7 +1356,7 @@ product "auto-opti" {
     }
     exit-criteria {
       "L'exemple de démonstration (#28) assemble une chaîne complète et passe bb examples"
-      "La descente stochastique sort de quarantaine avec ses tests par propriétés"
+      "La descente stochastique est livrée avec ses tests par propriétés"
     }
   }
 

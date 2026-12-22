@@ -1133,18 +1133,10 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
 requirements "Optimiseurs" scoped-to Optimiseurs {
   prd-source "auto_opti.prd"
 
-  REQ-OPT-001 "Descente en quarantaine" : state-driven
-    source "AC-023-01 ; src/cljc/auto_opti/iterative/descent.cljc:stochastic ; test:
-            test/unit/cljc/auto_opti/iterative/descent_test.cljc"
-    :: "Une logique à moitié écrite ne doit pas rendre de faux résultats"
-    "Tant que la descente stochastique n'est pas corrigée, auto-opti doit lever une erreur « not implemented yet » à
-     son appel, sans rien exécuter d'autre."
-    priority must
-
   // À construire : descente stochastique (issue #26).
 
   REQ-OPT-002 "Descente stochastique" : event-driven
-    source "AC-024-01 ; issue #26 ; src/cljc/auto_opti/iterative/descent.cljc (bloc comment)"
+    source "AC-024-01 ; issue #26"
     :: "À construire (issue #26) : un premier optimiseur générique pour valider la chaîne"
     "Quand un utilisateur lance la descente stochastique avec une représentation de départ, une fonction de voisinage,
      une évaluation, une évaluation de critère, un comparateur et un nombre d'itérations, auto-opti doit prendre la
@@ -1176,7 +1168,7 @@ requirements "Optimiseurs" scoped-to Optimiseurs {
     priority should
 
   REQ-OPT-006 "Descente déterministe" : event-driven
-    source "AC-024-01 ; issue #26 ; src/cljc/auto_opti/iterative/descent.cljc"
+    source "AC-024-01 ; issue #26"
     :: "À construire (issue #26) : variante déterministe du voisinage"
     "Quand un utilisateur lance la descente déterministe, auto-opti doit évaluer le voisinage du meilleur et garder le
      meilleur voisin que le comparateur juge meilleur, à chaque itération."

@@ -539,9 +539,6 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         requires GenerateurAvecEtat
         requires Statistiques
       }
-      // source: src/cljc/auto_opti/iterative/descent.cljc
-      // NOTE: espace de noms mort : stochastic lève une ex-info, la boucle est dans un (comment …) ; seul un test le requiert.
-      component DescenteIterative :: "Descente stochastique : esquisse inachevée, hors API (:no-doc)"
     }
 
     // source: deps.edn (:paths contient src/clj), src/clj/auto_opti/prng/impl

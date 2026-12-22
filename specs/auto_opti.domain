@@ -21,7 +21,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   subdomain ExperimentationEnOptimisation core :: "À partir d'un scénario (entité commune à tous les scénarios, construite hors d'auto-opti par une factory spécialisée), assembler la chaîne typée — représentation → évaluation → solution → critère — et comparer les solutions"
   // NOTE: l'entité Scénario (contrat commun de manipulation) est à détailler dans le modèle tactique ; les factories spécialisées (job shop…) restent hors d'auto-opti.
   // Algorithmes d'optimisation : métaheuristiques et exploration de paramètres, enchaînés par la Transformation
-  // récursive (FEAT-010, FEAT-014 ; paquet iterative, en partie à construire).
+  // récursive (FEAT-010, FEAT-014 ; à construire).
   subdomain Optimisation core :: "Optimiser une solution par des métaheuristiques (descentes déterministes et stochastiques, recuit simulé, kangourou) et par exploration de paramètres, en enchaînant les briques via la Transformation récursive"
   // NOTE: classification to confirm — ce sont les paquets prng, proba-dist et sample ; la reproductibilité JVM/JS est
   // une exigence propre (décision 2 de docs/codox/design_decisions.md).
@@ -782,9 +782,6 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      // NOTE: auto-opti.iterative.descent (descente stochastique) est en quarantaine : la fonction lève une erreur,
-      // la boucle n'est qu'une esquisse ; elle n'est pas modélisée.
-
     } // module ChaineDOptimisation
 
     // #########################################################################
@@ -1159,14 +1156,13 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // #########################################################################
     // Optimisation : métaheuristiques et Transformation récursive (à construire ; FEAT-010, FEAT-014)
     // #########################################################################
-    module Optimisation :: "Optimiser une solution : métaheuristiques et exploration de paramètres, enchaînées par la Transformation récursive [auto-opti.iterative, en partie à construire]" {
+    module Optimisation :: "Optimiser une solution : métaheuristiques et exploration de paramètres, enchaînées par la Transformation récursive [à construire]" {
       depends on { ChaineDOptimisation Alea }
 
       // =======================================================================
       // Enums
       // =======================================================================
 
-      // source: src/cljc/auto_opti/iterative/descent.cljc (en partie)
       enum NomDOptimiseur :: "Optimiseurs de l'annuaire par défaut [à construire ; ::opti/optimiser-name]" {
         descenteDeterministe :: "Descente déterministe : prend le meilleur voisin"
         descenteStochastique :: "Descente stochastique : prend un voisin tiré au hasard"

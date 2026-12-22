@@ -161,23 +161,3 @@
   "Creates a `tb-var` using the `aggregator` to store the `values` with aggregateed `bucket`."
   [aggregator time-based]
   (opt-tb-var-aggregated/make time-based aggregator))
-
-(comment
-  (def tb (tb-var-additive-contiguous 0))
-  (def tb2
-    (->> (interleave (range 20) (repeat 2))
-         (partition 2)
-         (reduce (fn [tb [bucket val]] (measure tb bucket val)) tb)
-         (tb-var-aggregated agg)))
-  (validate-aggregates [#::opti{:start-bucket 0
-                                :step 7}])
-  (def agg
-    (aggregator [#::opti{:start-bucket 0
-                         :step 7}]))
-  (to-bucket-aggregate agg 1)
-  (to-bucket agg 3)
-  (to-bucket-aggregates agg (range 3 9))
-  (get-measure tb2 20)
-  ;;
-)
-

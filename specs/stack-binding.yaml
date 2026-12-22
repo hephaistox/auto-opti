@@ -24,7 +24,6 @@ conventions:
     Representations: auto-opti.rep
     VariablesParSeau: auto-opti.tb-var, auto-opti.tb-var.protocol, auto-opti.tb-var.impl.var-additive, auto-opti.tb-var.impl.var-latest, auto-opti.tb-var.impl.var-cumulative, auto-opti.tb-var.impl.var-aggregated, auto-opti.tb-var.impl.aggregate, auto-opti.tb-var.impl.aggregates, auto-opti.tb-var.impl.aggregator, auto-opti.tb-var.impl.aggregator-item, auto-opti.tb-var.impl.storage-strategy, auto-opti.tb-var.impl.storage-strategy.deltas, auto-opti.tb-var.impl.storage-strategy.contiguous
     SuitesDeTestsDesGenerateurs: auto-opti.prng.impl.test-suites
-    DescenteIterative: auto-opti.iterative.descent
     GenerateursJvm: auto-opti.prng.impl.xoroshiro128-jvm, auto-opti.prng.impl.xoshiro256-jvm, auto-opti.prng.impl.xoro-common-jvm
     GenerateurJs: auto-opti.prng.impl.xoroshiro128-js
   # Interface typée de l'architecture → forme Clojure

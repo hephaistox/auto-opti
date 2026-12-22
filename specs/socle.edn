@@ -75,8 +75,7 @@
                   :le "2026-12-22"
                   :lu "b9fe6d0c5f66"}
    "REQ-COD-001" {:titre "Code sans historique des modifications"
-                  :statut :ecart
-                  :issue 115
+                  :statut :tenue
                   :le "2026-12-22"
                   :lu "bc96822f00fb"}
    "REQ-COD-002" {:titre "Bibliothèques de l'organisation d'abord"
