@@ -44,8 +44,8 @@
         (if (>= p 1.0) (first (last categories)) (pick-category (* p total-weight) categories)))))
 
 (defn make
+  "Generates a distribution drawing each category with a probability proportional to its weight, `ℝ >= 0`."
   [prng categories]
-  (let [total-weight (->> categories
-                          (map second)
-                          (apply +))]
-    (->Category prng categories total-weight)))
+  (let [weights (map second categories)]
+    (when (every? #(and (number? %) (>= % 0)) weights)
+      (->Category prng categories (apply + weights)))))

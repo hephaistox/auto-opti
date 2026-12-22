@@ -112,6 +112,12 @@
                                (sut/measure 14 4))]
            (mapv #(sut/get-measure tb-var-agg1 %) [9 10 11 14 15 16])))))
 
+(deftest tb-var-aggregated-without-aggregator-test
+  (is (nil? (sut/tb-var-aggregated (sut/aggregator [#::opti{:start-bucket 3
+                                                            :end-bucket 3}])
+                                   (sut/tb-var-additive-deltas)))
+      "Refused aggregates build no variable"))
+
 (deftest tb-var-cumulative-test
   (doseq [tb [(sut/tb-var-cumulative-deltas)
               (sut/tb-var-cumulative-deltas 0)

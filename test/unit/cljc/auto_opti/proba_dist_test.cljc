@@ -108,3 +108,48 @@
           "The critical value of the standard normal law, with no distribution built (#99)"))
     (is (= (sut/critical-value standard) (sut/normal-critical-value))
         "Two-tailed at 5% by default")))
+
+(deftest out-of-domain-test
+  (doseq [params [#::opti{:dstb-name :normal
+                          :location 0
+                          :scale 0}
+                  #::opti{:dstb-name :normal
+                          :scale 1}
+                  #::opti{:dstb-name :normal-integer
+                          :location 0
+                          :scale -1}
+                  #::opti{:dstb-name :uniform
+                          :a 2
+                          :b 2}
+                  #::opti{:dstb-name :uniform
+                          :a 3
+                          :b 2}
+                  #::opti{:dstb-name :uniform-int
+                          :a 3
+                          :b 3}
+                  #::opti{:dstb-name :uniform-int
+                          :a 0.5
+                          :b 3}
+                  #::opti{:dstb-name :uniform-int}
+                  #::opti{:dstb-name :multinomial
+                          :n 3
+                          :probs [0.4 0.7]}
+                  #::opti{:dstb-name :categorical
+                          :category-probabilities {:a 1
+                                                   :b -1}}
+                  #::opti{:dstb-name :dirichlet
+                          :alphas []}
+                  #::opti{:dstb-name :dirichlet
+                          :alphas [0 0]}
+                  #::opti{:dstb-name :dirichlet-multinomial
+                          :n 0
+                          :alphas [1 2]}
+                  #::opti{:dstb-name :weibull
+                          :shape 0
+                          :scale 1}
+                  #::opti{:dstb-name :beta}]]
+    (is (nil? (sut/distribution params)) params)
+    (is (= {:error :out-of-domain
+            :dstb-name (::opti/dstb-name params)}
+           (sut/valid-distribution params))
+        params)))

@@ -6,6 +6,7 @@
   See the [github repo](https://github.com/MastodonC/kixi.stats)."
   {:no-doc true}
   (:require
+   [auto-opti.maths                            :as opt-maths]
    [auto-opti.prng.stateful                    :as opt-prng-stateful]
    [auto-opti.proba-dist.distribution-protocol :as opt-distribution-prot]
    [kixi.stats.distribution                    :as kixi-distribution]))
@@ -34,7 +35,7 @@
 (defn make-beta
   "Returns a beta distribution. `{:alpha ∈ ℝ > 0, :beta ∈ ℝ > 0}`."
   [prng alpha beta]
-  (when (and (pos? alpha) (pos? beta))
+  (when (and (number? alpha) (number? beta) (pos? alpha) (pos? beta))
     (->Kixi (kixi.stats.distribution/beta {:alpha alpha
                                            :beta beta})
             prng)))
@@ -69,16 +70,17 @@
   [prng k]
   (when (pos-int? k) (->Kixi (kixi-distribution/chi-squared {:k k}) prng)))
 
+(defn- valid-alphas? [alphas] (and (every? #(and (number? %) (>= % 0)) alphas) (some pos? alphas)))
+
 (defn make-dirichlet
-  "Returns a Dirichlet distribution. `{:alphas [ℝ >= 0, ...]}`."
+  "Returns a Dirichlet distribution. `{:alphas [ℝ >= 0, ...]}`, one of them at least > 0."
   [prng alphas]
-  (when (every? #(and (number? %) (>= % 0)) alphas)
-    (->Kixi (kixi-distribution/dirichlet {:alphas alphas}) prng)))
+  (when (valid-alphas? alphas) (->Kixi (kixi-distribution/dirichlet {:alphas alphas}) prng)))
 
 (defn make-dirichlet-multinomial
-  "Returns a Dirichlet-multinomial distribution. `{:n ∈ ℕ, :alphas [ℝ >= 0, ...]}`."
+  "Returns a Dirichlet-multinomial distribution. `{:n ∈ ℕ > 0, :alphas [ℝ >= 0, ...]}`, one of the alphas at least > 0."
   [prng n alphas]
-  (when (and (nat-int? n) (every? #(and (number? %) (>= % 0)) alphas))
+  (when (and (pos-int? n) (valid-alphas? alphas))
     (->Kixi (kixi-distribution/dirichlet-multinomial {:alphas alphas
                                                       :n n})
             prng)))
@@ -108,9 +110,11 @@
             prng)))
 
 (defn make-multinomial
-  "Returns a multinomial distribution. `{:n ∈ ℕ > 0, :probs [ℝ >= 0, ...]}` Probabilities should be >= 0 and sum to 1."
+  "Returns a multinomial distribution. `{:n ∈ ℕ > 0, :probs [ℝ >= 0, ...]}` Probabilities should be >= 0 and sum to 1, up to `1e-9`."
   [prng n probs]
-  (when (and (pos-int? n) (every? #(and (number? %) (<= 0 % 1)) probs))
+  (when (and (pos-int? n)
+             (every? #(and (number? %) (<= 0 % 1)) probs)
+             (opt-maths/approx= 1e-9 1.0 (reduce + 0.0 probs)))
     (->Kixi (kixi.stats.distribution/multinomial {:n n
                                                   :probs probs})
             prng)))
@@ -135,9 +139,9 @@
   (when (and (number? v) (pos? v)) (->Kixi (kixi.stats.distribution/t {:v v}) prng)))
 
 (defn make-weibull
-  "Returns a weibull distribution. `{:shape ∈ ℝ >= 0, :scale ∈ ℝ >= 0}`."
+  "Returns a weibull distribution. `{:shape ∈ ℝ > 0, :scale ∈ ℝ > 0}`."
   [prng scale shape]
-  (when (and (number? shape) (number? scale) (>= shape 0) (>= scale 0))
+  (when (and (number? shape) (number? scale) (pos? shape) (pos? scale))
     (->Kixi (kixi.stats.distribution/weibull {:shape shape
                                               :scale scale})
             prng)))

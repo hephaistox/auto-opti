@@ -23,4 +23,7 @@
         (= p 1.0) b
         :else (+ a (* p (- b a))))))
 
-(defn make [prng a b] (->UniformInteger prng a b))
+(defn make
+  "Generates a uniform distribution of the integers of `[a;b[`, `{:a ∈ ℤ, :b ∈ ℤ > a}`."
+  [prng a b]
+  (when (and (int? a) (int? b) (< a b)) (->UniformInteger prng a b)))

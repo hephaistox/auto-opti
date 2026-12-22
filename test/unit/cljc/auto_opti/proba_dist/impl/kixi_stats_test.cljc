@@ -50,7 +50,7 @@
                     opt-distribution-prot/draw))))
   (testing "Is multinomial working?"
     (is (every? integer?
-                (-> (sut/make-multinomial (prng) 12 [0.4 0.7])
+                (-> (sut/make-multinomial (prng) 12 [0.4 0.6])
                     opt-distribution-prot/draw))))
   (testing "Is pareto working?"
     (is (float? (-> (sut/make-pareto (prng) 0.4 0.7)

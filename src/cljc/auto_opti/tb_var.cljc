@@ -7,6 +7,7 @@
 
   Some `bucket` of a `tb-var` can be grouped in `bucket-aggregate`, note that this `bucket-aggregate` will be seen as the `bucket` of the newly created `tb-var`."
   (:require
+   [auto-core.log                                     :as core-log]
    [auto-opti                                         :as-alias opti]
    [auto-opti.tb-var.impl.aggregates                  :as opt-tb-aggregates]
    [auto-opti.tb-var.impl.aggregator                  :as opt-tb-aggregator]
@@ -136,11 +137,17 @@
   (opt-tb-protocol/measure tb-var bucket data))
 
 (defn aggregator
-  "Returns the `aggregator` based on the `aggregates`."
+  "Returns the `aggregator` based on the `aggregates`.
+
+  Returns nil and logs a warning when they are refused, see [[validate-aggregates]]."
   [aggregates]
   (opt-tb-aggregates/make-aggregator aggregates))
 
-(defn validate-aggregates [aggregates] (opt-tb-aggregates/validate aggregates))
+(defn validate-aggregates
+  "Returns `nil` when the `aggregates` build an `aggregator`, the errors otherwise: a field out of its domain, an
+  aggregate without any bucket, or two aggregates sharing buckets."
+  [aggregates]
+  (opt-tb-aggregates/validate aggregates))
 
 (defn to-bucket-aggregate
   "Translate `bucket` to a `bucket-aggregate` thanks to the `aggregator`."
@@ -158,6 +165,10 @@
   (opt-tb-aggregator/bucket-aggregates aggregator buckets))
 
 (defn tb-var-aggregated
-  "Creates a `tb-var` using the `aggregator` to store the `values` with aggregateed `bucket`."
+  "Creates a `tb-var` using the `aggregator` to store the `values` with aggregateed `bucket`.
+
+  Returns nil and logs a warning when there is no `aggregator`, as when its aggregates are refused."
   [aggregator time-based]
-  (opt-tb-var-aggregated/make time-based aggregator))
+  (if aggregator
+    (opt-tb-var-aggregated/make time-based aggregator)
+    (do (core-log/warn-data {:error :no-aggregator} "aggregated tb-var not built") nil)))

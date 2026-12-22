@@ -92,7 +92,7 @@
                     (sut/build :multinomial
                                (prng)
                                #::opti{:n 12
-                                       :probs [0.4 0.7]})
+                                       :probs [0.4 0.6]})
                     opt-distribution-prot/draw)))
     (is (float? (-> opt-random-registry/registry
                     (sut/build :normal

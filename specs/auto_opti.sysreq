@@ -322,11 +322,12 @@ requirements "Lois de probabilité" scoped-to Lois {
     priority should
 
   REQ-LOI-011 "Paramètres hors domaine" : unwanted
-    depends-on REQ-LOI-010
-    source "AC-004-06 ; src/cljc/auto_opti/proba_dist/impl/kixi_stats.cljc:make-bernoulli, make-beta, make-poisson…"
+    depends-on REQ-LOI-007
+    source "AC-004-06 ; src/cljc/auto_opti/proba_dist/impl/*.cljc (make…) ; test: test/unit/cljc/auto_opti/proba_dist_test.cljc:out-of-domain-test"
     :: "Une loi mal paramétrée ne doit pas être construite"
-    "Si un paramètre d'une loi de kixi-stats sort de son domaine, comme une probabilité hors de [0 ; 1] ou une échelle
-     négative ou nulle, alors auto-opti doit rendre nil au lieu de la loi et journaliser un avertissement."
+    "Si un paramètre d'une loi du registre par défaut sort de son domaine, comme une probabilité hors de [0 ; 1], une
+     échelle négative ou nulle, une borne haute d'une loi uniforme inférieure ou égale à sa borne basse, un poids négatif
+     ou des probabilités multinomiales dont la somme n'est pas 1 (à 10^-9 près), alors auto-opti doit rendre nil au lieu de la loi et journaliser un avertissement."
     priority should
 
   REQ-LOI-012 "Loi uniforme" : ubiquitous
@@ -1040,11 +1041,12 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
 
   REQ-VTB-014 "Agrégats invalides" : unwanted
     depends-on REQ-VTB-013
-    source "AC-020-01 ; src/cljc/auto_opti/tb_var/impl/aggregates.cljc:validate ; test:
+    source "AC-020-01 ; src/cljc/auto_opti/tb_var/impl/aggregates.cljc:validate, make-aggregator ; test:
             test/unit/cljc/auto_opti/tb_var/impl/aggregates_test.cljc:validate-test"
     :: "Un agrégat mal défini rend la traduction des tranches fausse"
-    "Si un agrégat n'a pas de tranche de début entière positive ou nulle, a un pas inférieur à 1 ou porte une clé inconnue,
-     alors auto-opti doit rendre les erreurs de validation des agrégats."
+    "Si un agrégat n'a pas de tranche de début entière positive ou nulle, a un pas inférieur à 1, porte une clé inconnue,
+     ne contient aucune tranche ou en partage avec un autre, alors auto-opti doit ne pas construire l'agrégateur, rendre
+     nil et journaliser un avertissement ; une fonction de validation dédiée doit rendre, à la demande, l'erreur."
     priority must
 
   REQ-VTB-015 "Construction de l'agrégateur" : event-driven
@@ -1115,6 +1117,15 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     "Quand un utilisateur demande la valeur par défaut d'une variable agrégée, auto-opti doit rendre celle de la
      variable enveloppée."
     priority should
+
+  REQ-VTB-024 "Variable agrégée sans agrégateur" : unwanted
+    depends-on REQ-VTB-014
+    source "AC-020-02 ; src/cljc/auto_opti/tb_var.cljc:tb-var-aggregated ; test:
+            test/unit/cljc/auto_opti/tb_var_test.cljc:tb-var-aggregated-without-aggregator-test"
+    :: "Sans agrégateur, toute mesure serait perdue en silence"
+    "Si l'agrégateur d'une variable agrégée est absent, alors auto-opti doit ne pas construire la variable, rendre nil et
+     journaliser un avertissement."
+    priority must
 
   REQ-VTB-023 "Variable cumulée" : event-driven
     depends-on REQ-VTB-010, REQ-VTB-011, REQ-VTB-012

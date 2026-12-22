@@ -27,9 +27,9 @@
     (quantile [_ p] (quantile mu sd p)))
 
 (defn make
-  "Generates a normal distribution based on `prng` with mean `mu` and standard deviation `sd`."
+  "Generates a normal distribution based on `prng` with mean `mu` and standard deviation `sd`, `{:mu ∈ ℝ, :sd ∈ ℝ > 0}`."
   [prng mu sd]
-  (->Normal prng mu sd))
+  (when (and (number? mu) (number? sd) (pos? sd)) (->Normal prng mu sd)))
 
 (defrecord NormalInteger [prng mu sd]
   opt-dstb-prot/Distribution
@@ -40,4 +40,7 @@
     (maximum [_] opt-maths/infinity)
     (quantile [_ p] (int (quantile mu sd p))))
 
-(defn make-integer [prng mu sd] (->NormalInteger prng mu sd))
+(defn make-integer
+  "Generates a normal distribution of integers, `{:mu ∈ ℝ, :sd ∈ ℝ > 0}`."
+  [prng mu sd]
+  (when (and (number? mu) (number? sd) (pos? sd)) (->NormalInteger prng mu sd)))

@@ -211,7 +211,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             if nomDeLoi = logNormal { scale > 0 }
             enforcement rejection
           }
-          multinomialN :: "Une loi multinomiale a n strictement positif et des probabilités dans [0; 1]" {
+          multinomialN :: "Une loi multinomiale a n strictement positif et des probabilités dans [0; 1] de somme 1, à 1e-9 près" {
             if nomDeLoi = multinomial { n > 0 and every q in probs { q >= 0 and q <= 1 } }
             enforcement rejection
           }
@@ -227,20 +227,24 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             if nomDeLoi = t { v > 0 }
             enforcement rejection
           }
-          uniformBornes :: "Une loi uniforme a ses deux bornes" {
-            if nomDeLoi = uniform { a is defined and b is defined }
+          uniformBornes :: "Une loi uniforme, entière ou non, a une borne basse strictement inférieure à sa borne haute" {
+            if nomDeLoi = uniform or nomDeLoi = uniformInt { a < b }
             enforcement rejection
           }
-          weibullPositive :: "Une loi de Weibull a une forme et une échelle positives ou nulles" {
-            if nomDeLoi = weibull { shape >= 0 and scale >= 0 }
+          weibullPositive :: "Une loi de Weibull a une forme et une échelle strictement positives" {
+            if nomDeLoi = weibull { shape > 0 and scale > 0 }
             enforcement rejection
           }
           exponentiellePositive :: "Une loi exponentielle, entière ou non, a un taux strictement positif" {
             if nomDeLoi = exponential or nomDeLoi = exponentialInteger { rate > 0 }
             enforcement rejection
           }
-          // NOTE: aucune garde sur normal (scale), uniformInt, categorical (poids) ni
-          // dirichlet (n'importe quelle liste d'alphas positifs). Issue : #95.
+          normaleEchelle :: "Une loi normale, entière ou non, a un écart-type strictement positif" {
+            if nomDeLoi = normal or nomDeLoi = normalInteger { scale > 0 }
+            enforcement rejection
+          }
+          // NOTE: les poids de categorical sont positifs ou nuls ; les alphas de dirichlet et de
+          // dirichletMultinomial sont positifs ou nuls, l'un d'eux au moins strictement positif.
         }
       }
 
@@ -825,6 +829,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             pas > 0
             enforcement rejection
           }
+          nonVide :: "Un agrégat contient au moins une tranche" {
+            if trancheFin is defined { trancheFin > trancheDebut }
+            enforcement rejection
+          }
         }
       }
 
@@ -853,7 +861,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             safe
           }
         }
-        // NOTE: les agrégats sans tranche de début sont écartés, sans erreur, à la construction.
+        // NOTE: les agrégats invalides, vides ou qui se chevauchent sont refusés : aucun agrégateur n'est construit.
       }
 
       // source: src/cljc/auto_opti/tb_var/protocol.cljc, src/cljc/auto_opti/tb_var/impl/var_*.cljc

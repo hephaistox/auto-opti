@@ -23,4 +23,7 @@
         (= p 1.0) b
         :else (+ a (* p width)))))
 
-(defn make [prng a b] (when (every? number? [a b]) (->Uniform prng a b (double (- b a)))))
+(defn make
+  "Generates a uniform distribution in `[a;b[`, `{:a ∈ ℝ, :b ∈ ℝ > a}`."
+  [prng a b]
+  (when (and (number? a) (number? b) (< a b)) (->Uniform prng a b (double (- b a)))))

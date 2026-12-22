@@ -23,23 +23,25 @@
     (bucket-aggregate* aggregator bucket)))
 
 (defn bucket-range
-  "Returns the range of `bucket` matching `bucket-aggregate` in the `aggregator`."
-  [{::opti/keys [start-bucket step start-bucket-aggregate end-bucket-aggregate]
+  "Returns the range of `bucket` matching `bucket-aggregate` in the `aggregator`, the last one being shorter when `step`
+  does not divide the number of buckets."
+  [{::opti/keys [start-bucket end-bucket step start-bucket-aggregate end-bucket-aggregate]
     :as _aggregator}
    bucket-aggregate]
   (when (or (nil? end-bucket-aggregate)
             (and (<= start-bucket-aggregate bucket-aggregate)
                  (< bucket-aggregate end-bucket-aggregate)))
-    (let [start-bucket-range (+ start-bucket (* step (- bucket-aggregate start-bucket-aggregate)))]
-      [start-bucket-range (+ start-bucket-range step)])))
+    (let [start-bucket-range (+ start-bucket (* step (- bucket-aggregate start-bucket-aggregate)))
+          end-bucket-range (+ start-bucket-range step)]
+      [start-bucket-range (if end-bucket (min end-bucket end-bucket-range) end-bucket-range)])))
 
 (defn calculate-end-bucket-aggregate
-  "Calculate the `end-bucket-aggregate` field in `aggregator`."
+  "Calculate the `end-bucket-aggregate` field in `aggregator`: the one after the `bucket-aggregate` of its last bucket."
   [{::opti/keys [end-bucket]
     :as aggregator}]
   (cond-> aggregator
     (some? end-bucket) (assoc ::opti/end-bucket-aggregate
-                              (bucket-aggregate* aggregator end-bucket))))
+                              (inc (bucket-aggregate* aggregator (dec end-bucket))))))
 
 (defn build
   "Buids and returns an `aggregator`, based on `start-bucket-aggregate` `start-bucket` `end-bucket` `step`."

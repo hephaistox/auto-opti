@@ -20,7 +20,17 @@
                      [#::opti{:start-bucket 10
                               :non-expected-field 10}]
                      [#::opti{:start-bucket ""}]]))
-      "Invalid `aggregates`"))
+      "Invalid `aggregates`")
+  (is (= :empty-aggregate
+         (:error (sut/validate [#::opti{:start-bucket 10
+                                        :end-bucket 10}]))
+         (:error (sut/validate [#::opti{:start-bucket 10} #::opti{:start-bucket 10}])))
+      "An aggregate has at least one bucket")
+  (is (= :overlapping-aggregates
+         (:error (sut/validate [#::opti{:start-bucket 5}
+                                #::opti{:start-bucket 0
+                                        :end-bucket 6}])))
+      "A bucket is in one aggregate at most"))
 
 (deftest default-start-bucket-of-first-aggregate-test
   (is (= [#::opti{:start-bucket 0}] (sut/default-start-bucket-of-first-aggregate [{}]))
@@ -46,7 +56,14 @@
                   :start-bucket-aggregate 0}]
          (sut/make-aggregator [#::opti{:start-bucket 2}]))
       "An aggregate with one simple endless aggregate.")
-  (is (= [] (sut/make-aggregator [#::opti{}])) "An aggregate with no `start-bucket` is removed.")
+  (is (= [] (sut/make-aggregator [])) "No aggregate, no translation.")
+  (is (every? nil?
+              (mapv sut/make-aggregator
+                    [[#::opti{}]
+                     [#::opti{:start-bucket 1} #::opti{}]
+                     [#::opti{:start-bucket 5
+                              :end-bucket 5}]]))
+      "Refused aggregates build nothing.")
   (is (= [#::opti{:start-bucket 2
                   :end-bucket 5
                   :step 1
@@ -94,4 +111,11 @@
                                {::opti/start-bucket 2
                                 ::opti/end-bucket 3}]))
       "An `end-bucket` is not modified.")
-  (is (sut/make-aggregator [#::opti{:start-bucket 1} #::opti{}])))
+  (is (= [[0 4] [4 7]]
+         (mapv (juxt ::opti/start-bucket-aggregate ::opti/end-bucket-aggregate)
+               (sut/make-aggregator [#::opti{:start-bucket 0
+                                             :end-bucket 10
+                                             :step 3}
+                                     #::opti{:start-bucket 10
+                                             :end-bucket 13}])))
+      "A last `bucket-aggregate` shorter than `step` is not shared with the next aggregate."))
