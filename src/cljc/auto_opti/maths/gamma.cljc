@@ -326,14 +326,10 @@
     0.019476473204185836
     0.6419697923564902]))
 
-(defn erf
-  "Computes the error function.
-
-  A loop on primitive doubles: no allocation, 16 times faster on the JVM than the former `reduce` on vectors, with the
-  same values (#102)."
+(defn- erfc-positive
+  "The complementary error function of `x` >= 0: a loop on primitive doubles, with no allocation."
   ^double [^double x]
-  (let [x' (if (neg? x) (- x) x)
-        t (/ 2.0 (+ x' 2.0))
+  (let [t (/ 2.0 (+ x 2.0))
         ty (- (* 4.0 t) 2.0)
         ^doubles cofs erf-coefficients
         n (alength cofs)]
@@ -342,19 +338,25 @@
            dd 0.0]
       (if (< i n)
         (recur (inc i) (+ (- (* ty d) dd) (aget cofs i)) d)
-        (let [res (* t
-                     #?(:clj (Math/exp
-                              (+ (* (- x') x') (* 0.5 (+ (* ty d) -1.3026537197817094)) (- dd)))
-                        :cljs (js/Math.exp
-                               (+ (* (- x') x') (* 0.5 (+ (* ty d) -1.3026537197817094)) (- dd)))))]
-          (if (neg? x) (- res 1.0) (- 1.0 res)))))))
+        (* t
+           #?(:clj (Math/exp (+ (* (- x) x) (* 0.5 (+ (* ty d) -1.3026537197817094)) (- dd)))
+              :cljs (js/Math.exp
+                     (+ (* (- x) x) (* 0.5 (+ (* ty d) -1.3026537197817094)) (- dd)))))))))
 
-(defn erfc "Computes the complementary error function." ^double [^double x] (- 1.0 (erf x)))
+(defn erf
+  "Computes the error function."
+  ^double [^double x]
+  (if (neg? x) (- (erfc-positive (- x)) 1.0) (- 1.0 (erfc-positive x))))
+
+(defn erfc
+  "Computes the complementary error function, `1 - erf(x)`.
+
+  It is not computed from [[erf]], so it keeps its significant digits for a large `x`, where `erf` is almost `1`."
+  ^double [^double x]
+  (if (neg? x) (- 2.0 (erfc-positive (- x))) (erfc-positive x)))
 
 (defn erfcinv
-  "Computes the inverse of the complementary error function.
-
-  Computed on primitive doubles (#102)."
+  "Computes the inverse of the complementary error function: `100` for `p` <= 0, `-100` for `p` >= 2."
   [p]
   (cond
     (>= p 2) -100

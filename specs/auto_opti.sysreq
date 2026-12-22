@@ -595,6 +595,15 @@ requirements "Mathématiques portables" scoped-to Mathematiques {
      leurs inverses, erf, erfc et l'inverse d'erfc."
     priority should
 
+  REQ-MAT-012 "Précision des petites probabilités" : ubiquitous
+    depends-on REQ-MAT-009
+    source "AC-008-05 ; src/cljc/auto_opti/maths/gamma.cljc:erfc, erfcinv ; test:
+            test/unit/cljc/auto_opti/maths/gamma_test.cljc:erfc-test, erfcinv-test"
+    :: "1 - erf(x) perd ses chiffres significatifs pour un grand x, donc le quantile d'un risque très petit"
+    "auto-opti doit calculer erfc jusqu'à x = 26, et l'inverse d'erfc jusqu'à p = 10^-300, avec une erreur relative
+     inférieure à 10^-12."
+    priority should
+
   REQ-MAT-010 "Somme pondérée" : event-driven
     source "AC-008-04 ; src/cljc/auto_opti/maths/weighted_sum.cljc:weighted-sum ; test:
             test/unit/cljc/auto_opti/maths/weighted_sum_test.cljc"

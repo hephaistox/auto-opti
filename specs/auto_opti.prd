@@ -388,8 +388,6 @@ product "auto-opti" {
     addresses "Comparer des solutions stochastiques et rejouer un résultat"
     advances "Chaîne d'optimisation de bout en bout"
     stories {
-      // AC-007-04 : erf et erfcinv calculés en doubles primitifs, mêmes valeurs, 12 à 21 fois plus vite (#102,
-      // fusionné) ; reste la précision d'erfc pour les très petits p (#102)
       US-007 "En tant que développeur, je veux résumer une collection de nombres,
               afin de décrire un lot de tirages ou de réplications." {
         acceptance-criteria {

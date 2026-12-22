@@ -132,7 +132,7 @@
 ;; ********************************************************************************
 
 (defn- erf-reference
-  "The former `erf` (a `reduce` on vectors), kept as the reference of the values (#102)."
+  "The formula of `erf` written as a `reduce` on vectors, the reference of its values."
   [x]
   (let [x' (opt-maths/abs x)
         t (/ 2 (+ x' 2))
@@ -170,39 +170,29 @@
         res (* t (opt-maths/exp (+ (* (- x') x') (* 0.5 (+ (* ty d) cof)) (- dd))))]
     (if (neg? x) (- res 1) (- 1 res))))
 
-(defn- erfc-reference [x] (- 1 (erf-reference x)))
-
-(defn- erfcinv-reference
-  "The former `erfcinv`, kept as the reference of the values (#102)."
-  [p]
-  (cond
-    (>= p 2) -100
-    (<= p 0) 100
-    :else
-    (let [pp (if (< p 1) p (- 2 p))
-          t (opt-maths/sqrt (* -2 (opt-maths/log (* pp 0.5))))
-          x (* -0.70711 (- (/ (+ (* 0.27061 t) 2.30753) (+ 1 (* t (+ (* 0.04481 t) 0.99229)))) t))
-          x (loop [j 0
-                   x x]
-              (if (< j 2)
-                (let [err (- (erfc-reference x) pp)]
-                  (recur
-                   (inc j)
-                   (+ x (/ err (- (* 1.12837916709551257 (opt-maths/exp (* (- x) x))) (* x err))))))
-                x))]
-      (if (< p 1) x (- x)))))
+(defn- relative-error [expected x] (opt-maths/abs (/ (- x expected) expected)))
 
 (deftest erf-test
   (is (every? #(== (erf-reference %) (sut/erf %)) (range -6 6 0.001))
-      "The same values as the former implementation, to the bit")
+      "The values of the formula, to the bit")
   (is (== (erf-reference 0) (sut/erf 0)) "An integer is accepted")
-  (is (< (opt-maths/abs (- (sut/erf 1) 0.8427007929497149)) 1.5e-7) "erf(1)")
-  (is (every? #(== (- 1 (erf-reference %)) (sut/erfc %)) (range -6 6 0.01)) "erfc is 1 - erf"))
+  (is (< (opt-maths/abs (- (sut/erf 1) 0.8427007929497149)) 1.5e-7) "erf(1)"))
+
+(deftest erfc-test
+  (doseq [[x expected] {-1 1.8427007929497148
+                        0.5 0.4795001221869535
+                        1 0.15729920705028516
+                        3 2.2090496998585438e-05
+                        5 1.537459794428035e-12
+                        10 2.0884875837625446e-45
+                        20 5.395865611607901e-176
+                        26 5.663192408856143e-296}]
+    (is (< (relative-error expected (sut/erfc x)) 1e-12) (str "erfc(" x "), its digits kept"))))
 
 (deftest erfcinv-test
-  (is (every? #(== (erfcinv-reference %) (sut/erfcinv %))
-              (concat [1e-10 1e-5] (range 0.0005 2 0.0005)))
-      "The same values as the former implementation, to the bit")
-  (is (= [-100 100] [(sut/erfcinv 2) (sut/erfcinv 0)]) "Out of ]0, 2[, the bounds as before")
+  (is (every? #(< (relative-error % (sut/erfc (sut/erfcinv %))) 1e-12)
+              (concat [1e-300 1e-100 1e-20 1e-10 1e-5] (range 0.0005 2 0.0005)))
+      "erfc of its inverse gives the probability back, very small ones included")
+  (is (= [-100 100] [(sut/erfcinv 2) (sut/erfcinv 0)]) "Out of ]0, 2[, the bounds")
   (is (< (opt-maths/abs (- (* -1.41421356237309505 (sut/erfcinv 1.95)) 1.959963984540054)) 1e-12)
       "The 97.5% quantile of the standard normal law"))
