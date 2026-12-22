@@ -120,6 +120,7 @@ outils:
   zprint:     { version: "1.3.0", configuration: "~/.zprintrc avec :search-config? true, puis .zprintrc du projet (copie d'auto-build)" }
   fdFind:     { version: "paquet apt d'Ubuntu" }
   nodejs:     { version: "celle du runner Ubuntu" }
+  mavenCentral: { miroir: "https://maven-central.storage-download.googleapis.com/maven2/", secours: "https://repo1.maven.org/maven2/", exigences: "socle:REQ-CHD-011" }
 
 # Chaîne de validation (« Commit validation », à chaque push), dans l'ordre
 chaineCI:
