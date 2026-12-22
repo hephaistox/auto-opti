@@ -693,8 +693,8 @@ requirements "Comparaison de critères" scoped-to Criteres {
 
   REQ-CRI-015 "Paramètres de comparateur refusés" : unwanted
     depends-on REQ-CRI-009, REQ-NFR-019
-    source "Constraint: Valider à la construction, jamais à l'usage ; issue #105 ; src/cljc/auto_opti/crit_comp.cljc:valid-crit-comp"
-    :: "À construire (issue #105) : valid-crit-comp ne vérifie que le nom ; le schéma params-schema du registre n'est pas appliqué"
+    source "Constraint: Valider à la construction, jamais à l'usage ; src/cljc/auto_opti/crit_comp.cljc:valid-crit-comp, crit-comp-fn ; test: test/unit/cljc/auto_opti/crit_comp_test.cljc:invalid-params-test"
+    :: "Un comparateur mal configuré jugerait égales des solutions différentes, sans aucun signal ; les comparateurs d'une hiérarchie sont vérifiés avec elle"
     "Si les paramètres d'un comparateur ne respectent pas le schéma de son entrée de registre, alors auto-opti doit ne
      rien construire, rendre nil et journaliser un avertissement ; une fonction de validation dédiée doit rendre, à la
      demande, les erreurs champ par champ."

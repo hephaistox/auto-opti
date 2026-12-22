@@ -82,21 +82,7 @@
                         {:a 13
                          :b 2
                          :c 101}))
-        "Last criteria is examined")
-    (is (nil? (direct-eval #::opti{:order [#::opti{:crit-comp-name :smaller
-                                                   :crit-name :b}
-                                           #::opti{:crit-comp-name :non-existing
-                                                   :crit-name :a}
-                                           #::opti{:crit-comp-name :smaller
-                                                   :crit-name :c}]
-                                   :crit-comp-name :hierarchise}
-                           {:a 13
-                            :b 2
-                            :c 100}
-                           {:a 13
-                            :b 2
-                            :c 100}))
-        "Non existing criteria is skipped"))
+        "Last criteria is examined"))
   (testing "weighted sum"
     (is (= :better
            (direct-eval #::opti{:weights {:a 10
@@ -247,3 +233,34 @@
     (is (some? (core-schema/validate-data-humanize (get-in sut/default-registry
                                                            [:weighted-sum :params-schema])
                                                    {:weights {:a 1}})))))
+
+(deftest invalid-params-test
+  (testing
+    "Parameters out of their schema build no comparator, the errors are given field by field."
+    (doseq [[pars field] [[#::opti{:crit-comp-name :strict} ::opti/crit-names]
+                          [#::opti{:crit-comp-name :weighted-sum} ::opti/weights]
+                          [#::opti{:crit-comp-name :weighted-sum
+                                   :weights {:a "x"}}
+                           ::opti/weights]
+                          [#::opti{:crit-comp-name :hierarchise} ::opti/order]]]
+      (is (nil? (sut/crit-comp-fn pars)) pars)
+      (let [{:keys [crit-comp-name params]} (sut/valid-crit-comp pars)]
+        (is (= (::opti/crit-comp-name pars) crit-comp-name))
+        (is (contains? (:error params) field) pars))))
+  (testing "The comparators of a hierarchy are validated when it is built, by position."
+    (let [pars #::opti{:crit-comp-name :hierarchise
+                       :order [#::opti{:crit-comp-name :smaller
+                                       :crit-name :a}
+                               #::opti{:crit-comp-name :non-existing
+                                       :crit-name :b}]}]
+      (is (nil? (sut/crit-comp-fn pars)))
+      (is (= {:crit-comp-name :hierarchise
+              :order {1 {:error :not-found
+                         :crit-comp-name :non-existing}}}
+             (sut/valid-crit-comp pars)))))
+  (testing "A comparator of the user without parameters schema is built."
+    (is (= :equal
+           ((sut/crit-comp-fn #::opti{:registry {:same {:f (fn [_] (constantly :equal))}}
+                                      :crit-comp-name :same})
+            1
+            2)))))

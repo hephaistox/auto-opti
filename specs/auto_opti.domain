@@ -717,7 +717,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         operations {
           comparer(premier: Critere, second: Critere) : ResultatDeComparaison :: "Compare le premier critère au second" {
             safe
-            // NOTE: hierarchise renvoie rien quand une comparaison de l'ordre est inconnue ou renvoie rien.
+            // NOTE: hierarchise renvoie rien quand une comparaison de l'ordre renvoie rien ; une comparaison inconnue empêche de la construire.
           }
         }
         invariants {

@@ -137,10 +137,7 @@ So changing the `:crit-comp-name` to `:bigger` is changing the result to the opp
 ;; ==> [:better :equal :worse]
 ```
 
-The result is `nil`, with a warning logged, if:
-
-- The `crit-comp-name` is missing or not existing in the registry (`valid-crit-comp` details why),
-- and this criteria is required to compare two value (meaning all previous values in the order were ties) the whole result is `nil`.
+No comparator is built, `crit-comp-fn` returns `nil` and logs a warning, when the `crit-comp-name` of an element of the order is missing or absent from the registry, or when its parameters are refused. `valid-crit-comp` details why, by position in the order.
 
 ### weighted-sum
 

@@ -2,6 +2,7 @@
   "Use criteria comparator to compare two solutions."
   (:require
    [auto-core.log                :as core-log]
+   [auto-core.schema             :as core-schema]
    [auto-opti                    :as-alias opti]
    [auto-opti.maths.weighted-sum :as opt-weighted-sum]))
 
@@ -39,7 +40,7 @@
                               (let [res (crit-comp-fn (get crit1 crit-name) (get crit2 crit-name))]
                                 (if (and (seq rorder) (= :equal res)) (recur rorder) res)))))))}
    :weighted-sum {:doc "Weighted sum of criteria."
-                  :params-schema [:map [::opti/weights [:map-of :keyword [:or :int :double]]]]
+                  :params-schema [:map [::opti/weights [:map-of :keyword [:maybe number?]]]]
                   :f (fn [{::opti/keys [weights]}]
                        (let [weights
                              (into {} (remove (fn [[_ v]] (or (nil? v) (zero? v)))) weights)]
@@ -51,7 +52,7 @@
                                (pos? c) :worse
                                (neg? c) :better)))))}
    :smaller {:doc "The smaller criteria is the smaller one according to `compare` function."
-             :params-schema :nil
+             :params-schema :map
              :f (fn [_]
                   (fn [crit1 crit2]
                     (if (and (some? crit1) (some? crit2))
@@ -62,7 +63,7 @@
                           (neg? c) :better))
                       :nc)))}
    :bigger {:doc "The bigger criteria is the bigger one according to `compare` function."
-            :params-schema :nil
+            :params-schema :map
             :f (fn [_]
                  (fn [crit1 crit2]
                    (if (and (some? crit1) (some? crit2))
@@ -91,10 +92,28 @@
 (defn valid-crit-comp
   "Check that `crit-comp-pars` builds a comparator.
 
-  Returns `nil` when valid; otherwise `{:error :not-found :crit-comp-name crit-comp-name}` when the name is absent
-  from the registry."
-  [{::opti/keys [registry crit-comp-name]}]
-  (when-not (contains? (or registry default-registry) crit-comp-name)
+  Returns `nil` when valid; otherwise a map describing the problem:
+
+  * `{:error :not-found :crit-comp-name crit-comp-name}` when the name is absent from the registry,
+  * `{:crit-comp-name crit-comp-name :params <errors>}` when the parameters don't match the `:params-schema` of the
+    comparator, the errors field by field,
+  * `{:crit-comp-name :hierarchise :order {i <problem>}}` when the comparators of `order` at the positions `i` are not
+    valid."
+  [{::opti/keys [registry crit-comp-name order]
+    :as crit-comp-pars}]
+  (if-let [{:keys [params-schema]} (get (or registry default-registry) crit-comp-name)]
+    (if-let [errors (when params-schema
+                      (core-schema/validate-data-humanize params-schema crit-comp-pars))]
+      {:crit-comp-name crit-comp-name
+       :params errors}
+      (when (= :hierarchise crit-comp-name)
+        (when-let [errors (->> order
+                               (map-indexed (fn [i pars]
+                                              (when-let [error (valid-crit-comp pars)] [i error])))
+                               (into {})
+                               not-empty)]
+          {:crit-comp-name crit-comp-name
+           :order errors})))
     {:error :not-found
      :crit-comp-name crit-comp-name}))
 
@@ -104,10 +123,7 @@
   Returns nil and logs a warning when the comparator is not built, see `valid-crit-comp`."
   [{::opti/keys [registry crit-comp-name]
     :as crit-comp-pars}]
-  (if-let [f (-> (or registry default-registry)
-                 (get crit-comp-name)
-                 (get :f))]
-    (f crit-comp-pars)
-    (do (core-log/warn-data (valid-crit-comp crit-comp-pars)
-                            "comparator not built, see `auto-opti.crit-comp/valid-crit-comp`")
-        nil)))
+  (if-let [error (valid-crit-comp crit-comp-pars)]
+    (do (core-log/warn-data error "comparator not built, see `auto-opti.crit-comp/valid-crit-comp`")
+        nil)
+    ((get-in (or registry default-registry) [crit-comp-name :f]) crit-comp-pars)))
