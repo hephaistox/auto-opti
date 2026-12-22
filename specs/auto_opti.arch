@@ -224,7 +224,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // source: src/cljc/auto_opti/prng.cljc
     interface GenerationAleatoire :: "auto-opti.prng : construction d'un générateur par registre, puis tirages" {
       safe registre() returns map<Nom, Fonction>
-        :: "prng-registry : :xoroshiro128 et :built-in partout ; :xoroshiro128-jvm, :xoshiro256-jvm sur la JVM ; :xoroshiro128-js en JavaScript"
+        :: "prng-registry : :xoroshiro128, :built-in et :fastest (le plus rapide de la plateforme) partout ; :xoroshiro128-jvm, :xoshiro256-jvm sur la JVM ; :xoroshiro128-js en JavaScript"
       safe registreSansEtat() returns map<Nom, Fonction> :: "stateless-prng-registry : :xoroshiro128"
       creer(1: required ParametresDeGenerateur parametres) returns Generateur throws (GraineInvalide)
         :: "prng ; nil si le nom est absent du registre ; une valeur sans état quand sansEtat"

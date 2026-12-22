@@ -110,6 +110,18 @@
   (is (contains? (sut/valid-prng #::opti{:seed "not-a-uuid"}) :seed) "An invalid seed is reported")
   (is (contains? (sut/valid-prng #::opti{:seed 12}) :seed) "A seed of the wrong type is reported"))
 
+(deftest fastest-test
+  (let [seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3d"
+        draws (fn [prng-name]
+                (let [p (sut/prng #::opti{:seed seed
+                                          :prng-name prng-name})]
+                  (vec (repeatedly 5 #(sut/as-double p 0 1)))))]
+    (is (= (draws #?(:clj :xoroshiro128-jvm
+                     :cljs :xoroshiro128-js))
+           (draws :fastest))
+        "The fastest generator of the platform, under one name for every platform")
+    (is (nil? (sut/valid-prng #::opti{:prng-name :fastest})) "A valid name")))
+
 (deftest stateless-prng-test
   (let [seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3d"
         stateless (sut/prng #::opti{:seed seed

@@ -84,6 +84,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         xoroshiro128Jvm :: "Rapide, JVM seulement, non sûr entre fils d'exécution [:xoroshiro128-jvm]"
         xoshiro256Jvm :: "Rapide, JVM seulement, état de 256 bits, non sûr entre fils d'exécution [:xoshiro256-jvm], algorithme xoshiro256+"
         xoroshiro128Js :: "Rapide, JavaScript seulement, non sûr entre fils d'exécution [:xoroshiro128-js]"
+        fastest :: "Le plus rapide de la plateforme, sous un même nom partout : xoroshiro128Jvm sur la JVM, xoroshiro128Js en JavaScript [:fastest]"
       }
 
       // source: src/cljc/auto_opti/proba_dist/registry.cljc

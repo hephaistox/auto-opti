@@ -115,7 +115,9 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
     source "AC-001-06 ; src/cljc/auto_opti/prng.cljc:prng-registry"
     :: "Un générateur rapide n'existe que sur sa plateforme : l'utiliser ailleurs doit être impossible plutôt que faux"
     "auto-opti doit inscrire dans le registre par défaut xoroshiro128 et built-in sur toutes les plateformes,
-     xoroshiro128-jvm et xoshiro256-jvm sur la JVM seulement, et xoroshiro128-js en JavaScript seulement."
+     xoroshiro128-jvm et xoshiro256-jvm sur la JVM seulement, et xoroshiro128-js en JavaScript seulement ; et, sous le
+     nom fastest sur toutes les plateformes, le plus rapide de la plateforme (xoroshiro128-jvm sur la JVM,
+     xoroshiro128-js en JavaScript), pour qu'un code commun aux deux le demande sans lecture conditionnelle."
     priority must
 
   REQ-PRN-011 "Entier dans [minimum ; maximum[" : event-driven

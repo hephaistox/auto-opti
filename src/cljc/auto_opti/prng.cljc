@@ -28,10 +28,14 @@
     only) - the fastest implementations on each platform. Only the entries
     matching the host platform are registered, so a platform-specific key cannot
     be used across platforms.
+  * `:fastest` - the fastest of the host platform, `:xoroshiro128-jvm` on the JVM,
+    `:xoroshiro128-js` in JavaScript: a name for every platform, its values
+    differing from one platform to the other.
 
   TODO Add metadata to describe each prng: accept-seed, :64-bit, :cross-pf?"
   (merge {:xoroshiro128 (fn [{::opti/keys [seed]}] (opt-prng-xoro/make seed))
           :built-in (fn [_] (opt-prng-built-in/make))}
+         {:fastest (fn [{::opti/keys [seed]}] (opt-prng-xoro-fast/make seed))}
          #?(:clj {:xoroshiro128-jvm (fn [{::opti/keys [seed]}] (opt-prng-xoro-fast/make seed))
                   :xoshiro256-jvm (fn [{::opti/keys [seed]}] (opt-prng-xoshiro-256/make seed))}
             :cljs {:xoroshiro128-js (fn [{::opti/keys [seed]}] (opt-prng-xoro-fast/make seed))})))
