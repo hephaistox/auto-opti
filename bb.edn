@@ -54,7 +54,12 @@
   deploy {:doc "Deploy"
           :requires [[auto-build.tasks.deploy :as task-deploy]
                      [auto-build.echo :refer [level1-header]]]
-          :task (-> (task-deploy/deploy level1-header "." "main" (current-task))
+          :task (-> (task-deploy/deploy level1-header
+                                        "."
+                                        "main"
+                                        (current-task)
+                                        {:coordinate "com.github.hephaistox/auto-opti"
+                                         :consumers ["hephaistox/auto-sim"]})
                     exit)}
   deps {:doc "Upgrade dependencies: auto-build pin and clojure ones (npm is left to Dependabot)"
         :requires [[auto-build.tasks.maintenance :as maintenance]
