@@ -37,7 +37,13 @@
   (is (every? #(and (double? %) (<= 10.0 % 100.0) (< % 100.0))
               (-> (sut/prng {})
                   (sut/as-double-pair 10.0 100.0)))
-      "A double pair is made of doubles in `[min; max[`"))
+      "A double pair is made of doubles in `[min; max[`")
+  (is (= [(sut/as-int-pair (sut/prng {}) 10 100) (sut/as-double-pair (sut/prng {}) 10.0 100.0)]
+         [(sut/with-int-pair (sut/prng {}) 10 100 vector)
+          (sut/with-double-pair (sut/prng {}) 10.0 100.0 vector)])
+      "The pair given to a function is the one drawn as a pair")
+  (is (= 2.0 (sut/with-double-pair (sut/prng {}) 1.0 1.0 +)) "The function receives the two values")
+  (is (nil? (sut/with-double-pair (sut/prng {}) nil 1.0 +)) "Nothing drawn without a bound"))
 
 (deftest prng-set
   (is (= [[56 59 89] [44.32935272914683 47.020137246995276 99.99216829772887]]

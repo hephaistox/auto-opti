@@ -105,11 +105,21 @@
   [prng min-int max-int]
   (when (and min-int max-int) (opt-prng-stateful/rnd-int prng min-int max-int)))
 
-(defn as-int-pair
-  "Returns a pair of random integer between `[min-int; max-int[`."
-  [prng min-int max-int]
+(defn with-int-pair
+  "`(f i j)`, with `i` and `j` a pair of random integers drawn with `prng` between `[min-int; max-int[`, e.g. a point of a
+  grid. The intent is a pair, a point of dimension 2: the place to treat it so that the pair is uniform, should a
+  generator need it. Builds no pair, the fastest way to draw one.
+
+  `nil`, nothing drawn, when a bound is missing."
+  [prng min-int max-int f]
   (when (and min-int max-int)
-    (let [rnd1 (as-int prng min-int max-int) rnd2 (as-int prng min-int max-int)] [rnd1 rnd2])))
+    (f (opt-prng-stateful/rnd-int prng min-int max-int)
+       (opt-prng-stateful/rnd-int prng min-int max-int))))
+
+(defn as-int-pair
+  "Returns a pair of random integer between `[min-int; max-int[`, see [[with-int-pair]]."
+  [prng min-int max-int]
+  (with-int-pair prng min-int max-int (fn [i j] [i j])))
 
 (defn as-ints
   "Draw `n` random integers with `prng`, between `[min-int; max-int[`."
@@ -121,13 +131,21 @@
   [prng min-double max-double]
   (when (and min-double max-double) (opt-prng-stateful/rnd-double prng min-double max-double)))
 
-(defn as-double-pair
-  "Returns a pair of random doubles between `[min-double; max-double[`."
-  [prng min-double max-double]
+(defn with-double-pair
+  "`(f x y)`, with `x` and `y` a pair of random doubles drawn with `prng` between `[min-double; max-double[`, e.g. the
+  coordinates of a point. The intent is a pair, a point of dimension 2: the place to treat it so that the pair is
+  uniform, should a generator need it. Builds no pair, the fastest way to draw one.
+
+  `nil`, nothing drawn, when a bound is missing."
+  [prng min-double max-double f]
   (when (and min-double max-double)
-    (let [rnd1 (as-double prng min-double max-double)
-          rnd2 (as-double prng min-double max-double)]
-      [rnd1 rnd2])))
+    (f (opt-prng-stateful/rnd-double prng min-double max-double)
+       (opt-prng-stateful/rnd-double prng min-double max-double))))
+
+(defn as-double-pair
+  "Returns a pair of random doubles between `[min-double; max-double[`, see [[with-double-pair]]."
+  [prng min-double max-double]
+  (with-double-pair prng min-double max-double (fn [x y] [x y])))
 
 (defn as-doubles
   "Draw `n` random doubles with `prng`, between `[min-double; max-double[`."

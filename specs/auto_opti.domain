@@ -412,10 +412,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
               min is defined and max is defined
             } rejects "Tirage impossible : une borne manque (le code renvoie nil)"
           }
-          tirerEntiers(n: int, min: int, max: int) : list<int> :: "n entiers dans [min; max[ [as-ints, as-int-pair pour n = 2]" {
+          tirerEntiers(n: int, min: int, max: int) : list<int> :: "n entiers dans [min; max[ [as-ints, as-int-pair et with-int-pair pour n = 2]" {
             unsafe
           }
-          tirerReels(n: int, min: decimal, max: decimal) : list<decimal> :: "n réels dans [min; max[ [as-doubles, as-double-pair pour n = 2]" {
+          tirerReels(n: int, min: decimal, max: decimal) : list<decimal> :: "n réels dans [min; max[ [as-doubles, as-double-pair et with-double-pair pour n = 2]" {
             unsafe
           }
           sauter() : GenerateurPseudoAleatoire :: "Saute vers une tout autre position du flux [jump]" {
