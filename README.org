@@ -46,12 +46,21 @@ The specifications live in =specs/= (=auto_opti.prd=, =.sysreq=, =.domain=, =.ar
 | =bb repl=              | Clojure and ClojureScript REPL (nREPL port 7003)                                          |
 | =bb deps=              | Upgrade the auto-build pin and the Clojure dependencies                                   |
 | =bb vulns=             | Fail on a dependency with a known critical or high vulnerability                          |
-| =bb deploy=            | Tag a version on a validated commit of =main=                                             |
+| =bb deps-check=        | Pins, conformity registry to the socle (=specs/socle.edn=)                                |
+| =bb deps-used=         | Fail on a delivered dependency the code does not use                                      |
+| =bb socle=             | Requirements of the socle left to classify                                                |
+| =bb tidy=              | Check nothing is left behind once a work is over                                          |
 | =bb docs=              | Generate the API documentation (codox)                                                    |
 
 The CI (=.github/workflows/commit_validation.yml=) fails if the pushed code is not formatted: run =bb bp= before pushing.
+
+A version is published by the « Release » workflow only (=gh workflow run release.yml -f tag=… -f message=…=): a candidate =<version>-rc.<n>= first, once nothing blocks it on GitHub (no stray branch, pull request nor issue labelled « bloquant », the workflows green), then =<version>= on the commit of a candidate, once auto-sim pins it on its validated =main=.
 * Documentation
 The guides are in [[file:docs/codox/home.md][docs/codox/]], published with the API and the specifications in the [[https://hephaistox.github.io/auto-opti/][documentation]] of each version. Runnable examples are in [[file:docs/examples/README.org][docs/examples/]].
+* Images
+| File | Subject | Provenance | Licence |
+|------+---------+------------+---------|
+| [[file:docs/img/automaton_duck.png][Mechanical duck]] | Imaginary interior of Vaucanson's digesting duck | /Scientific American/, 21 January 1899, engraving signed "A. Konby" (uncertain reading), see [[https://commons.wikimedia.org/wiki/File:Digesting_Duck.jpg][Wikimedia Commons]]; caption removed, resized | Public domain in the United States (copyright expired) |
 * LICENCE
 See the license in [[LICENSE.md]].
 

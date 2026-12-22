@@ -790,7 +790,7 @@ requirements "Évaluations" scoped-to Evaluations {
   REQ-EVA-014 "Fléchette et estimateur de π" : event-driven
     depends-on REQ-ECH-012
     source "AC-012-04 ; #101 ; src/cljc/auto_opti/problems/montecarlo.cljc (dart, draw-dart, draw-in?, estimate), eval/montecarlo.cljc:eval ; test: test/unit/cljc/auto_opti/problems/montecarlo_test.cljc, eval/montecarlo_test.cljc"
-    :: "Une seule implémentation de l'estimation de π, pour l'évaluation d'exemple et le démonstrateur d'auto-sim ; mêmes valeurs qu'avant, plus rapide (500 000 tirages : 103 → 77 ms en clj)"
+    :: "Une seule implémentation de l'estimation de π, pour l'évaluation d'exemple et le démonstrateur d'auto-sim ; 500 000 tirages en 77 ms en clj"
     "Quand on lui donne une graine, ou un générateur, et un rayon, auto-opti doit rendre une fléchette
      tirée uniformément dans le carré [-rayon ; rayon[², avec sa distance au centre et son appartenance au disque de même
      rayon (distance strictement inférieure) ; et, quand on lui donne k fléchettes dans le disque sur n et une
