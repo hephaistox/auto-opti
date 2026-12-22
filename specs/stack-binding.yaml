@@ -89,12 +89,12 @@ libraries:
   autoCore:         { lib: com.github.hephaistox/auto-core, version: "git, épinglé sur main (auto-build:REQ-MNT-001)", hephaistoxDir: "../auto_core", usage: "auto-core.schema/validate-data-humanize, auto-core.data.map/get-key-or-before|after, auto-core.log/warn-data" }
   schemas:          { lib: metosin/malli, version: "0.20.4, transitive par auto-core", usage: "aucun require direct ; schémas en données" }
   xoroshiro:        { lib: thedavidmeister/xoroshiro128, version: "1.1.3", usage: "GenerateursPortables, Mathematiques (long->unit-float)" }
-  longPortable:     { lib: thedavidmeister/cljc-long, version: "1.0.0", usage: "entiers 64 bits en JavaScript, requise par prng.impl.xoroshiro128" }
+  longPortable:     { lib: thedavidmeister/cljc-long, version: "1.1", usage: "entiers 64 bits en JavaScript, requise par prng.impl.xoroshiro128" }
   lois:             { lib: kixi/stats, version: "0.5.9", usage: "AdaptateurKixi, 16 lois du registre" }
 
 # Bibliothèques des alias (développement, tests, CI), non reçues par les consommateurs
 outillage:
-  clojurescript:    { lib: thheller/shadow-cljs, version: "3.5.15", portee: "alias :cljs-deps ; npm ^3.5.15 dans package.json" }
+  clojurescript:    { lib: thheller/shadow-cljs, version: "3.7.1", portee: "alias :cljs-deps ; npm ^3.7.1 dans package.json" }
   benchmark:        { lib: criterium/criterium, version: "0.4.6", portee: "alias :test-clj (xoroshiro128_jvm_test) et :cljs-deps (REPL)" }
   graphiques:       { lib: com.hypirion/clj-xchart, version: "0.2.0", portee: "alias :cljs-deps, pour les blocs (comment …) des tests à la REPL" }
   sourceMaps:       { lib: source-map-support, version: "^0.5.21", portee: "npm, tests sous Node.js" }
@@ -139,6 +139,7 @@ chaineMain:
 # Workflows périodiques
 periodiques:
   dependances: { workflow: dependencies.yml, cadence: "hebdomadaire", outil: "bb deps (auto-build, antq)", fusion: "automatique si la validation réussit" }
+  vulnerabilites: { workflow: vulnerabilities.yml, cadence: "à chaque push et chaque matin", outil: "bb vulns (auto-build : OSV.dev, npm audit) ; un échec sur main lance dependencies.yml en correctif de sécurité", exigences: "socle:REQ-MAJ-004, socle:REQ-SEC-014" }
   documentation: { workflow: docs.yml, cadence: "à chaque tag poussé", outil: "bb docs (codox, specy) : gh-pages", exigences: "auto-build:REQ-DOC-010" }
 
 # Publication : les consommateurs épinglent un commit de main par :git/sha (bb propagate depuis la racine du monorepo, auto-build:REQ-MNT-001)

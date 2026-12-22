@@ -45,6 +45,7 @@ The specifications live in =specs/= (=auto_opti.prd=, =.sysreq=, =.domain=, =.ar
 | =bb lint=              | Lint =src= and =test= with clj-kondo                                                      |
 | =bb repl=              | Clojure and ClojureScript REPL (nREPL port 7003)                                          |
 | =bb deps=              | Upgrade the auto-build pin and the Clojure dependencies                                   |
+| =bb vulns=             | Fail on a dependency with a known critical or high vulnerability                          |
 | =bb deploy=            | Tag a version on a validated commit of =main=                                             |
 | =bb docs=              | Generate the API documentation (codox)                                                    |
 

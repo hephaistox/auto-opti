@@ -576,6 +576,8 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         requires VariablesTemporelles
         requires MesureDePerformance
       }
+      // source: .github/workflows/vulnerabilities.yml, bb.edn (vulns)
+      component ControleDesVulnerabilites :: "vulnerabilities.yml, copié d'auto-build : bb vulns à chaque push et chaque matin ; un échec sur main lance « Dependencies » en correctif de sécurité"
       // source: bb.edn (deploy, auto-build.tasks.deploy)
       component PublicationParEtiquette :: "bb deploy : étiquette de version posée sur un commit de main validé par Commit validation, poussée sur GitHub" {
         requires PublicationDeBibliotheque
