@@ -143,6 +143,7 @@
       (let [s (uuid->lane-state seed)]
         (dotimes [i 6] (aset st i (aget s i)))
         this))
+    (copy [this] (assoc this :st (.slice st)))
     (rnd-int [_ a b] (next! st) (+ a (mod (unsigned-bit-shift-right (aget st 4) 1) (- b a))))
     (rnd-double [_ a b] (next! st) (+ a (* (raw->unit-double (aget st 4) (aget st 5)) (- b a)))))
 

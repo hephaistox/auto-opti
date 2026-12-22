@@ -20,6 +20,8 @@
    "Returns the uuid-seed of the random number generator.")
   (reset [_]
    "Returns a prng that starts again at the seed value.")
+  (copy [_]
+   "Returns a new prng in the same state, drawing the same values from now on, independently of this one.")
   (rnd-int [_ a b]
    "Returns a random integer between `a` and `b`")
   (rnd-double [_ a b]

@@ -81,6 +81,7 @@
         (aset state 0 (aget s 0))
         (aset state 1 (aget s 1))
         this))
+    (copy [this] (assoc this :state (aclone state)))
     (rnd-int [_ a b] (xoro-common/raw->int (xoroshiro-next! state) a (- (long b) (long a))))
     (rnd-double [_ a b]
       (xoro-common/raw->double (xoroshiro-next! state) (double a) (- (double b) (double a)))))

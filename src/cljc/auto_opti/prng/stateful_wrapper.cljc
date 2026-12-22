@@ -13,6 +13,7 @@
     (jump [this] (do (swap! stateless-prng opt-prng-stateless/jump) this))
     (uuid-seed [_] (opt-prng-stateless/uuid-seed @stateless-prng))
     (reset [this] (do (reset! stateless-prng original-prng) this))
+    (copy [this] (assoc this :stateless-prng (atom @stateless-prng)))
     (rnd-int [_ a b]
       (-> (swap-vals! stateless-prng opt-prng-stateless/next)
           first

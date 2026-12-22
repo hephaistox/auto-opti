@@ -181,6 +181,13 @@
           fresh (make uuid-1)]
       (is (= (vec (repeatedly 10 #(opt-prng-stateful/rnd-int d 0 1000)))
              (vec (repeatedly 10 #(opt-prng-stateful/rnd-int fresh 0 1000)))))))
+  (testing "copy draws the same values, independently"
+    (let [p (make uuid-1)
+          _ (dotimes [_ 100] (opt-prng-stateful/rnd-int p 0 1000))
+          c (opt-prng-stateful/copy p)
+          from-p (vec (repeatedly 10 #(opt-prng-stateful/rnd-double p 0 1)))]
+      (is (= from-p (vec (repeatedly 10 #(opt-prng-stateful/rnd-double c 0 1))))
+          "The draws of the original do not advance the copy")))
   (testing "jump moves to a different stream"
     (let [jumped (opt-prng-stateful/jump (make uuid-1))
           fresh (make uuid-1)]

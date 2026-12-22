@@ -175,6 +175,15 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
      tirages suivants rejouent la suite depuis le début."
     priority must
 
+  REQ-PRN-026 "Copie d'un générateur" : event-driven
+    source "auto-sim #88 ; src/cljc/auto_opti/prng.cljc:copy ; test: test/cljc/auto_opti/prng_test.cljc:copy-test,
+            test/cljc/auto_opti/prng/impl/test_suites.cljc:run-prng-protocol-tests"
+    :: "Garder l'état d'un générateur pour en repartir, p. ex. un instantané de simulation rejoué par un pilote,
+        sans compter les tirages ni rejouer la suite depuis la graine"
+    "Quand un utilisateur copie un générateur, auto-opti doit rendre un nouveau générateur dans le même état, qui tire
+     les mêmes valeurs à partir de là, les tirages de l'un n'avançant pas l'autre."
+    priority must
+
   REQ-PRN-018 "Graine rendue" : event-driven
     depends-on REQ-PRN-004
     source "AC-003-02 ; src/cljc/auto_opti/prng.cljc:uuid-seed ; docs/wiki/prng.org"

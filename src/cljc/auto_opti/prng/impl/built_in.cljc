@@ -8,6 +8,7 @@
   opt-prng-stateful/PRNG
     (from-seed [_] (throw (ex-info "Not implemented." {})))
     (jump [this] this)
+    (copy [this] this)
     (reset [_]
       (throw
        (ex-info

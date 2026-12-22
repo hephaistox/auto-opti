@@ -234,6 +234,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       sauter(1: required Generateur generateur) returns Generateur :: "jump"
       safe graine(1: required Generateur generateur) returns Graine :: "uuid-seed"
       reinitialiser(1: required Generateur generateur) returns Generateur :: "reset"
+      copier(1: required Generateur generateur) returns Generateur :: "copy, nouveau générateur dans le même état, indépendant"
       entier(1: required Generateur generateur, 2: required long min, 3: required long max) returns long
         :: "as-int, dans [min; max[ ; avance l'état"
       paireDEntiers(1: required Generateur generateur, 2: required long min, 3: required long max) returns list<long>
@@ -253,6 +254,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       sauter(1: required Generateur generateur) returns Generateur :: "jump"
       safe graine(1: required Generateur generateur) returns Graine throws (NonImplemente) :: "uuid-seed"
       reinitialiser(1: required Generateur generateur) returns Generateur throws (NonImplemente) :: "reset"
+      copier(1: required Generateur generateur) returns Generateur :: "copy"
       tirerEntier(1: required Generateur generateur, 2: required long a, 3: required long b) returns long :: "rnd-int"
       tirerReel(1: required Generateur generateur, 2: required double a, 3: required double b) returns double :: "rnd-double"
     }

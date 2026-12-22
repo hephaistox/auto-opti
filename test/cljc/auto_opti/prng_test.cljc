@@ -103,6 +103,19 @@
            (vector tmp (vector (sut/as-int prng2* 10 100) (sut/as-double prng2* 10.0 100.0)))))
       "Reset comes back to seed"))
 
+(deftest copy-test
+  (doseq [prng-name (keys (dissoc sut/prng-registry :built-in))]
+    (let [p (sut/prng #::opti{:prng-name prng-name
+                              :seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3d"})
+          _ (doall (sut/as-doubles p 7 0 1))
+          c (sut/copy p)
+          from-p (vec (sut/as-doubles p 5 0 1))]
+      (is (= from-p (vec (sut/as-doubles c 5 0 1)))
+          (str prng-name
+               ": the copy draws the same values, the draws of the original not advancing it"))))
+  (let [p (sut/prng #::opti{:stateless? true})]
+    (is (identical? p (sut/copy p)) "A stateless one is a value, returned as is")))
+
 (deftest change-prng
   (is (= 8
          (-> (sut/prng #::opti{:prng-name :xoroshiro128

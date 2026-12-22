@@ -100,6 +100,7 @@
       (let [s (uuid->state seed)]
         (dotimes [i 4] (aset state i (aget s i)))
         this))
+    (copy [this] (assoc this :state (aclone state)))
     (rnd-int [_ a b] (xoro-common/raw->int (xoroshiro-next! state) a (- (long b) (long a))))
     (rnd-double [_ a b]
       (xoro-common/raw->double (xoroshiro-next! state) (double a) (- (double b) (double a)))))
