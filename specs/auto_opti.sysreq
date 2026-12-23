@@ -1599,9 +1599,11 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-014 "Validation de chaque push" : event-driven
     source "AC-028-02 ; Constraint: Tâches assemblées par chaque projet ; .github/workflows/commit_validation.yml, .github/tool-versions.env"
-    :: "Toute branche poussée est vérifiée avec des versions d'outils fixées hors des workflows (socle:REQ-CHD-012, socle:REQ-MAJ-008)"
-    "Quand un commit est poussé sur une branche du dépôt d'auto-opti, la CI doit lancer le lint, vérifier le format et
-     lancer les tests Clojure et ClojureScript sous Node.js, sur Ubuntu avec Java 21."
+    :: "Toute branche poussée est vérifiée avec des versions d'outils fixées hors des workflows (socle:REQ-CHD-012, socle:REQ-MAJ-008).
+        bb gha donne le même résultat sur le poste (auto-build:REQ-QUA-013) ; un nouveau push arrête la validation du précédent"
+    "Quand un commit qui ne change pas que des textes est poussé sur une branche du dépôt d'auto-opti, la CI doit lancer
+     bb gha, et rien d'autre (format, lint, tests Clojure et ClojureScript sous Node.js, dépendances inutiles et, en
+     parallèle, exemples de la documentation), sur Ubuntu avec Java 21."
     priority must
 
   REQ-NFR-015 "Espaces de noms cljc testés des deux côtés" : ubiquitous

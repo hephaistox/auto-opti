@@ -35,12 +35,15 @@ The specifications live in =specs/= (=auto_opti.prd=, =.sysreq=, =.domain=, =.ar
 
 | Command                | Purpose                                                                                   |
 |------------------------+-------------------------------------------------------------------------------------------|
-| =bb bp=                | Before push: format, lint, auto-build pin, clj tests, cljs tests on Node.js, doc examples |
+| =bb try=               | Try by hand: a REPL                                                                       |
+| =bb bp=                | Fast tests before pushing: =bb format=, =bb lint=, =bb test=                              |
+| =bb claude-ship=       | Deliver up to =main=: one commit, =bb bp=, push, wait for the checks                      |
+| =bb claude-release=    | Publish a version, candidate or final                                                     |
 | =bb clj-test=          | Clojure tests (=all= to run them all)                                                     |
 | =bb cljs-node-test=    | ClojureScript tests on Node.js                                                            |
 | =bb cljs-browser-test= | ClojureScript tests in a browser                                                          |
 | =bb examples=          | Run =docs/examples/*.org= and check their output                                          |
-| =bb gha=               | The tests run by the CI                                                                   |
+| =bb gha=               | Every test, exactly what the CI runs                                                      |
 | =bb format=            | Format the sources with zprint                                                            |
 | =bb lint=              | Lint =src= and =test= with clj-kondo                                                      |
 | =bb repl=              | Clojure and ClojureScript REPL (nREPL port 7003)                                          |
@@ -52,9 +55,9 @@ The specifications live in =specs/= (=auto_opti.prd=, =.sysreq=, =.domain=, =.ar
 | =bb tidy=              | Check nothing is left behind once a work is over                                          |
 | =bb docs=              | Generate the API documentation (codox)                                                    |
 
-The CI (=.github/workflows/commit_validation.yml=) fails if the pushed code is not formatted: run =bb bp= before pushing.
+« Commit validation » runs =bb gha= on each push, and nothing else: a new test is added to that task. Its two parts run side by side: =tests= (format, lint, Clojure and ClojureScript tests, no unused dependency) and =examples=. A change of texts only starts no validation, a new push stops the former one.
 
-A version is published by the « Release » workflow only (=gh workflow run release.yml -f tag=… -f message=…=): a candidate =<version>-rc.<n>= first, once nothing blocks it on GitHub (no stray branch, pull request nor issue labelled « bloquant », the workflows green), then =<version>= on the commit of a candidate, once auto-sim pins it on its validated =main=.
+A version is published by the « Release » workflow only (=bb claude-release -t <version> -m "..."=): a candidate =<version>-rc.<n>= first, once nothing blocks it on GitHub (no stray branch, pull request nor issue labelled « bloquant », the workflows green), then =<version>= on the commit of a candidate, once auto-sim pins it on its validated =main=.
 * Documentation
 The guides are in [[file:docs/codox/home.md][docs/codox/]], published with the API and the specifications in the [[https://hephaistox.github.io/auto-opti/][documentation]] of each version. Runnable examples are in [[file:docs/examples/README.org][docs/examples/]].
 * Images

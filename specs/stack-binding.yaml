@@ -125,13 +125,11 @@ outils:
 
 # Chaîne de validation (« Commit validation », à chaque push), dans l'ordre
 chaineCI:
-  - { etape: pinAutoBuild, outil: "bb auto-build-pin",                             bloque: oui }
-  - { etape: lint,         outil: "bb lint -v",                                    bloque: oui }
-  - { etape: format,       outil: "bb format -v puis git status propre",           bloque: oui }
-  - { etape: tests,        outil: "bb gha (bb clj-test test-clj -v, puis bb cljs-node-test all -v, puis bb deps-used)", bloque: oui }
-  - { etape: informations, outil: "bb heph-info",                                  bloque: non }
-# Avant push, en local (bb bp) : format, lint, auto-build-pin, clj-test all, cljs-node-test all, examples (docs/examples/*.org) —
-# les exemples ne tournent pas en CI.
+  - { etape: lint,         outil: "bb lint, dans bb gha tests",                    bloque: oui }
+  - { etape: format,       outil: "bb format sans changement, dans bb gha",        bloque: oui }
+  - { etape: tests,        outil: "bb gha tests (bb clj-test test-clj -v, puis bb cljs-node-test all -v, puis bb deps-used)", bloque: oui }
+  - { etape: exemples,     outil: "bb gha examples (docs/examples/*.org), en parallèle", bloque: oui }
+# Avant push, en local (bb bp) : format, lint, tests Clojure.
 
 # Dépendances à jour pour main (« Dependencies up to date », sur les pull requests vers main et sur main)
 chaineMain:

@@ -608,7 +608,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     container ChaineCI :: "Workflows GitHub Actions du dépôt d'auto-opti ; fichiers copiés d'auto-build (ext_src.edn)"
         technology "GitHub Actions, Ubuntu, Java 21, Node.js" {
       // source: .github/workflows/commit_validation.yml
-      component ValidationDesCommits :: "Sur chaque push : lint, format vérifié, tests Clojure puis ClojureScript sous Node.js (bb gha)"
+      component ValidationDesCommits :: "Sur chaque push : bb gha, et rien d'autre (format, lint, tests Clojure et ClojureScript sous Node.js, exemples)"
           satisfies [REQ-NFR-014, REQ-NFR-015, REQ-NFR-016] {
         requires SuitesDeQualite
         requires GenerationAleatoire
