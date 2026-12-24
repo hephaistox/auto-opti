@@ -1615,10 +1615,10 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
   REQ-NFR-014 "Validation de chaque push" : event-driven
     source "AC-028-02 ; Constraint: Tâches assemblées par chaque projet ; .github/workflows/commit_validation.yml, .github/tool-versions.env"
     :: "Toute branche poussée est vérifiée avec des versions d'outils fixées hors des workflows (socle:REQ-CHD-012, socle:REQ-MAJ-008).
-        Les paquets npm sont ceux de package-lock.json. Seuls COMMERCIAL.md et LICENSE.md ne lancent rien : aucun contrôle
-        ne les lit, alors que les exemples de docs/ sont exécutés et que README.org tient la liste des images. bb gha donne le même résultat sur le poste
+        Les paquets npm sont ceux de package-lock.json. Tout commit est validé,
+        quels que soient les fichiers touchés. bb gha donne le même résultat sur le poste
         (auto-build:REQ-QUA-013) ; un nouveau push arrête la validation du précédent"
-    "Quand un commit qui ne change pas que les textes des licences est poussé sur une branche du dépôt d'auto-opti, la CI doit lancer
+    "Quand un commit est poussé sur une branche du dépôt d'auto-opti, la CI doit lancer
      bb gha, et rien d'autre (format, lint, tests Clojure et ClojureScript sous Node.js, dépendances inutiles,
      images absentes de la liste des ressources et, en parallèle, exemples de docs/examples), sur Ubuntu, avec Java, Node.js et
      chaque outil à la version fixée dans .github/tool-versions.env."
