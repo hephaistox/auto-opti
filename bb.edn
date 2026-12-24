@@ -1,14 +1,15 @@
-{:deps {com.github.hephaistox/auto-build {:git/sha "4a610d7653a1bb68c42d381ff65b267750427a8d"}}
+{:deps {com.github.hephaistox/auto-build {:git/sha "690dde51a2e7707e2f021f03571ce3747d2048f3"}}
  :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
              "maven-central" {:url "https://repo1.maven.org/maven2/"}}
  :paths []
  :tasks
  {:init (do
-          ;; Every internal consumer: each proves a version candidate on its main before the final version; read by
+          ;; Every internal consumer: each proves a version candidate on its main before the final version, but those set aside; read by
           ;; deploy, claude-ship and tidy
           (def release-consumers
             {:coordinate "com.github.hephaistox/auto-opti"
-             :consumers ["hephaistox/auto-sim" "hephaistox/auto-js"]})
+             :consumers ["hephaistox/auto-sim"]
+             :not-awaited {"hephaistox/auto-js" "set aside, see the README of the monorepo"}})
           ;; The path of a commit, read by claude-ship
           (def path
             {:kind :library

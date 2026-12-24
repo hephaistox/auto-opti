@@ -136,7 +136,7 @@ chaineCI:
 chaineMain:
   - { etape: dependances,    outil: "bb deps-check (pins Hephaistox sur leur main, aucun local, shadow-cljs, références au socle, registre specs/socle.edn)", bloque: "vers main seulement", exigences: "auto-build:REQ-MNT-001, auto-build:REQ-MNT-011" }
 
-# Publication (« Release », lancé à la main) : candidate <version>-rc.<n>, puis version finale sur le commit d'une candidate épinglée par auto-sim et auto-js
+# Publication (« Release », lancé à la main) : candidate <version>-rc.<n>, puis version finale sur le commit d'une candidate épinglée par auto-sim
 publication: { workflow: release.yml, outil: "bb vulns, bb deps-used, bb deploy, puis docs.yml", exigences: "socle:REQ-CHD-001, socle:REQ-BIB-008, socle:REQ-BIB-009, socle:REQ-BIB-010" }
 
 # Workflows périodiques
