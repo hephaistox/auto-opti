@@ -8,6 +8,7 @@
   Some `bucket` of a `tb-var` can be grouped in `bucket-aggregate`, note that this `bucket-aggregate` will be seen as the `bucket` of the newly created `tb-var`."
   (:require
    [auto-core.log                                     :as core-log]
+   [auto-core.schema                                  :as core-schema]
    [auto-opti                                         :as-alias opti]
    [auto-opti.tb-var.impl.aggregates                  :as opt-tb-aggregates]
    [auto-opti.tb-var.impl.aggregator                  :as opt-tb-aggregator]
@@ -18,6 +19,21 @@
    [auto-opti.tb-var.impl.var-cumulative              :as opt-tb-var-cumulative]
    [auto-opti.tb-var.impl.var-latest                  :as opt-tb-var-latest]
    [auto-opti.tb-var.protocol                         :as opt-tb-protocol]))
+
+(defn validate-default-value
+  "Returns `nil` when `default-value` can be the one of an additive or a cumulative `tb-var`, a number, the errors
+  otherwise."
+  [default-value]
+  (when-let [errors (core-schema/validate-data-humanize 'number? default-value)]
+    {:default-value errors}))
+
+(defn- build-numerical
+  "The `tb-var` built by `make` with the `storage` and the `default-value`, `nil` and a logged warning when it is refused."
+  [make storage default-value]
+  (if-let [error (validate-default-value default-value)]
+    (do (core-log/warn-data error "tb-var not built, see `auto-opti.tb-var/validate-default-value`")
+        nil)
+    (make storage default-value)))
 
 (defn tb-var-additive-deltas
   "Creates an `additive` `tb-var` storing the values with `deltas`.
@@ -31,8 +47,10 @@
 
   For instance, a production is additive, since a new production recorded in the same scenario-time is added to the previous auto-opti.tb-var.impl.additive.
 
-  This form is optimized for variables that has few values over the horizon, as it is storing only deltas, so only change in the value."
-  ([default-value] (opt-tb-var-additive/make (opt-tb-deltas/make) default-value))
+  This form is optimized for variables that has few values over the horizon, as it is storing only deltas, so only change in the value.
+
+  Returns nil and logs a warning when `default-value` is not a number, see [[validate-default-value]]."
+  ([default-value] (build-numerical opt-tb-var-additive/make (opt-tb-deltas/make) default-value))
   ([] (opt-tb-var-additive/make (opt-tb-deltas/make))))
 
 (defn tb-var-additive-contiguous
@@ -47,8 +65,11 @@
 
   For instance, a production is additive, since a new production recorded in the same scenario-time is added to the previous auto-opti.tb-var.impl.additive.
 
-  This form is optimized for variables that has values all over the horizon, as it is storing in contiguous data structure."
-  ([default-value] (opt-tb-var-additive/make (opt-tb-contiguous/make) default-value))
+  This form is optimized for variables that has values all over the horizon, as it is storing in contiguous data structure.
+
+  Returns nil and logs a warning when `default-value` is not a number, see [[validate-default-value]]."
+  ([default-value]
+   (build-numerical opt-tb-var-additive/make (opt-tb-contiguous/make) default-value))
   ([] (opt-tb-var-additive/make (opt-tb-contiguous/make))))
 
 (defn tb-var-latest-deltas
@@ -94,8 +115,10 @@
   Measuring in the order of the buckets only adds one total; a measure before the last measured bucket also updates the
   totals after it.
 
-  This form is optimized for variables that has few values over the horizon, as it is storing only the measured buckets."
-  ([default-value] (opt-tb-var-cumulative/make (opt-tb-deltas/make) default-value))
+  This form is optimized for variables that has few values over the horizon, as it is storing only the measured buckets.
+
+  Returns nil and logs a warning when `default-value` is not a number, see [[validate-default-value]]."
+  ([default-value] (build-numerical opt-tb-var-cumulative/make (opt-tb-deltas/make) default-value))
   ([] (tb-var-cumulative-deltas 0)))
 
 (defn tb-var-cumulative-contiguous
@@ -112,8 +135,11 @@
   totals after it.
 
   This form is optimized for variables that has values all over the horizon, as it is storing in contiguous data structure:
-  a bucket is read at once when it is measured, else after the buckets without measure just before it."
-  ([default-value] (opt-tb-var-cumulative/make (opt-tb-contiguous/make) default-value))
+  a bucket is read at once when it is measured, else after the buckets without measure just before it.
+
+  Returns nil and logs a warning when `default-value` is not a number, see [[validate-default-value]]."
+  ([default-value]
+   (build-numerical opt-tb-var-cumulative/make (opt-tb-contiguous/make) default-value))
   ([] (tb-var-cumulative-contiguous 0)))
 
 (defn default
@@ -167,8 +193,11 @@
 (defn tb-var-aggregated
   "Creates a `tb-var` using the `aggregator` to store the `values` with aggregateed `bucket`.
 
-  Returns nil and logs a warning when there is no `aggregator`, as when its aggregates are refused."
+  Returns nil and logs a warning when there is no `aggregator`, as when its aggregates are refused, or no `time-based`,
+  as when its default value is refused."
   [aggregator time-based]
-  (if aggregator
-    (opt-tb-var-aggregated/make time-based aggregator)
-    (do (core-log/warn-data {:error :no-aggregator} "aggregated tb-var not built") nil)))
+  (if-let [error (cond
+                   (nil? aggregator) :no-aggregator
+                   (nil? time-based) :no-tb-var)]
+    (do (core-log/warn-data {:error error} "aggregated tb-var not built") nil)
+    (opt-tb-var-aggregated/make time-based aggregator)))

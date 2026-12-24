@@ -1,5 +1,4 @@
-// Architecture d'auto-opti, extraite du code de la branche specy (2026-12-08) puis validée à la relecture (#14,
-// 2026-12-11).
+// Architecture d'auto-opti.
 // auto-opti n'est pas un service : c'est une bibliothèque chargée par les projets Hephaistox (deps.edn, :git/sha),
 // dans leur processus — JVM pour les traitements et les tests, JavaScript dans le navigateur et sous Node.js. Ses
 // composants s'appellent par fonction ; les technologies (xoroshiro128, kixi.stats, auto-core) sont atteintes par des
@@ -26,7 +25,7 @@
 //   nombres aléatoires communs et sous-flux (REQ-GRA-004, REQ-GRA-005), versions normale et debug, traces
 //   (REQ-EXE-007, REQ-EXE-008) ;
 // - non modélisées, dans auto-opti (décidé, ci-dessus) : REQ-EXE-003, REQ-EXE-009 à 012 ;
-// - tenue par une tâche de développement, hors de l'architecture : exemples exécutés par bb examples (REQ-NFR-013).
+// - tenue par une tâche de développement, hors de l'architecture : exemples exécutés par bb examples et guides-test (REQ-NFR-013).
 
 architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète et de simulation, identiques en Clojure et en ClojureScript" {
   requirements-source "auto_opti.sysreq"
@@ -50,7 +49,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     consumes MoteurDExecution
   }
   // source: ../auto_js/deps.edn, ../auto_js/src/cljc/auto_js/sim/{js,activity}.cljc, ../auto_js/src/cljc/auto_js/rendering/printer.cljc
-  // NOTE: auto-js requiert auto-opti.dstb, auto-opti.tb et auto-opti.prng/xoroshiro128, absents du code actuel
+  // NOTE: auto-js requiert auto-opti.dstb, auto-opti.tb et auto-opti.prng/xoroshiro128, absents du code
   //       (auto-js#26).
   externalSystem AutoJs :: "auto-js, simulation de job shop en JavaScript : générateur, lois, statistiques et variables temporelles" {
     consumes GenerationAleatoire
@@ -408,7 +407,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     interface VariablesTemporelles :: "auto-opti.tb-var : variables par tranche de temps, immuables"
         satisfies [REQ-VTB-001, REQ-VTB-002, REQ-VTB-004, REQ-VTB-005, REQ-VTB-006, REQ-VTB-007, REQ-VTB-008,
             REQ-VTB-009, REQ-VTB-013, REQ-VTB-014, REQ-VTB-015, REQ-VTB-016, REQ-VTB-017, REQ-VTB-018, REQ-VTB-019,
-            REQ-VTB-020, REQ-VTB-021, REQ-VTB-022, REQ-VTB-023, REQ-VTB-024] {
+            REQ-VTB-020, REQ-VTB-021, REQ-VTB-022, REQ-VTB-023, REQ-VTB-024, REQ-VTB-025] {
       safe additiveParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-additive-deltas"
       safe additiveContigue(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-additive-contiguous"
       safe derniereParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-latest-deltas"
@@ -419,6 +418,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       safe mesure(1: required VariableTemporelle variable, 2: required Tranche tranche) returns ValeurEdn :: "get-measure"
       safe mesures(1: required VariableTemporelle variable, 2: required list<Tranche> tranches) returns list<ValeurEdn> :: "get-measures"
       safe mesurer(1: required VariableTemporelle variable, 2: required Tranche tranche, 3: required ValeurEdn donnee) returns VariableTemporelle :: "measure, rend une nouvelle variable"
+      safe validerValeurParDefaut(1: required ValeurEdn valeurParDefaut) returns map<Nom, ValeurEdn> :: "validate-default-value : nil si une variable additive ou cumulée l'accepte"
       safe agregateur(1: required list<Agregat> agregats) returns Agregateur :: "aggregator"
       safe validerAgregats(1: required list<Agregat> agregats) returns map<Nom, ValeurEdn> :: "validate-aggregates : nil si valide"
       safe versTrancheAgregee(1: required Agregateur agregateur, 2: required Tranche tranche) returns Tranche :: "to-bucket-aggregate"
@@ -608,7 +608,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     container ChaineCI :: "Workflows GitHub Actions du dépôt d'auto-opti ; fichiers copiés d'auto-build (ext_src.edn)"
         technology "GitHub Actions, Ubuntu, Java 21, Node.js" {
       // source: .github/workflows/commit_validation.yml
-      component ValidationDesCommits :: "Sur chaque push : bb gha, et rien d'autre (format, lint, tests Clojure et ClojureScript sous Node.js, exemples)"
+      component ValidationDesCommits :: "Sur chaque push : bb gha, et rien d'autre (format, lint, tests Clojure et ClojureScript sous Node.js, exemples des guides compris, dépendances inutiles, images listées, exemples de docs/examples)"
           satisfies [REQ-NFR-014, REQ-NFR-015, REQ-NFR-016] {
         requires SuitesDeQualite
         requires GenerationAleatoire
@@ -617,7 +617,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         requires MesureDePerformance
       }
       // source: .github/workflows/vulnerabilities.yml, bb.edn (vulns)
-      component ControleDesVulnerabilites :: "vulnerabilities.yml, copié d'auto-build : bb vulns à chaque push et chaque matin ; un échec sur main lance « Dependencies » en correctif de sécurité"
+      component ControleDesVulnerabilites :: "vulnerabilities.yml, copié d'auto-build : bb vulns à chaque push et chaque matin ; étapes tierces comprises ; un échec sur main, ou la faille d'un outil corrigeable, lance « Dependencies » en correctif de sécurité"
       // source: bb.edn (deploy, auto-build.tasks.deploy)
       component PublicationParEtiquette :: "bb deploy : étiquette de version posée sur un commit de main validé par Commit validation, poussée sur GitHub" {
         requires PublicationDeBibliotheque
@@ -673,9 +673,9 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     connect AutoSim -> PortDExecution.MoteurDExecution over "Appel de fonction (à construire, #33, auto-sim#39)" sync
     // source: ../auto_js/src/cljc/auto_js/sim/{js,activity}.cljc, ../auto_js/src/cljc/auto_js/rendering/printer.cljc
     connect AutoJs -> Generateurs.GenerationAleatoire over "Appel de fonction" sync
-    connect AutoJs -> Lois.LoisDeProbabilite over "Appel de fonction (ancien nom auto-opti.dstb)" sync
+    connect AutoJs -> Lois.LoisDeProbabilite over "Appel de fonction (espace de noms auto-opti.dstb, absent du code : auto-js#26)" sync
     connect AutoJs -> Echantillons.Statistiques over "Appel de fonction" sync
-    connect AutoJs -> VariablesParTranche.VariablesTemporelles over "Appel de fonction (ancien nom auto-opti.tb)" sync
+    connect AutoJs -> VariablesParTranche.VariablesTemporelles over "Appel de fonction (espace de noms auto-opti.tb, absent du code : auto-js#26)" sync
 
     // source: src/cljc/auto_opti/prng.cljc (prng-registry, conditionnelles de lecture)
     connect Generateurs.GenerateurAvecEtat -> GenerateursPortables.GenerateurAvecEtat over "Registre :xoroshiro128, :built-in" sync

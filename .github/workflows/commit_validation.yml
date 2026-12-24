@@ -2,13 +2,13 @@ name: Commit validation
 # Runs `bb gha`, and nothing else: a new check is added there, never here, so the same ones run on the developer's
 # computer (auto-build:REQ-QUA-013). Validated once per commit: a branch moved by a fast-forward keeps the validation of its commit.
 on:
-  # By hand: before a version, on a commit changing texts only. By « Dependencies » and « Dependabot merge » too, whose
-  # pushes trigger no workflow
+  # By hand: before a version, on a commit changing the licence texts only. By « Dependencies » and « Dependabot
+  # merge » too, whose pushes trigger no workflow
   workflow_dispatch:
   push:
     branches: ['**', '!gh-pages']
-    # Texts only: nothing to validate
-    paths-ignore: ['**.md', '**.org', 'docs/**']
+    # The only texts no check reads: the examples of docs/ are run (socle:REQ-LIV-009), `bb resources` reads README.org
+    paths-ignore: ['COMMERCIAL.md', 'LICENSE.md']
 concurrency:
   # A new push stops the validation of the former one
   group: validation-${{ github.ref }}
@@ -55,6 +55,23 @@ jobs:
           bb: ${{ env.BB_VERSION }}
           clj-kondo: ${{ env.CLJ_KONDO_VERSION }}
           zprint: ${{ env.ZPRINT_VERSION }}
+      - name: Install node
+        # Runs shadow-cljs and the ClojureScript tests, in the part « tests » only (socle:REQ-CHD-012)
+        if: matrix.part == 'tests'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install the npm packages
+        # Those of package-lock.json, so npx runs the shadow-cljs fixed there (socle:REQ-CHD-012); a refused download is
+        # tried again 30 then 60 s later (socle:REQ-CHD-011)
+        if: matrix.part == 'tests'
+        run: |
+          for attempt in 1 2 3; do
+            npm ci --no-audit --no-fund && exit 0
+            [ "$attempt" = 3 ] && exit 1
+            echo "::warning::The npm packages could not be fetched, tried again in $((attempt * 30)) s"
+            sleep $((attempt * 30))
+          done
       - name: Dependencies of bb
         # The first bb call fetches what bb.edn declares (auto-build in a project): a source that refuses it
         # is tried again 30 then 60 s later (socle:REQ-CHD-011)

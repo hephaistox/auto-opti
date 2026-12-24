@@ -1,5 +1,4 @@
-// Modèle de domaine d'auto-opti, extrait du code existant (2026-12-08) puis validé à la relecture
-// (#14, 2026-12-11).
+// Modèle de domaine d'auto-opti.
 // auto-opti est une bibliothèque, pas un service : ses briques sont des fonctions et des enregistrements Clojure
 // (cljc), appelés dans le processus de l'utilisateur, sur la JVM comme en JavaScript. Il n'y a donc ni commande, ni
 // événement, ni dépôt : le comportement est porté par des opérations internes de valeurs, d'une entité et de
@@ -284,7 +283,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           tirer() : Tirage :: "Une valeur suivant la loi : un nombre, ou une catégorie pour categorical [draw]" {
             unsafe
             // NOTE: normal et normalInteger (Box-Muller) consomment deux uniformes par tirage et jettent la
-            // seconde valeur — ni réserve ni saut du générateur (décision 2026-12-10, corrige #62).
+            // seconde valeur — ni réserve ni saut du générateur.
             // NOTE: une loi categorical renvoie une catégorie, pas un nombre ; rien si la somme des poids est nulle.
           }
           tirages(n: int) : list<Tirage> :: "n tirages successifs ; nombres, ou catégories pour categorical [draws]" {
@@ -889,8 +888,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           }
           defaut() : Mesure :: "[default]" {
             safe
-            // NOTE: sur une variable agrégée, l'appel est défaillant (il applique le protocole lui-même à la
-            // variable interne) et n'est pas testé.
+            // NOTE: sur une variable agrégée, celle de la variable interne.
           }
         }
         invariants {
@@ -898,6 +896,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             if semantique = agregee { agregateur is defined }
             enforcement rejection
           }
+          // NOTE: la valeur par défaut d'une variable additive ou cumulée est un nombre, vérifié à la construction
+          // (REQ-VTB-025) ; le contenu d'une Mesure est hors du modèle.
         }
         // NOTE: tranche (bucket) = entier naturel qui représente le temps dans la simulation.
       }
@@ -912,6 +912,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             safe
           }
           creerAgregateur(agregats: list<Agregat>) : Agregateur :: "Trie les agrégats, applique les valeurs par défaut et complète les tranches de fin [aggregator]" {
+            safe
+          }
+          validerValeurParDefaut(valeurParDefaut: Mesure) : string :: "Rien si elle convient à une variable additive ou cumulée, un nombre, sinon les erreurs Malli [validate-default-value]" {
             safe
           }
           validerAgregats(agregats: list<Agregat>) : string :: "Rien si valides, sinon les erreurs Malli [validate-aggregates]" {

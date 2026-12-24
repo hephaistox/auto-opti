@@ -59,7 +59,7 @@ Optimization should be possible in all platform and return the same results as f
 
 ### Decision
 
-The configuration of a brick (model, parameters, registry entry) is checked once, by its dedicated validation function (`valid-eval` and `valid-pars`, `valid-crit-comp`, `valid-prng`, `valid-distribution`...), called by the function that builds it (`eval-map`, `crit-comp-fn`, `prng`, `distribution`...). What is built trusts its configuration and does not check it again.
+The configuration of a brick (model, parameters, registry entry) is checked once, by its dedicated validation function (`valid-eval` and `valid-pars`, `valid-crit-comp`, `valid-prng`, `valid-distribution`, `validate-default-value`...), called by the function that builds it (`eval-map`, `crit-comp-fn`, `prng`, `distribution`...). What is built trusts its configuration and does not check it again.
 
 ### Rationale
 

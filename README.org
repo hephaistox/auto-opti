@@ -51,13 +51,14 @@ The specifications live in =specs/= (=auto_opti.prd=, =.sysreq=, =.domain=, =.ar
 | =bb vulns=             | Fail on a dependency with a known critical or high vulnerability                          |
 | =bb deps-check=        | Pins, conformity registry to the socle (=specs/socle.edn=)                                |
 | =bb deps-used=         | Fail on a delivered dependency the code does not use                                      |
+| =bb resources=         | Fail on an image not listed with its licence in this README                               |
 | =bb socle=             | Requirements of the socle left to classify                                                |
 | =bb tidy=              | Check nothing is left behind once a work is over                                          |
 | =bb docs=              | Generate the API documentation (codox)                                                    |
 
-« Commit validation » runs =bb gha= on each push, and nothing else: a new test is added to that task. Its two parts run side by side: =tests= (format, lint, Clojure and ClojureScript tests, no unused dependency) and =examples=. A change of texts only starts no validation, a new push stops the former one.
+« Commit validation » runs =bb gha= on each push, and nothing else: a new test is added to that task. Its two parts run side by side: =tests= (format, lint, Clojure and ClojureScript tests, examples of the guides =docs/codox/*.md= included, no unused dependency, no image missing from the list below) and =examples= (those of =docs/examples/*.org=). A change of the documentation alone runs them too; only =COMMERCIAL.md= and =LICENSE.md= start no validation. A new push stops the former one.
 
-A version is published by the « Release » workflow only (=bb claude-release -t <version> -m "..."=): a candidate =<version>-rc.<n>= first, once nothing blocks it on GitHub (no stray branch, pull request nor issue labelled « bloquant », the workflows green), then =<version>= on the commit of a candidate, once auto-sim pins it on its validated =main=.
+A version is published by the « Release » workflow only (=bb claude-release -t <version> -m "..."=): a candidate =<version>-rc.<n>= first, once nothing blocks it on GitHub (no stray branch, pull request nor issue labelled « bloquant », the workflows green), then =<version>= on the commit of a candidate, once every internal consumer pins it on its validated =main=: auto-sim and auto-js, declared in =bb.edn= (=release-consumers=).
 * Documentation
 The guides are in [[file:docs/codox/home.md][docs/codox/]], published with the API and the specifications in the [[https://hephaistox.github.io/auto-opti/][documentation]] of each version. Runnable examples are in [[file:docs/examples/README.org][docs/examples/]].
 * Images

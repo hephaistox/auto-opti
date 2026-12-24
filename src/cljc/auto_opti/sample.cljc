@@ -49,8 +49,8 @@
 (defn n "Returns the number of elements in the sample" [coll] (count coll))
 
 (defn erf
-  "Error function of `x`, the one of `auto-opti.maths.gamma/erf` (Chebyshev approximation, far below the `1.5e-7`
-  maximum error of the Abramowitz and Stegun 7.1.26 polynomial it replaces)."
+  "Error function of `x`, the one of `auto-opti.maths.gamma/erf` (Chebyshev approximation), with an error far below
+  `1.5e-7`."
   [x]
   (opt-maths-gamma/erf x))
 

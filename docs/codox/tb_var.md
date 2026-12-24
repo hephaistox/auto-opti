@@ -65,6 +65,7 @@ Data that are additive over buckets:
 - If a value is set to an empty bucket, the value is replacing the `default-value`.
 - If a value is already stored in that bucket, it will be added to the existing value.
 - The values should be numerical (they should support `+`).
+- A `default-value` that is not a number builds no variable: `nil` is returned with a logged warning, and `validate-default-value` tells why.
 
   For instance, a production is additive, since a new production recorded in the same scenario-time is added to the previous one.
 

@@ -116,7 +116,23 @@
   (is (nil? (sut/tb-var-aggregated (sut/aggregator [#::opti{:start-bucket 3
                                                             :end-bucket 3}])
                                    (sut/tb-var-additive-deltas)))
-      "Refused aggregates build no variable"))
+      "Refused aggregates build no variable")
+  (is (nil? (sut/tb-var-aggregated (sut/aggregator [#::opti{:start-bucket 0
+                                                            :step 7}])
+                                   (sut/tb-var-additive-deltas "0")))
+      "A refused variable is not aggregated"))
+
+(deftest default-value-refused-test
+  (doseq [build [sut/tb-var-additive-deltas
+                 sut/tb-var-additive-contiguous
+                 sut/tb-var-cumulative-deltas
+                 sut/tb-var-cumulative-contiguous]
+          default-value ["0" :zero nil [0]]]
+    (is (nil? (build default-value)) "A default value that can't be added builds no variable"))
+  (is (= ["should be a number"]
+         (-> (sut/validate-default-value "0")
+             (get-in [:default-value :error]))))
+  (is (every? nil? (map sut/validate-default-value [0 -666 1.5]))))
 
 (deftest tb-var-cumulative-test
   (doseq [tb [(sut/tb-var-cumulative-deltas)

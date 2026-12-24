@@ -2,7 +2,7 @@
 // Les fonctionnalités qui décrivent l'existant ont le statut delivered ; un commentaire « À construire », avec son
 // issue, précède les histoires qui n'ont pas encore de code. Ce qui vient d'une source la cite ; ce qui est proposé, sans source,
 // porte la mention « proposé » pour la relecture (#14).
-// Sources : code et tests de la branche specy, guides du projet (docs/codox, dont design_decisions.md), tasks.org,
+// Sources : code et tests, guides du projet (docs/codox, dont design_decisions.md), tasks.org,
 // wiki hephaistox (home.org, design/Automaton-conception-fr.md, design/Automaton-licences-fr.md, design/adr.org),
 // socle commun (dépôt hephaistox/socle, socle_commun.sysreq), issues #12 et #25 à #38 avec leurs décisions du 2026-12-08,
 // rétro-spécification de l'issue #12 (auto_opti.sysreq ; écarts devenus des issues GitHub, label « écart »).
@@ -397,7 +397,7 @@ product "auto-opti" {
           AC-007-04 "La fonction d'erreur s'approche à 1,5·10^-7 près"
         }
       }
-      // Réalisé (#98, #99) ; pour auto-sim US-042
+      // Pour auto-sim US-042 (#98, #99)
       US-054 "En tant que développeur d'auto-sim, je veux estimer une moyenne et son intervalle de confiance, en ligne
               ou à partir de comptes, afin que ni le moteur ni un démonstrateur ne refassent ce calcul." {
         acceptance-criteria {
@@ -507,7 +507,7 @@ product "auto-opti" {
           AC-011-06 "Le support de la fonction de suivi (observation et arrêt en cours) dépend de la technologie : certaines évaluations ne sont pas interruptibles (p. ex. certains solveurs de programmation linéaire) ; chaque évaluation déclare, en métadonnée, si elle le permet"
         }
       }
-      // Réalisé : AC-012-04 (#101)
+      // AC-012-04 : #101
       US-012 "En tant qu'assembleur, je veux un exemple d'évaluation qui tourne,
               afin de comprendre le contrat d'une évaluation." {
         acceptance-criteria {
@@ -592,6 +592,7 @@ product "auto-opti" {
           AC-018-03 "Une variable additive ajoute chaque mesure à la valeur de la tranche ; une tranche vide vaut la valeur par défaut, 0 à défaut"
           AC-018-04 "Une variable à dernière valeur rend la dernière mesure jusqu'à la tranche mesurée suivante, quel que soit l'ordre d'enregistrement ; avant toute mesure, la valeur par défaut"
           AC-018-05 "Plusieurs tranches se lisent en un appel, une valeur par tranche demandée"
+          AC-018-06 "Définie avec une valeur par défaut qui n'est pas un nombre, une variable additive ou cumulée ne se construit pas et rend nil + un avertissement (règle générale) ; une fonction de validation dédiée rend le refus décrit"
         }
       }
       US-019 "En tant que développeur, je veux choisir le stockage selon la variable,
@@ -609,7 +610,7 @@ product "auto-opti" {
           AC-020-04 "Une variable agrégée enregistre et lit à la tranche agrégée, ignore une mesure hors agrégat et hérite de la valeur par défaut de la variable enveloppée"
         }
       }
-      // Réalisé (#100) ; pour auto-sim (démonstrateur π)
+      // Pour auto-sim, démonstrateur π (#100)
       US-055 "En tant que développeur d'auto-sim, je veux une variable cumulée, afin de lire en temps constant, à toute
               tranche, le total des mesures enregistrées jusqu'à elle (p. ex. le nombre de fléchettes vertes du
               démonstrateur π)." {
@@ -706,8 +707,8 @@ product "auto-opti" {
     advances "Reproductibilité des tirages"
     tested-by "Des graines par adresse rendent une expérience rejouable"
     stories {
-      // Réalisé pour R1, dont auto-sim a besoin (auto-sim#40) : AC-025-01 à AC-025-03. À construire ensuite
-      // (#31) : AC-025-04 et AC-025-05.
+      // AC-025-01 à AC-025-03 : pour R1, dont auto-sim a besoin (auto-sim#40). À construire (#31) : AC-025-04 et
+      // AC-025-05.
       US-025 "En tant qu'assembleur, je veux que chaque tâche tire sa graine de son adresse,
               afin de rejouer et de paralléliser sans changer les résultats." {
         acceptance-criteria {
@@ -794,7 +795,7 @@ product "auto-opti" {
     stories {
       US-028 "En tant que développeur, je veux que les exemples et les tests vérifient la bibliothèque à chaque push." {
         acceptance-criteria {
-          AC-028-01 "Les exemples de docs/examples s'exécutent ; un bloc qui échoue ou dont la sortie diffère du résultat consigné fait échouer la commande"
+          AC-028-01 "Les exemples de docs/examples et des guides de docs/codox s'exécutent, à chaque push, même quand la documentation change seule ; un bloc qui échoue ou dont la sortie diffère du résultat consigné fait échouer la commande"
           AC-028-02 "Chaque push lance le lint, la vérification du format et les tests Clojure et ClojureScript sous Node.js, sur Ubuntu avec Java 21"
           AC-028-03 "Chaque espace de noms cljc a des tests lancés en Clojure et sous Node.js"
         }
@@ -1265,7 +1266,8 @@ product "auto-opti" {
                de vulnérabilité publiée critique ou haute (socle:REQ-SEC-014). Transposées à une bibliothèque (proposé),
                les règles de livraison minimale valent pour ce qu'auto-opti transmet à ses consommateurs : aucune
                dépendance d'exécution inutile (socle:REQ-LIV-003) et aucune aide de test livrée dans les sources (socle:REQ-LIV-001,
-               #79). Les autres exigences du socle visent les applications : auto-opti ne l'adopte pas"
+               #79). auto-opti adopte socle_bibliotheque.sysreq, qui inclut socle_depot.sysreq : son registre
+               specs/socle.edn classe chacune de leurs exigences"
     source organizational
     constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-016", "FEAT-014"
   }

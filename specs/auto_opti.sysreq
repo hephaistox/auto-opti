@@ -1,5 +1,5 @@
 // auto-opti — Exigences système
-// Exigences extraites du code existant (branche specy) puis validées à la relecture (#14, 2026-12-11) : code, tests, exemples exécutables, guides du projet, document
+// Exigences tirées du code, des tests, des exemples exécutables, des guides du projet, du document
 // de conception d'Automaton et issues GitHub #25 à #38. Chaque source commence par le critère d'acceptation (AC-…) ou
 // la contrainte (Constraint: …) d'auto_opti.prd que l'exigence réalise, éventuellement la question ouverte du PRD qui
 // la concerne, puis la source d'origine : code (fichier:fonction), tests, guides ou issues.
@@ -43,7 +43,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
   REQ-PRN-003 "Graine par défaut fixe" : state-driven
     depends-on REQ-PRN-001
     source "AC-001-02 ; src/cljc/auto_opti/prng.cljc:prng ; test: test/unit/cljc/auto_opti/prng_test.cljc:prng-test"
-    :: "Décision (2026-12-10) : la graine fixe est conservée comme racine reproductible de la dérivation par adresse. La
+    :: "La graine fixe est la racine reproductible de la dérivation par adresse. La
         docstring du namespace signale le piège partout où l'unicité est supposée, et son usage est journalisé (warn)"
     "Tant que la map de paramètres ne donne aucune graine, auto-opti doit utiliser la graine fixe
      54b9758a-906f-4ec9-b1eb-1efef7f67e3b, de sorte que deux générateurs construits sans graine produisent la même
@@ -233,7 +233,8 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
 
   REQ-PRN-024 "Générateur de la plateforme" : optional
     source "AC-002-05 ; src/cljc/auto_opti/prng/impl/built_in.cljc:Builtin ; docs/codox/prng.md"
-    :: "Comparer au générateur natif ; il n'a pas de graine, ses résultats changent à chaque exécution"
+    :: "Comparer au générateur natif ; il n'a pas de graine, ses résultats changent à chaque exécution. Dérogation à
+        socle:REQ-BIB-015 : c'est le seul générateur sans graine, et l'utilisateur doit le nommer pour l'avoir"
     "Là où l'utilisateur choisit le générateur built-in, auto-opti doit tirer avec le générateur aléatoire de la
      plateforme, sans graine, et refuser par une erreur la duplication, la remise à zéro et la lecture de la graine."
     priority could
@@ -350,7 +351,7 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-014 "Loi normale" : ubiquitous
     source "AC-005-02 ; src/cljc/auto_opti/proba_dist/impl/normal.cljc:rand-normal, Normal ; test:
             test/unit/cljc/auto_opti/proba_dist/impl/normal_test.cljc"
-    :: "Décision (2026-12-10) : Box-Muller tire deux doubles ; chaque tirage consomme deux uniformes et jette la seconde valeur — ni réserve ni saut du générateur (corrige #62)"
+    :: "Box-Muller tire deux doubles : garder la seconde valeur en réserve lierait un tirage au précédent (#62)"
     "auto-opti doit tirer la loi normal de paramètres location et scale par la méthode de Box-Muller, avec location
      pour médiane, et -∞ et +∞ pour minimum et maximum. Chaque tirage consomme deux uniformes et jette la seconde
      valeur, sans réserve ni saut du générateur."
@@ -478,7 +479,7 @@ requirements "Échantillons" scoped-to Echantillons {
   REQ-ECH-007 "Fonction d'erreur approchée" : ubiquitous
     source "AC-007-04 ; src/cljc/auto_opti/sample.cljc:erf ; src/cljc/auto_opti/maths/gamma.cljc:erf"
     :: "Une seule implémentation (#54) : sample/erf rend maths.gamma/erf, approximation de Tchebychev bien plus
-        précise que le polynôme d'Abramowitz et Stegun (7.1.26) qu'elle remplace"
+        précise que l'erreur maximale demandée"
     "auto-opti doit calculer une approximation de la fonction d'erreur erf avec une erreur maximale de 1,5·10^-7."
     priority could
 
@@ -1133,9 +1134,21 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     depends-on REQ-VTB-014
     source "AC-020-02 ; src/cljc/auto_opti/tb_var.cljc:tb-var-aggregated ; test:
             test/unit/cljc/auto_opti/tb_var_test.cljc:tb-var-aggregated-without-aggregator-test"
-    :: "Sans agrégateur, toute mesure serait perdue en silence"
-    "Si l'agrégateur d'une variable agrégée est absent, alors auto-opti doit ne pas construire la variable, rendre nil et
+    :: "Sans agrégateur, toute mesure serait perdue en silence ; sans variable interne, refusée à sa construction
+        (REQ-VTB-025), la première mesure lèverait une erreur"
+    "Si l'agrégateur ou la variable interne d'une variable agrégée est absent, alors auto-opti doit ne pas construire la variable, rendre nil et
      journaliser un avertissement."
+    priority must
+
+  REQ-VTB-025 "Valeur par défaut refusée" : unwanted
+    depends-on REQ-VTB-004, REQ-VTB-023
+    source "AC-018-06 ; Constraint: Valider à la construction, jamais à l'usage ; socle:REQ-BIB-005 ; src/cljc/auto_opti/tb_var.cljc:validate-default-value ; test:
+            test/unit/cljc/auto_opti/tb_var_test.cljc:default-value-refused-test"
+    :: "Une valeur qui ne s'additionne pas ne se verrait qu'à la première mesure, loin de l'erreur. Une variable à
+        dernière valeur accepte toute valeur : elle n'en fait aucun calcul"
+    "Si la valeur par défaut d'une variable additive ou cumulée n'est pas un nombre, alors auto-opti doit ne pas
+     construire la variable, rendre nil et journaliser un avertissement qui dit la valeur refusée et ce qui était
+     attendu."
     priority must
 
   REQ-VTB-023 "Variable cumulée" : event-driven
@@ -1234,8 +1247,7 @@ requirements "Optimiseurs" scoped-to Optimiseurs {
 }
 
 // -----------------------------------------------------------------------------
-// Graines par adresse — réalisées pour la graine de l'enfant et l'adresse (issue #31, 2026-12-17) ;
-// nombres aléatoires communs et sous-flux sans état restent à construire
+// Graines par adresse — à construire : nombres aléatoires communs et sous-flux sans état (issue #31)
 // -----------------------------------------------------------------------------
 
 requirements "Graines par adresse" scoped-to Graines {
@@ -1243,7 +1255,7 @@ requirements "Graines par adresse" scoped-to Graines {
 
   REQ-GRA-001 "Graine de l'enfant" : event-driven
     source "AC-025-01 ; issue #31 ; hephaistox.wiki/design/Automaton-conception-fr.md (Aléa et graines)"
-    :: "Réalisé (#31) : auto-opti.seed/child, finaliseur de SplitMix64 sur les deux moitiés de 64 bits de la graine
+    :: "auto-opti.seed/child : finaliseur de SplitMix64 sur les deux moitiés de 64 bits de la graine
         et k ; la graine enfant est construite de ses deux moitiés, sans chaîne intermédiaire (test: seed_test.cljc)"
     "Quand un utilisateur dérive la graine de l'enfant k d'une graine parente, auto-opti doit rendre le hachage de la
      graine parente et de k, identique bit à bit en Clojure et en ClojureScript."
@@ -1252,7 +1264,7 @@ requirements "Graines par adresse" scoped-to Graines {
   REQ-GRA-002 "Adresse déterministe" : ubiquitous
     depends-on REQ-GRA-001
     source "AC-025-02 ; issue #31"
-    :: "Réalisé (#31) : auto-opti.seed/at-address, l'enfant de l'enfant... le long du chemin. C'est la seule définition
+    :: "auto-opti.seed/at-address : l'enfant de l'enfant... le long du chemin. C'est la seule définition
         de l'adresse : auto-sim la cite sans la redéfinir (auto-sim#40)"
     "auto-opti doit construire l'adresse d'une tâche comme le chemin d'entiers naturels depuis la racine, la graine de
      l'expérience : un numéro par niveau que l'expérience utilise, dans l'ordre scénario, run d'optimisation,
@@ -1262,7 +1274,7 @@ requirements "Graines par adresse" scoped-to Graines {
   REQ-GRA-003 "Flux indépendants" : ubiquitous
     depends-on REQ-GRA-001
     source "AC-025-03 ; issue #31"
-    :: "Réalisé (#31) : khi-deux sur les premiers tirages de 10 000 enfants voisins, égalités entre voisins une fois
+    :: "Vérifié par un khi-deux sur les premiers tirages de 10 000 enfants voisins, et par des égalités entre voisins une fois
         sur dix (seed_test.cljc)"
     "auto-opti doit produire, pour des adresses distinctes, des flux de tirages statistiquement indépendants."
     priority must
@@ -1591,19 +1603,25 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority must
 
   REQ-NFR-013 "Exemples exécutables" : event-driven
-    source "AC-028-01 ; docs/examples/README.org ; bb.edn:examples"
-    :: "La documentation ne doit pas dériver du code"
-    "Quand les exemples de docs/examples sont lancés, auto-opti doit exécuter chaque bloc Clojure et échouer si un bloc
-     lève une erreur ou si sa sortie diffère du résultat consigné."
+    source "AC-028-01 ; socle:REQ-LIV-009 ; docs/examples/README.org ; bb.edn:examples ; test:
+            test/unit/clj/auto_opti/guides_test.clj:guides-examples-test"
+    :: "La documentation ne doit pas dériver du code. bb examples compare la sortie de chaque bloc de docs/examples à son
+        #+RESULTS: ; guides-test, la valeur de chaque bloc de docs/codox à celle écrite après =>"
+    "Quand un changement est poussé, même s'il ne touche que la documentation, la chaîne d'auto-opti doit exécuter chaque
+     bloc Clojure de docs/examples et des guides de docs/codox, et échouer si un bloc lève une erreur ou si son résultat
+     diffère de celui consigné."
     priority should
 
   REQ-NFR-014 "Validation de chaque push" : event-driven
     source "AC-028-02 ; Constraint: Tâches assemblées par chaque projet ; .github/workflows/commit_validation.yml, .github/tool-versions.env"
     :: "Toute branche poussée est vérifiée avec des versions d'outils fixées hors des workflows (socle:REQ-CHD-012, socle:REQ-MAJ-008).
-        bb gha donne le même résultat sur le poste (auto-build:REQ-QUA-013) ; un nouveau push arrête la validation du précédent"
-    "Quand un commit qui ne change pas que des textes est poussé sur une branche du dépôt d'auto-opti, la CI doit lancer
-     bb gha, et rien d'autre (format, lint, tests Clojure et ClojureScript sous Node.js, dépendances inutiles et, en
-     parallèle, exemples de la documentation), sur Ubuntu avec Java 21."
+        Les paquets npm sont ceux de package-lock.json. Seuls COMMERCIAL.md et LICENSE.md ne lancent rien : aucun contrôle
+        ne les lit, alors que les exemples de docs/ sont exécutés et que README.org tient la liste des images. bb gha donne le même résultat sur le poste
+        (auto-build:REQ-QUA-013) ; un nouveau push arrête la validation du précédent"
+    "Quand un commit qui ne change pas que les textes des licences est poussé sur une branche du dépôt d'auto-opti, la CI doit lancer
+     bb gha, et rien d'autre (format, lint, tests Clojure et ClojureScript sous Node.js, dépendances inutiles,
+     images absentes de la liste des ressources et, en parallèle, exemples de docs/examples), sur Ubuntu, avec Java, Node.js et
+     chaque outil à la version fixée dans .github/tool-versions.env."
     priority must
 
   REQ-NFR-015 "Espaces de noms cljc testés des deux côtés" : ubiquitous
