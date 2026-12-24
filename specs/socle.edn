@@ -186,14 +186,14 @@
     :preuve
     "Relecture du 2026-12-24 de src/ : journal, validation et recherche dans une map triée viennent d'auto-core (auto-core.log, auto-core.schema, auto-core.data.map), seule bibliothèque de l'organisation dont auto-opti dépend"
     :le "2026-12-24"
-    :lu "efa04c48422f"}
+    :lu "4f6a0b3f1c7b"}
    "REQ-COD-003"
    {:titre "Version locale suivie jusqu'à sa reprise"
-    :statut :tenue
-    :preuve
-    "Relecture du 2026-12-24 des fonctions de src/, comparées à celles d'auto-core : aucune n'est la version locale d'une fonction qui en relève, donc aucune issue de reprise"
+    :statut :sans-objet
+    :raison
+    "Aucune fonction écrite ici ne relève d'auto-core, seule bibliothèque de l'organisation dont auto-opti dépend (relecture de src/ du 2026-12-24) : pas de version locale à suivre"
     :le "2026-12-24"
-    :lu "ff8c512ca632"}
+    :lu "638070d39d9a"}
    "REQ-DPT-001"
    {:titre "Chaque changement vérifié"
     :statut :tenue
@@ -219,14 +219,14 @@
     :preuve
     "specs/socle.edn, relu le 2026-12-24 sur le socle 2b7e745 ; contrôlé à chaque push par bb deps-check (.github/workflows/deps_check.yml)"
     :le "2026-12-24"
-    :lu "bc22d03ddbeb"}
+    :lu "8ad7326104ae"}
    "REQ-DPT-005"
    {:titre "Dépôt propre en fin de travail"
     :statut :tenue
     :preuve
     "bb tidy contrôle chaque clause (test repo-state-test/findings-test d'auto-build) ; à lancer quand un travail est déclaré terminé"
     :le "2026-12-24"
-    :lu "ea545825bf1d"}
+    :lu "d1a68f39aea5"}
    "REQ-DPT-006"
    {:titre "Images livrées sans donnée personnelle cachée"
     :statut :tenue
@@ -282,14 +282,14 @@
     :preuve
     "bb tidy échoue tant qu'une issue, une pull request, une exigence à classer ou un écart reste (tests repo-state-test/findings-test et socle-registry-test/findings-test d'auto-build) ; à lancer en fin de travail"
     :le "2026-12-24"
-    :lu "ac49ba409f85"}
+    :lu "eeebf414c9b4"}
    "REQ-DPT-014"
    {:titre "Chaîne verte en fin de travail"
     :statut :tenue
     :preuve
     "bb tidy échoue quand la dernière exécution d'un workflow sur main n'a pas réussi (test repo-state-test/findings-test d'auto-build) ; à lancer en fin de travail"
     :le "2026-12-24"
-    :lu "d5939549943c"}
+    :lu "b45956a55856"}
    "REQ-DPT-015"
    {:titre "Une seule tâche pour les contrôles"
     :statut :tenue
@@ -456,8 +456,8 @@
     :statut :ecart
     :issue 119
     :raison
-    "Protection des envois (push protection) désactivée ; la recherche de secrets est active, sans alerte ouverte"
-    :le "2026-12-23"
+    "Protection des envois de GitHub (push protection) désactivée sur le dépôt ; bb claude-ship cherche déjà les secrets de forme connue avant l'envoi (auto-build, REQ-SHP-009)"
+    :le "2026-12-24"
     :lu "8fb0e5bc3d27"}
    "REQ-SEC-014"
    {:titre "Pas de dépendance vulnérable livrée"

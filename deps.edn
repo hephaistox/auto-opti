@@ -35,7 +35,7 @@
                          "-e"
                          ":benchmark"]}}
  :deps
- {com.github.hephaistox/auto-core {:git/sha "93d0ad2680e3615d9260bae6e5770654feed6a93"
+ {com.github.hephaistox/auto-core {:git/sha "028e1e1841e17356bda911e164feb03d28314e25"
                                    :hephaistox/dir "../auto_core"}
   kixi/stats {:mvn/version "0.5.9"}
   org.clojure/clojure {:mvn/version "1.12.8"}
