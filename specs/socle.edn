@@ -55,9 +55,9 @@
     "Version finale publiée seulement quand tous les consommateurs internes ont validé sa version candidate"
     :statut :tenue
     :preuve
-    "bb.edn, release-consumers, lu par bb deploy dans release.yml : version finale sur le commit d'une candidate, épinglé et validé par auto-sim et auto-js, les deux attendus (tests deploy-test/version-refusals-test et deploy-test/declaration-gaps-test d'auto-build)"
+    "bb.edn, release-consumers, lu par bb deploy dans release.yml : version finale sur le commit d'une candidate, épinglé et validé par auto-sim et auto-js sur leur main, les deux attendus (tests deploy-test/version-refusals-test et deploy-test/declaration-gaps-test d'auto-build)"
     :le "2026-12-24"
-    :lu "a85deb208885"}
+    :lu "77e617ad9a26"}
    "REQ-BIB-010"
    {:titre "Version égale à un commit validé"
     :statut :tenue
@@ -105,9 +105,9 @@
    {:titre "Consommateurs internes déclarés"
     :statut :tenue
     :preuve
-    "bb.edn, release-consumers : auto-sim et auto-js, tous deux attendus, intégrés sur main ; bb tidy cherche un consommateur non déclaré dans les dépôts de l'organisation (test deploy-test/declaration-gaps-test d'auto-build)"
+    "bb.edn, release-consumers : auto-sim et auto-js, tous deux attendus sur leur main ; bb tidy cherche un consommateur non déclaré dans les dépôts de l'organisation, aucun le 2026-12-24 (test deploy-test/declaration-gaps-test d'auto-build)"
     :le "2026-12-24"
-    :lu "b169d0a0fe67"}}
+    :lu "b6f1afd48da4"}}
   "socle_depot.sysreq"
   {"REQ-CHD-001"
    {:titre "Livraison par la chaîne seulement"
@@ -217,7 +217,7 @@
    {:titre "Conformité au socle tenue à jour"
     :statut :tenue
     :preuve
-    "specs/socle.edn, relu le 2026-12-24 sur le socle 4e92c33 ; contrôlé à chaque push par bb deps-check (.github/workflows/deps_check.yml)"
+    "specs/socle.edn, relu le 2026-12-24 sur le socle 2b7e745 ; contrôlé à chaque push par bb deps-check (.github/workflows/deps_check.yml)"
     :le "2026-12-24"
     :lu "bc22d03ddbeb"}
    "REQ-DPT-005"
@@ -374,6 +374,13 @@
     "bb gha, à chaque push, même de la seule documentation : bb examples pour docs/examples/*.org, et guides-test/guides-examples-test pour docs/codox/*.md ; sortie ou valeur comparée à celle écrite"
     :le "2026-12-24"
     :lu "4e6dacaf7698"}
+   "REQ-LIV-010"
+   {:titre "Parcours de livraison commun"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-24, face à la page « Du commit local à la production », section Bibliothèques : bb.edn (try, bp = format, lint, test, gha, deps-check, vulns, claude-ship avec {:kind :library}, claude-release), commit_validation.yml qui ne lance que bb gha, release.yml pour la candidate puis la finale, règle « Main » du dépôt ; claude-propagate et claude-promote se lancent hors du dépôt, comme la page le dit"
+    :le "2026-12-24"
+    :lu "2f87c9377b7a"}
    "REQ-MAJ-001"
    {:titre "Mise à jour des dépendances"
     :statut :tenue
