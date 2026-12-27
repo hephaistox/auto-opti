@@ -17,62 +17,25 @@
                               (-> (opt-prng-xoro/make seed)
                                   (sut/make 2 60)
                                   opt-distribution-prot/draw))))))
-  (testing "Uniform distribution returns elements in the range"
-    (is (= 31
-           (-> (opt-prng-xoro/make seed)
-               (sut/make 2 60)
-               opt-distribution-prot/median)))
-    (is (= #?(:clj 5/2
-              :cljs 2.5)
-           (-> (opt-prng-xoro/make seed)
-               (sut/make 2 3)
-               opt-distribution-prot/median))))
-  (testing "Test uniform cumulative"
-    (is (zero? (-> (opt-prng-xoro/make seed)
-                   (sut/make 3 12)
-                   (opt-distribution-prot/cumulative 3))))
-    (is (= #?(:clj 1/2
-              :cljs 0.5)
-           (-> (opt-prng-xoro/make seed)
-               (sut/make 3 13)
-               (opt-distribution-prot/cumulative 8))))
-    (is (= 1.0
-           (-> (opt-prng-xoro/make seed)
-               (sut/make 3 12)
-               (opt-distribution-prot/cumulative 12)))))
-  (testing "minimum"
-    (is (= 3
-           (-> (opt-prng-xoro/make seed)
-               (sut/make 3 12)
-               opt-distribution-prot/minimum))))
-  (testing "maximum is the greatest integer drawn, `b` is excluded"
-    (is (= 11
-           (-> (opt-prng-xoro/make seed)
-               (sut/make 3 12)
-               opt-distribution-prot/maximum))))
-  (testing "quantile"
-    (is (opt-maths/approx= 0.001
-                           4.8
-                           (-> (opt-prng-xoro/make seed)
-                               (sut/make 3 12)
-                               (opt-distribution-prot/quantile 0.2))))
-    (is (opt-maths/approx= 0.001
-                           7.5
-                           (-> (opt-prng-xoro/make seed)
-                               (sut/make 3 12)
-                               (opt-distribution-prot/quantile 0.5)))))
-  (testing "Test uniform interquartile"
-    (is (= 4.5
-           (-> (opt-prng-xoro/make seed)
-               (sut/make 3 12)
-               opt-distribution-prot/iqr))))
-  (testing "Test uniform interquartile"
-    (is (= {:iqr 4.5
-            :min 3
-            :q1 5.25
-            :median 7.5
-            :q3 9.75
-            :max 11}
-           (-> (opt-prng-xoro/make seed)
-               (sut/make 3 12)
-               opt-distribution-prot/summary)))))
+  (testing "The median is the smallest value reaching half of the draws"
+    (is (= 30 (opt-distribution-prot/median (sut/make (opt-prng-xoro/make seed) 2 60))))
+    (is (= 2 (opt-distribution-prot/median (sut/make (opt-prng-xoro/make seed) 2 3)))))
+  (let [d (sut/make (opt-prng-xoro/make seed) 1 7)]
+    (testing "The cumulative of a die: the share of the values up to `x`, included"
+      (is (every? true?
+                  (map #(opt-maths/approx= 1e-12 (/ %1 6.0) (opt-distribution-prot/cumulative d %2))
+                       [0 1 1 2 5 6 6]
+                       [0.9 1 1.5 2 5 6 7]))))
+    (testing "The quantiles of a die are values drawn"
+      (is (= [1 1 2 3 4 5 6 6]
+             (map #(opt-distribution-prot/quantile d %) [0 0.1 0.25 0.5 0.6 0.75 0.99 1]))))
+    (testing "minimum and maximum, `b` is excluded"
+      (is (= [1 6] [(opt-distribution-prot/minimum d) (opt-distribution-prot/maximum d)])))
+    (testing "Summary"
+      (is (= {:iqr 3
+              :min 1
+              :q1 2
+              :median 3
+              :q3 5
+              :max 6}
+             (opt-distribution-prot/summary d))))))

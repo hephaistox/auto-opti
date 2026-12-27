@@ -163,31 +163,25 @@
            drawn-and-expected
            (summary-facts d))))
 
-(def ^:private continuous-cumulative
-  "The laws of integers whose median, cumulative and quantiles are those of the law of real numbers."
-  #{:uniform-int :normal-integer :exponential-integer})
-
 (defn- integer-law
   [[dstb-name params]]
   (let [d (law dstb-name params)
         values (range (long (opt-dstb/quantile d 0.001)) (inc (long (opt-dstb/quantile d 0.999))))
         by-value (frequencies (map long (opt-dstb/draws d nb-draws)))
         title (law-title dstb-name params)]
-    (apply
-     svg/state
-     title
-     (frequencies-chart (str "Tirages de la loi " title " et la répartition annoncée")
-                        (for [v values]
-                          {:from (- v 0.5)
-                           :to (+ v 0.5)
-                           :drawn (/ (get by-value v 0) (double nb-draws))
-                           :expected (- (opt-dstb/cumulative d v) (opt-dstb/cumulative d (dec v)))
-                           :text v})
-                        (for [v (take-nth (inc (quot (count values) 12)) values)] [v v]))
-     drawn-and-expected
-     (cond-> (summary-facts d)
-       (continuous-cumulative dstb-name)
-       (conj ["répartition annoncée" "celle de la loi de nombres réels, pas des entiers tirés"])))))
+    (apply svg/state
+           title
+           (frequencies-chart (str "Tirages de la loi " title " et la répartition annoncée")
+                              (for [v values]
+                                {:from (- v 0.5)
+                                 :to (+ v 0.5)
+                                 :drawn (/ (get by-value v 0) (double nb-draws))
+                                 :expected (- (opt-dstb/cumulative d v)
+                                              (opt-dstb/cumulative d (dec v)))
+                                 :text v})
+                              (for [v (take-nth (inc (quot (count values) 12)) values)] [v v]))
+           drawn-and-expected
+           (summary-facts d))))
 
 (defn- expected-bars
   "A bar for each of the `named` values, `[text drawn expected]`, and a mark on what is expected."

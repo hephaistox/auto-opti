@@ -39,12 +39,12 @@
       "Is the median of exponential 2 is 0"))
 
 (deftest cumulative-test
-  (is (opt-maths/approx= 0.0001
-                         (-> (opt-prng-xoro/make uuid-stub)
-                             (sut/make 2.0)
-                             (opt-distribution-prot/cumulative 0.4))
-                         0.5506)
-      "Cumulative"))
+  (let [d (sut/make (opt-prng-xoro/make uuid-stub) 2.0)]
+    (is (opt-maths/approx= 1e-9 0.8646647168 (opt-distribution-prot/cumulative d 0))
+        "0 is drawn for the real numbers up to 1")
+    (is (= (opt-distribution-prot/cumulative d 0) (opt-distribution-prot/cumulative d 0.4))
+        "Nothing is drawn between two integers")
+    (is (zero? (opt-distribution-prot/cumulative d -1)) "Nothing is drawn below 0")))
 
 (deftest minimun-test
   (is (-> (sut/make (opt-prng-xoro/make uuid-stub) 2.0)
@@ -60,10 +60,9 @@
       "Maximum"))
 
 (deftest quantile-test
-  (is (double? (-> (opt-prng-xoro/make uuid-stub)
-                   (sut/make 2.0)
-                   (opt-distribution-prot/quantile 0.3)))
-      "Quantile"))
+  (let [d (sut/make (opt-prng-xoro/make uuid-stub) 0.3)]
+    (is (= [0 0 2 opt-maths/infinity] (map #(opt-distribution-prot/quantile d %) [0 0.1 0.5 1]))
+        "Quantiles are integers")))
 
 (def assembly-test-res
   {0 36185

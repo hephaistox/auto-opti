@@ -303,11 +303,14 @@ requirements "Lois de probabilité" scoped-to Lois {
 
   REQ-LOI-008 "Contrat d'une loi" : ubiquitous
     source "AC-004-05 ; src/cljc/auto_opti/proba_dist/distribution_protocol.cljc:Distribution ; issue #117 ; test:
-            test/unit/cljc/auto_opti/proba_dist/impl/kixi_stats_test.cljc:cumulative-test, bounds-test, bernoulli-test, vector-draws-test"
+            test/unit/cljc/auto_opti/proba_dist/impl/kixi_stats_test.cljc:cumulative-test, bounds-test, bernoulli-test, vector-draws-test ;
+            test/unit/cljc/auto_opti/properties_test.cljc ; issue #129"
     :: "Toute loi, fournie ou ajoutée, s'utilise de la même façon. Des vecteurs n'ont pas d'ordre : ni borne, ni quantile"
     "auto-opti doit offrir pour chaque loi un tirage, la médiane, la fonction de répartition, le minimum, le maximum
      et les quantiles, et rendre nil au lieu de ces cinq derniers pour une loi dont les tirages sont des vecteurs
-     (dirichlet, dirichlet-multinomial et multinomial)."
+     (dirichlet, dirichlet-multinomial et multinomial). La répartition en x est la probabilité de tirer une valeur
+     inférieure ou égale à x ; le quantile à p, la plus petite valeur dont la répartition atteint p, donc un entier pour
+     une loi d'entiers ; la médiane, le quantile à 0,5."
     priority must
 
   REQ-LOI-009 "Lois tirées par le générateur de la loi" : ubiquitous

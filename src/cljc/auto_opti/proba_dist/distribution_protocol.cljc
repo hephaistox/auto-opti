@@ -8,13 +8,23 @@
   (median [this]
    "Returns the median of the distribution.")
   (cumulative [this p]
-   "Returns the cumulative probability before `p`.")
+   "Returns the probability to draw a value less than or equal to `p`.")
   (minimum [this]
    "Minimum.")
   (maximum [this]
    "Maximum.")
   (quantile [this x]
-   "Returns the quantile of the distribution before `x`."))
+   "Returns the smallest value whose cumulative probability reaches `x`."))
+
+(defn first-reaching
+  "The smallest integer whose probability by the function `cumulative` reaches `p`: `k`, computed by a formula, or its
+  neighbour when the rounding of that formula missed it."
+  [cumulative p k]
+  (let [k (long k)]
+    (cond
+      (< (cumulative k) p) (inc k)
+      (>= (cumulative (dec k)) p) (dec k)
+      :else k)))
 
 (defn iqr
   "Returns the interquartile range of that `distribution`, `nil` when its quantiles are not numbers."

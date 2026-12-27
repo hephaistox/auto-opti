@@ -292,12 +292,12 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           mediane() : decimal :: "[median]" {
             safe
           }
-          repartition(x: decimal) : decimal :: "Probabilité cumulée jusqu'à x [cumulative]" {
+          repartition(x: decimal) : decimal :: "Probabilité de tirer une valeur inférieure ou égale à x [cumulative]" {
             safe
             // NOTE: pour categorical, x est une catégorie : somme des poids jusqu'à elle comprise, sur le poids total ;
             // rien pour une catégorie inconnue.
           }
-          quantile(p: decimal) : decimal :: "[quantile]" {
+          quantile(p: decimal) : decimal :: "Plus petite valeur dont la répartition atteint p [quantile]" {
             safe
             // NOTE: categorical renvoie une catégorie, choisie comme la médiane : quantile 0,5 = médiane.
             // NOTE: bernoulli renvoie un booléen, faux avant vrai ; dirichlet, dirichletMultinomial et multinomial, dont

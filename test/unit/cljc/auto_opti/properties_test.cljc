@@ -306,17 +306,33 @@
 
 (defspec req-loi-008-quantile-of-integers-is-the-first-reaching-the-probability-test
          300
+         (prop/for-all
+          [params
+           (gen/bind
+            (gen/elements
+             [:beta-binomial :binomial :exponential-integer :normal-integer :poisson :uniform-int])
+            #(gen-params % nil))
+           p
+           gen-probability]
+          (let [d (opt-dstb/distribution params)
+                q (opt-dstb/quantile d p)]
+            (and (int? q)
+                 (<= p (opt-dstb/cumulative d q))
+                 (< (opt-dstb/cumulative d (dec q)) p)
+                 (= (opt-dstb/median d) (opt-dstb/quantile d 0.5))))))
+
+(defspec req-loi-008-cumulative-of-integers-counts-the-draws-test
+         ;; 2000 draws: six standard deviations at most, 0.067
+         50
          (prop/for-all [params
-                        (gen/bind (gen/elements [:beta-binomial :binomial :poisson])
+                        (gen/bind (gen/elements [:exponential-integer :normal-integer :uniform-int])
                                   #(gen-params % nil))
                         p
                         gen-probability]
                        (let [d (opt-dstb/distribution params)
-                             q (opt-dstb/quantile d p)]
-                         (and (int? q)
-                              (<= p (opt-dstb/cumulative d q))
-                              (< (opt-dstb/cumulative d (dec q)) p)
-                              (= (opt-dstb/median d) (opt-dstb/quantile d 0.5))))))
+                             q (opt-dstb/quantile d p)
+                             drawn (count (filter #(<= % q) (opt-dstb/draws d 2000)))]
+                         (< (abs (- (/ drawn 2000.0) (opt-dstb/cumulative d q))) 0.07))))
 
 (defspec req-loi-013-uniform-int-draws-integers-test
          200

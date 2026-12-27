@@ -99,19 +99,19 @@
       "Draw returns an integer"))
 
 (deftest median-integer-test
-  (is (= 2.0
+  (is (= 1
          (-> (opt-prng-xoro/make uuid-stub)
              (sut/make-integer 2.0 3.0)
              opt-dstb/median))
-      "The median of a normal distribution is its mean"))
+      "Half of the real numbers are below 2, their integer part is 1 at most"))
 
 (deftest cumulative-integer-test
-  (is (opt-maths/approx= 0.0001
-                         (-> (opt-prng-xoro/make uuid-stub)
-                             (sut/make-integer 2.0 3.0)
-                             (opt-dstb/cumulative 3))
-                         0.6305)
-      "Cumulative"))
+  (let [d (sut/make-integer (opt-prng-xoro/make uuid-stub) 2.0 3.0)]
+    (is (every? true?
+                (map #(opt-maths/approx= 0.0001 %1 (opt-dstb/cumulative d %2))
+                     [0.1587 0.3694 0.5 0.7475 0.7475]
+                     [-1 0 1 3 3.5]))
+        "`3` is drawn up to 4, `0` from -1 to 1, `-1` up to -1")))
 
 (deftest minimun-integer-test
   (is (-> (opt-prng-xoro/make uuid-stub)
@@ -128,10 +128,10 @@
       "Maximum"))
 
 (deftest quantile-integer-test
-  (is (integer? (-> (opt-prng-xoro/make uuid-stub)
-                    (sut/make-integer 2.0 3.0)
-                    (opt-dstb/quantile 0.4)))
-      "Quantile"))
+  (let [d (sut/make-integer (opt-prng-xoro/make uuid-stub) 2.0 3.0)]
+    (is (= [opt-maths/negative-infinity -1 0 1 3 opt-maths/infinity]
+           (map #(opt-dstb/quantile d %) [0 0.1 0.3 0.4 0.7 1]))
+        "Quantiles are integers")))
 
 (def assembly-integer-test-res
   {192 8
