@@ -137,13 +137,13 @@ chaineMain:
   - { etape: dependances,    outil: "bb deps-check (pins Hephaistox sur leur main, aucun local, shadow-cljs, références au socle, registre specs/socle.edn)", bloque: "vers main seulement", exigences: "auto-build:REQ-MNT-001, auto-build:REQ-MNT-011" }
 
 # Publication (« Release », lancé par bb prod) : étiquette sur le commit courant de main, épinglé et validé par auto-sim
-publication: { workflow: release.yml, outil: "bb vulns, bb deps-used, bb deploy, puis docs.yml", exigences: "socle:REQ-CHD-001, socle:REQ-BIB-008, socle:REQ-BIB-009, socle:REQ-BIB-010" }
+publication: { workflow: release.yml, outil: "bb vulns, bb deps-used, bb deploy", exigences: "socle:REQ-CHD-001, socle:REQ-BIB-008, socle:REQ-BIB-009, socle:REQ-BIB-010" }
 
 # Workflows périodiques
 periodiques:
   dependances: { workflow: dependencies.yml, cadence: "hebdomadaire", outil: "bb deps (auto-build, antq)", fusion: "automatique si la validation réussit" }
   vulnerabilites: { workflow: vulnerabilities.yml, cadence: "à chaque push et chaque matin", outil: "bb vulns (auto-build : OSV.dev, npm audit ; dépendances, outils et étapes tierces) ; un échec sur main, ou la faille d'un outil corrigeable, lance dependencies.yml en correctif de sécurité", exigences: "socle:REQ-MAJ-004, socle:REQ-SEC-014" }
-  documentation: { workflow: docs.yml, cadence: "à chaque version publiée", outil: "bb docs (codox, specy) : gh-pages", exigences: "auto-build:REQ-DOC-010" }
+  documentation: { workflow: docs.yml, cadence: "à chaque commit validé de main", outil: "bb docs (codox, specy) : gh-pages", exigences: "auto-build:REQ-DOC-010" }
 
 # Publication : les consommateurs épinglent un commit de main par :git/sha (bb propagate depuis la racine du monorepo, auto-build:REQ-MNT-001)
 chainePublication:
