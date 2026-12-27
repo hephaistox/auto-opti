@@ -773,10 +773,10 @@ product "auto-opti" {
       US-045 "En tant qu'assembleur, je veux qu'une expérience soit un artefact immuable adressé
               par son contenu, afin de la rejouer à l'identique, sur n'importe quelle machine, longtemps après." {
         acceptance-criteria {
-          AC-045-01 "Un artefact d'expérience est une valeur EDN : les dépendances (versions figées par SHA Git), le code d'assemblage et les paramètres de l'expérience"
+          AC-045-01 "Un artefact d'expérience est une valeur EDN : les dépendances (versions figées par SHA Git), la map d'assemblage, qui nomme des éléments de registres, et les paramètres de l'expérience ; il ne contient aucun code"
           AC-045-02 "Son identifiant est le hachage d'une sérialisation canonique de son contenu (indépendante de l'ordre des clés des maps), identique bit à bit en Clojure et en ClojureScript"
           AC-045-03 "Cet identifiant est la racine des adresses : la graine de chaque tâche se dérive de lui puis de l'adresse (FEAT-011)"
-          AC-045-04 "auto-opti porte le format, le hachage canonique et la racine des adresses (cljc) ; le chargement du code d'un artefact par un worker (add-lib, Clojure 1.12, JVM seulement) relève de l'adaptateur distant du port d'exécution"
+          AC-045-04 "auto-opti porte le format, le hachage canonique et la racine des adresses (cljc) ; l'assemblage d'un artefact par un worker relève de l'adaptateur distant du port d'exécution : le worker n'utilise que les registres de son application et ne charge aucun code désigné par l'artefact"
           AC-045-05 "Un même artefact, chargé sur deux machines JVM 17 ou plus récentes, donne les mêmes résultats aux mêmes adresses (calcul flottant strict par défaut, JEP 306) ; l'identité entre JVM et JavaScript n'est pas promise au-delà des tirages"
         }
       }
@@ -1270,23 +1270,6 @@ product "auto-opti" {
                specs/socle.edn classe chacune de leurs exigences"
     source organizational
     constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-011", "FEAT-012", "FEAT-013", "FEAT-016", "FEAT-014"
-  }
-
-  // ---------------------------------------------------------------------------
-  // Registre des décisions — questions ouvertes
-  // ---------------------------------------------------------------------------
-
-  open-question "Chargement sécurisé du code d'un artefact" {
-    question "Comment un worker charge-t-il le code d'un artefact d'expérience sans exécuter du code arbitraire ?"
-    context "La conception prévoit load-string sur le code d'assemblage porté par l'artefact (#35) : tout émetteur
-             d'artefact exécute alors ce qu'il veut sur les workers. Piste (#88) : pas de load-string ; l'artefact est
-             une map qui assemble l'expérience par des noms d'éléments de registres. Les registres, ouverts, sont
-             complétés par le développeur de l'application (son niveau de sécurité) ; les utilisateurs n'écrivent
-             que des maps sans code."
-    owner "Anthony Caumond"
-    deadline 2027-01-31
-    status open
-    blocks "FEAT-012"
   }
 
   // ---------------------------------------------------------------------------

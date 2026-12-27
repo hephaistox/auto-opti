@@ -1370,10 +1370,12 @@ requirements "Exécution et traces" scoped-to Execution {
     priority could
 
   REQ-EXE-009 "Artefact d'expérience" : ubiquitous
-    source "AC-045-01 ; issue #35 ; hephaistox.wiki/design/Automaton-conception-fr.md (Artefact d'expérience)"
-    :: "À construire (issue #35) : une expérience immuable, rejouable longtemps après"
+    source "AC-045-01 ; issue #35 ; issue #88 ; hephaistox.wiki/design/Automaton-conception-fr.md (Artefact d'expérience)"
+    :: "À construire (issue #35) : une expérience immuable, rejouable longtemps après. Sécurité : un artefact qui porterait
+        du code laisserait son émetteur exécuter ce qu'il veut sur les workers"
     "auto-opti doit représenter une expérience par un artefact EDN immuable qui porte les dépendances (versions figées
-     par SHA Git), le code d'assemblage et les paramètres de l'expérience."
+     par SHA Git), la map d'assemblage, qui nomme des éléments de registres, et les paramètres de l'expérience, sans
+     aucun code."
     priority should
 
   REQ-EXE-010 "Hachage canonique de l'artefact" : ubiquitous
@@ -1394,8 +1396,8 @@ requirements "Exécution et traces" scoped-to Execution {
 
   REQ-EXE-012 "Mêmes résultats d'une machine à l'autre" : ubiquitous
     depends-on REQ-EXE-011
-    source "AC-045-04 ; AC-045-05 ; issue #35 ; question « Chargement sécurisé du code d'un artefact »"
-    :: "À construire (issue #35) : le chargement (add-lib, JVM seulement) relève de l'adaptateur distant ; flottants stricts par défaut depuis Java 17 (JEP 306)"
+    source "AC-045-04 ; AC-045-05 ; issue #35 ; issue #88"
+    :: "À construire (issue #35) : l'assemblage relève de l'adaptateur distant, à partir des seuls registres du worker ; flottants stricts par défaut depuis Java 17 (JEP 306)"
     "auto-opti doit rendre, pour un même artefact chargé par l'adaptateur distant sur deux machines JVM 17 ou plus
      récentes, les mêmes résultats aux mêmes adresses."
     priority should
