@@ -1276,17 +1276,6 @@ product "auto-opti" {
   // Registre des décisions — questions ouvertes
   // ---------------------------------------------------------------------------
 
-  open-question "Texte de la licence commerciale" {
-    question "Quels sont les termes de la licence commerciale d'auto-opti ?"
-    context "Le fond est décidé (grille des licences du 2026-12-08, contrainte « Double licence AGPL-3.0 et
-             commerciale ») et les fichiers du dépôt déclarent la double licence. COMMERCIAL.md n'en est que
-             l'annonce : son texte attend un juriste (#75)."
-    owner "Anthony Caumond"
-    deadline 2027-01-31
-    status open
-    blocks "FEAT-013"
-  }
-
   open-question "Chargement sécurisé du code d'un artefact" {
     question "Comment un worker charge-t-il le code d'un artefact d'expérience sans exécuter du code arbitraire ?"
     context "La conception prévoit load-string sur le code d'assemblage porté par l'artefact (#35) : tout émetteur

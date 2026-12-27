@@ -1638,7 +1638,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority should
 
   REQ-NFR-017 "Licence" : ubiquitous
-    source "AC-029-02 ; Constraint: Double licence AGPL-3.0 et commerciale ; question « Texte de la licence commerciale » ; issue #75 ; LICENSE.md ; COMMERCIAL.md ; package.json"
+    source "AC-029-02 ; Constraint: Double licence AGPL-3.0 et commerciale ; issue #75 ; LICENSE.md ; COMMERCIAL.md ; package.json"
     :: "auto-opti porte la valeur commerciale de l'écosystème : l'AGPL dissuade l'usage fermé, la licence commerciale
         le permet contre paiement (grille des licences Automaton). Vérifiée hors test : relecture de LICENSE.md,
         COMMERCIAL.md et package.json"
