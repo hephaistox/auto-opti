@@ -179,17 +179,16 @@
     :lu "34c241dc31b4"}
    "REQ-BWB-001"
    {:titre "Chaque fonctionnalité visible dans un catalogue"
-    :statut :ecart
-    :issue 127
-    :le "2026-12-26"
-    :lu "2732cb04d742"
+    :statut :tenue
+    :preuve
+    "env/portfolio/src/auto_opti/portfolio.clj, pages : six pages (lois, générateurs, échantillons, estimations, grandeurs datées, comparateurs), chaque fonctionnalité dans ses états ; bb portfolio les ouvre sans serveur ; bb portfolio-check, dans bb gha, échoue si une loi, un générateur ou un comparateur y manque et sur un défaut d'accessibilité (REQ-NFR-020)"
+    :le "2026-12-27"
     :avis {:verdict :accord
            :le "2026-12-26"
            :lu "739b2621b53e"}
-    :detail
-    "Aucun catalogue : les distributions et les échantillons, dont le résultat se dessine, ne se voient que dans les exemples de docs/"
     :raison
-    "bb portfolio ouvre le catalogue, rangé dans env/portfolio, sans application cliente ; bb portfolio-check, que bb gha lance à chaque envoi, le construit et ouvre chacune de ses pages dans un navigateur : une erreur ou un défaut d'accessibilité le fait échouer"}}
+    "bb portfolio ouvre le catalogue, rangé dans env/portfolio, sans application cliente ; bb portfolio-check, que bb gha lance à chaque envoi, le construit et ouvre chacune de ses pages dans un navigateur : une erreur ou un défaut d'accessibilité le fait échouer"
+    :lu "2732cb04d742"}}
   "socle_depot.sysreq"
   {"REQ-CHD-001"
    {:titre "Livraison par la chaîne seulement"

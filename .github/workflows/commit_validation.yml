@@ -78,15 +78,16 @@ jobs:
           clj-kondo: ${{ env.CLJ_KONDO_VERSION }}
           zprint: ${{ env.ZPRINT_VERSION }}
       - name: Install node
-        # Runs shadow-cljs and the ClojureScript tests, in the part « tests » only (socle:REQ-CHD-012)
-        if: steps.commit.outputs.accepted != 'true' && (matrix.part == 'tests')
+        # Runs shadow-cljs and the ClojureScript tests in the part « tests », the audit of the portfolio in the part
+        # « examples » (socle:REQ-CHD-012)
+        if: steps.commit.outputs.accepted != 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
       - name: Install the npm packages
         # Those of package-lock.json, so npx runs the shadow-cljs fixed there (socle:REQ-CHD-012); a refused download is
         # tried again 30 then 60 s later (socle:REQ-CHD-011)
-        if: steps.commit.outputs.accepted != 'true' && (matrix.part == 'tests')
+        if: steps.commit.outputs.accepted != 'true'
         run: |
           for attempt in 1 2 3; do
             npm ci --no-audit --no-fund && exit 0
@@ -125,6 +126,10 @@ jobs:
           mkdir -p ~/.local/bin
           cp "$RUNNER_TEMP/fd-v$FD_VERSION-x86_64-unknown-linux-musl/fd" ~/.local/bin/fd
           echo "$HOME/.local/bin" >> $GITHUB_PATH
+      - name: Install Chrome
+        # For the audit of the portfolio, at a fixed version (socle:REQ-CHD-012)
+        if: steps.commit.outputs.accepted != 'true' && (matrix.part == 'examples')
+        run: bash tools/ci-tools.sh chrome
       - name: bb gha ${{ matrix.part }}
         if: steps.commit.outputs.accepted != 'true'
         # A dependency source that refuses a download (429), fails (5xx) or does not answer is tried again, 30 then 60 s

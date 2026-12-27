@@ -10,4 +10,5 @@
                                            ".github/tool-versions.env"
                                            ".github/workflows/docs.yml"
                                            ".github/workflows/release.yml"
-                                           ".github/workflows/vulnerabilities.yml"]}}
+                                           ".github/workflows/vulnerabilities.yml"]}
+ com.github.hephaistox/auto-core {:files ["tools/audit.mjs" "tools/ci-tools.sh"]}}

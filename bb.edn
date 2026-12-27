@@ -118,16 +118,31 @@
                            "bb cljs-node-test all -v"
                            "bb deps-used"
                            "bb resources"]]
-                         ["examples" ["bb examples"]]]))}
+                         ["examples" ["bb examples" "bb portfolio-check"]]]))}
   la {:doc "Deliver the work: tested, validated on a branch, then on main, a release candidate"
       :requires [[auto-build.tasks.ship :as ship] [auto-build.echo :refer [level1-header]]]
       :task (exit (ship/ship level1-header "." path))}
   lint {:doc "Lint"
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
-        :task (-> (task-lint/lint level1-header ["src" "test"] "." (current-task))
-                  exit)}
+        :task (->
+                (task-lint/lint level1-header ["src" "test" "env/portfolio/src"] "." (current-task))
+                exit)}
   local {:doc "Try by hand, before delivering: a Clojure and ClojureScript REPL"
          :task (shell "bb repl")}
+  portfolio
+  {:doc
+   "Portfolio of the features whose result can be seen, each in its states: writes its pages, and opens them"
+   :requires [[babashka.fs :as fs]]
+   :task (do (shell "clojure -M:portfolio")
+             (shell (if (fs/which "open") "open" "xdg-open") "target/portfolio/index.html"))}
+  portfolio-check
+  {:doc
+   "Every page of the portfolio in a real Chrome: nothing missing nor impossible to draw, then its axe audit, light and dark, computer and phone"
+   :task
+   (do
+     (shell "clojure -M:portfolio")
+     (shell
+      "node tools/audit.mjs target/portfolio/audit.json target/audit-report.json --fail-on-threshold"))}
   prod
   {:doc
    "Release: `bb prod 1.2.3` tags the current commit of main, once every project using it runs it in production"

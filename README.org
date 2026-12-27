@@ -43,9 +43,11 @@ The specifications live in =specs/= (=auto_opti.prd=, =.sysreq=, =.domain=, =.ar
 | =bb cljs-node-test=    | ClojureScript tests on Node.js                                                            |
 | =bb cljs-browser-test= | ClojureScript tests in a real browser, by hand: the chain runs them on Node.js only       |
 | =bb examples=          | Run =docs/examples/*.org= and check their output                                          |
+| =bb portfolio=         | Features whose result can be seen, each in its states, in the browser                     |
+| =bb portfolio-check=   | Every page of the portfolio in Chrome, with its accessibility audit                       |
 | =bb gha=               | Every test, exactly what the CI runs                                                      |
 | =bb format=            | Format the sources with zprint                                                            |
-| =bb lint=              | Lint =src= and =test= with clj-kondo                                                      |
+| =bb lint=              | Lint =src=, =test= and the portfolio with clj-kondo                                       |
 | =bb repl=              | Clojure and ClojureScript REPL (nREPL port 7003)                                          |
 | =bb deps=              | Upgrade the auto-build pin and the Clojure dependencies                                   |
 | =bb vulns=             | Fail on a dependency with a known critical or high vulnerability                          |
@@ -56,7 +58,9 @@ The specifications live in =specs/= (=auto_opti.prd=, =.sysreq=, =.domain=, =.ar
 | =bb tidy=              | Check nothing is left behind once a work is over                                          |
 | =bb docs=              | Generate the API documentation (codox)                                                    |
 
-« Commit validation » runs =bb gha= on each push, and nothing else: a new test is added to that task. Its two parts run side by side: =tests= (format, lint, Clojure and ClojureScript tests, examples of the guides =docs/codox/*.md= included, no unused dependency, no image missing from the list below) and =examples= (those of =docs/examples/*.org=). Whatever the files changed, every commit is validated. A new push stops the former one.
+« Commit validation » runs =bb gha= on each push, and nothing else: a new test is added to that task. Its two parts run side by side: =tests= (format, lint, Clojure and ClojureScript tests, examples of the guides =docs/codox/*.md= included, no unused dependency, no image missing from the list below) and =examples= (those of =docs/examples/*.org=, and the portfolio, built then audited in Chrome). Whatever the files changed, every commit is validated. A new push stops the former one.
+
+The portfolio, =env/portfolio=, draws what the library computes: distributions, generators, samples, convergence of an estimation, time-based variables, comparators. A distribution, a generator or a comparator added to a registry must be added there too, or =bb portfolio-check= fails. It is not delivered.
 
 Every commit of =main= is a release candidate. A version is published by the « Release » workflow only, started by =bb prod <version>=: it tags the current commit of =main=, once nothing blocks it on GitHub (no stray branch, pull request nor issue labelled « bloquant », the workflows green) and once every internal consumer pins it on its validated =main=: auto-sim, declared in =bb.edn= (=release-consumers=).
 * Documentation

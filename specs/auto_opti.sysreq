@@ -1624,8 +1624,18 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
         (auto-build:REQ-QUA-013) ; un nouveau push arrête la validation du précédent"
     "Quand un commit est poussé sur une branche du dépôt d'auto-opti, la CI doit lancer
      bb gha, et rien d'autre (format, lint, tests Clojure et ClojureScript sous Node.js, dépendances inutiles,
-     images absentes de la liste des ressources et, en parallèle, exemples de docs/examples), sur Ubuntu, avec Java, Node.js et
+     images absentes de la liste des ressources et, en parallèle, exemples de docs/examples et portfolio), sur Ubuntu, avec Java, Node.js et
      chaque outil à la version fixée dans .github/tool-versions.env."
+    priority must
+
+  REQ-NFR-020 "Portfolio de démonstration" : ubiquitous
+    source "Constraint: Règles du socle applicables à une bibliothèque ; #127 ; env/portfolio ; bb.edn:portfolio, portfolio-check ; tools/audit.mjs"
+    :: "Application à auto-opti de socle:REQ-BWB-001. auto-opti ne dessine rien : le portfolio dessine ses résultats, chacun
+        dans ses états (peu ou beaucoup de tirages, une seule valeur, aucune, incomparable…), dans des pages sans serveur
+        ni JavaScript. Il n'est pas livré"
+    "auto-opti doit montrer dans un portfolio ses lois, ses générateurs, ses statistiques d'échantillon, la convergence
+     d'une estimation, ses grandeurs datées et ses comparateurs, et échouer à la validation si une entrée d'un de ces registres
+     y manque, si une valeur ne peut pas être dessinée ou si une page a un défaut d'accessibilité."
     priority must
 
   REQ-NFR-015 "Espaces de noms cljc testés des deux côtés" : ubiquitous
