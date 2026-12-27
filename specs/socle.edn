@@ -193,17 +193,16 @@
   "socle_depot.sysreq"
   {"REQ-CHD-001"
    {:titre "Livraison par la chaîne seulement"
-    :statut :ecart
-    :issue 125
-    :le "2026-12-26"
-    :lu "f7e5948b63a2"
+    :statut :tenue
+    :preuve
+    "Règle « Main » du dépôt GitHub : contrôles « clojure (tests) » et « clojure (examples) » de « Commit validation » exigés, administrateurs compris ; .github/workflows/release.yml, seul chemin de publication d'une version : bb deploy refuse hors de la chaîne et part de main (test deploy-test/version-refusals-test d'auto-build)"
+    :le "2026-12-27"
     :avis {:verdict :accord
            :le "2026-12-26"
            :lu "f5611d8d6a34"}
-    :detail
-    ".github/workflows/release.yml, seul chemin de publication : bb deploy refuse hors de la chaîne et part de main (test deploy-test/version-refusals-test d'auto-build)"
     :raison
-    "Bibliothèque ou outil : livrer, c'est amener sur main un commit vérifié, dont les autres projets dépendent dès lors, que ce soit écrit dans leur deps.edn ou non. GitHub y refuse un commit que « Commit validation » n'a pas vérifié"}
+    "Bibliothèque ou outil : livrer, c'est amener sur main un commit vérifié, dont les autres projets dépendent dès lors, que ce soit écrit dans leur deps.edn ou non. GitHub y refuse un commit que « Commit validation » n'a pas vérifié"
+    :lu "f7e5948b63a2"}
    "REQ-CHD-002"
    {:titre "Tests réussis avant de livrer"
     :statut :tenue
@@ -266,17 +265,16 @@
     :lu "e8034ad20dae"}
    "REQ-CHD-016"
    {:titre "Droits minimaux de la chaîne"
-    :statut :ecart
-    :issue 119
-    :le "2026-12-26"
-    :lu "07a60e6388bc"
+    :statut :tenue
+    :preuve
+    "Réglage du dépôt, relu le 2026-12-27 : jeton de la chaîne en lecture seule par défaut ; chaque job de .github/workflows/ déclare ses droits"
+    :le "2026-12-27"
     :avis {:verdict :accord
            :le "2026-12-26"
            :lu "ad091c7efb54"}
-    :detail
-    "Réglage du dépôt : le jeton de la chaîne a le droit d'écrire par défaut ; chaque job déclare déjà ses droits"
     :raison
-    "Le réglage du dépôt donne au jeton de la chaîne la lecture seule par défaut ; les workflows déclarent les droits de leurs tâches"}
+    "Le réglage du dépôt donne au jeton de la chaîne la lecture seule par défaut ; les workflows déclarent les droits de leurs tâches"
+    :lu "07a60e6388bc"}
    "REQ-CHD-018"
    {:titre "Outil téléchargé contrôlé par son empreinte"
     :statut :tenue
@@ -428,17 +426,16 @@
     :lu "e9140f6a603f"}
    "REQ-DPT-009"
    {:titre "Branche d'intégration protégée"
-    :statut :ecart
-    :issue 125
-    :le "2026-12-26"
-    :lu "c348861d803a"
+    :statut :tenue
+    :preuve
+    "Règle « Main » du dépôt GitHub, relue le 2026-12-27, active, sans exception : ni suppression ni réécriture, contrôles « clojure (tests) » et « clojure (examples) » exigés"
+    :le "2026-12-27"
     :avis {:verdict :accord
            :le "2026-12-26"
            :lu "31048886efc9"}
-    :detail
-    "Règle « Main » du dépôt GitHub, active, sans exception : ni suppression ni réécriture ; une fusion n'y livre pas la bibliothèque, publiée en versions"
     :raison
-    "Livré dès l'arrivée sur main : GitHub y refuse la suppression, la réécriture de l'historique et un commit que la chaîne n'a pas vérifié, administrateurs compris"}
+    "Livré dès l'arrivée sur main : GitHub y refuse la suppression, la réécriture de l'historique et un commit que la chaîne n'a pas vérifié, administrateurs compris"
+    :lu "c348861d803a"}
    "REQ-DPT-010"
    {:titre "Termes du socle lus selon la nature du projet"
     :statut :tenue
@@ -797,17 +794,16 @@
     :lu "76cbb6a84a03"}
    "REQ-SEC-012"
    {:titre "Aucun secret exposé"
-    :statut :ecart
-    :issue 119
-    :le "2026-12-24"
-    :lu "8fb0e5bc3d27"
+    :statut :tenue
+    :preuve
+    "Recherche de secrets et protection des envois de GitHub, actives sur le dépôt, relues le 2026-12-27 ; bb la cherche aussi un secret avant tout envoi (test ship-branches-test/secret-test d'auto-build)"
+    :le "2026-12-27"
     :avis {:verdict :accord
            :le "2026-12-26"
            :lu "ac5ef8296cff"}
-    :detail
-    "Protection des envois de GitHub (push protection) désactivée sur le dépôt ; bb la cherche déjà les secrets de forme connue avant l'envoi (auto-build, REQ-SHP-009)"
     :raison
-    "Aucun secret dans le dépôt ni dans ce qui est livré, et un secret reconnu est refusé avant d'arriver sur GitHub : par bb la, et par GitHub quand le dépôt est public"}
+    "Aucun secret dans le dépôt ni dans ce qui est livré, et un secret reconnu est refusé avant d'arriver sur GitHub : par bb la, et par GitHub quand le dépôt est public"
+    :lu "8fb0e5bc3d27"}
    "REQ-SEC-014"
    {:titre "Pas de dépendance vulnérable livrée"
     :statut :tenue
