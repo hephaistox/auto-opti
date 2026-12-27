@@ -527,7 +527,7 @@
    {:titre "Commit non accepté signalé"
     :statut :tenue
     :preuve
-    ".github/workflows/commit_validation.yml, deps_check.yml et vulnerabilities.yml sont lancés par chaque push sur main, quels que soient les fichiers touchés"
+    ".github/workflows/commit_validation.yml, deps_check.yml et vulnerabilities.yml sont lancés par chaque push sur main, quels que soient les fichiers touchés ; le premier ne relance pas bb gha pour un commit déjà validé sur sa branche, et valide tout autre commit, ou quand GitHub ne répond pas"
     :le "2026-12-24"
     :avis {:verdict :accord
            :le "2026-12-26"
