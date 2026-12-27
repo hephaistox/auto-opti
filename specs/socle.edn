@@ -510,7 +510,7 @@
     :statut :ecart
     :issue 119
     :raison
-    "Protection des envois de GitHub (push protection) désactivée sur le dépôt ; bb claude-ship cherche déjà les secrets de forme connue avant l'envoi (auto-build, REQ-SHP-009)"
+    "Protection des envois de GitHub (push protection) désactivée sur le dépôt ; bb la cherche déjà les secrets de forme connue avant l'envoi (auto-build, REQ-SHP-009)"
     :le "2026-12-24"
     :lu "8fb0e5bc3d27"}
    "REQ-SEC-014"
