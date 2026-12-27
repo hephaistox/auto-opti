@@ -183,9 +183,10 @@
     :preuve
     "env/portfolio/src/auto_opti/portfolio.clj, pages : six pages (lois, générateurs, échantillons, estimations, grandeurs datées, comparateurs), chaque fonctionnalité dans ses états ; bb portfolio les ouvre sans serveur ; bb portfolio-check, dans bb gha, échoue si une loi, un générateur ou un comparateur y manque et sur un défaut d'accessibilité (REQ-NFR-020)"
     :le "2026-12-27"
-    :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "739b2621b53e"}
+    :avis {:commentaire "auto-network-design, auto-opti devrait tenir cette règle"
+           :verdict :accord
+           :le "2026-12-27"
+           :lu "5bf56a993eb7"}
     :raison
     "bb portfolio ouvre le catalogue, rangé dans env/portfolio, sans application cliente ; bb portfolio-check, que bb gha lance à chaque envoi, le construit et ouvre chacune de ses pages dans un navigateur : une erreur ou un défaut d'accessibilité le fait échouer"
     :lu "2732cb04d742"}}
@@ -197,8 +198,8 @@
     "Règle « Main » du dépôt GitHub : contrôles « clojure (tests) » et « clojure (examples) » de « Commit validation » exigés, administrateurs compris ; .github/workflows/release.yml, seul chemin de publication d'une version : bb deploy refuse hors de la chaîne et part de main (test deploy-test/version-refusals-test d'auto-build)"
     :le "2026-12-27"
     :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "f5611d8d6a34"}
+           :le "2026-12-27"
+           :lu "f15f57ec9581"}
     :raison
     "Bibliothèque ou outil : livrer, c'est amener sur main un commit vérifié, dont les autres projets dépendent dès lors, que ce soit écrit dans leur deps.edn ou non. GitHub y refuse un commit que « Commit validation » n'a pas vérifié"
     :lu "f7e5948b63a2"}
@@ -269,8 +270,8 @@
     "Réglage du dépôt, relu le 2026-12-27 : jeton de la chaîne en lecture seule par défaut ; chaque job de .github/workflows/ déclare ses droits"
     :le "2026-12-27"
     :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "ad091c7efb54"}
+           :le "2026-12-27"
+           :lu "881e2053ec66"}
     :raison
     "Le réglage du dépôt donne au jeton de la chaîne la lecture seule par défaut ; les workflows déclarent les droits de leurs tâches"
     :lu "07a60e6388bc"}
@@ -430,8 +431,8 @@
     "Règle « Main » du dépôt GitHub, relue le 2026-12-27, active, sans exception : ni suppression ni réécriture, contrôles « clojure (tests) » et « clojure (examples) » exigés"
     :le "2026-12-27"
     :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "31048886efc9"}
+           :le "2026-12-27"
+           :lu "f0795abeb1a1"}
     :raison
     "Livré dès l'arrivée sur main : GitHub y refuse la suppression, la réécriture de l'historique et un commit que la chaîne n'a pas vérifié, administrateurs compris"
     :lu "c348861d803a"}
@@ -766,9 +767,12 @@
     :statut :tenue
     :preuve
     ".github/workflows/deps_check.yml, à chaque push sur toute branche : bb deps-check échoue vers main, signale ailleurs ; tests ci-test/deps-check-every-branch-test, maintenance-test/lateness-test et git-test/late-pin-test d'auto-build"
+    :le "2026-12-27"
+    :avis {:verdict :accord
+           :le "2026-12-27"
+           :lu "f9f197923c84"}
     :raison
     "bb deps-check échoue vers la branche d'intégration pour une dépendance prise en local, ou à laquelle manque un commit arrivé depuis plus de 7 jours, et signale seulement un retard plus court"
-    :le "2026-12-27"
     :lu "67a31933354d"}
    "REQ-MAJ-010"
    {:titre "Mise à jour en retard reprise"
@@ -787,9 +791,12 @@
     :statut :tenue
     :preuve
     ".github/workflows/deps_check.yml : bb deps-check, vers main ; tests maintenance-test/lateness-test et git-test/late-pin-test d'auto-build"
+    :le "2026-12-27"
+    :avis {:verdict :accord
+           :le "2026-12-27"
+           :lu "a3388996e2cd"}
     :raison
     "bb deps-check échoue aussitôt vers la branche d'intégration s'il manque un commit imposé, et affiche ce commit et son titre"
-    :le "2026-12-27"
     :lu "76cbb6a84a03"}
    "REQ-SEC-012"
    {:titre "Aucun secret exposé"
@@ -798,8 +805,8 @@
     "Recherche de secrets et protection des envois de GitHub, actives sur le dépôt, relues le 2026-12-27 ; bb la cherche aussi un secret avant tout envoi (test ship-branches-test/secret-test d'auto-build)"
     :le "2026-12-27"
     :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "ac5ef8296cff"}
+           :le "2026-12-27"
+           :lu "de150fba7159"}
     :raison
     "Aucun secret dans le dépôt ni dans ce qui est livré, et un secret reconnu est refusé avant d'arriver sur GitHub : par bb la, et par GitHub quand le dépôt est public"
     :lu "8fb0e5bc3d27"}
