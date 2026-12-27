@@ -534,7 +534,7 @@ requirements "Mathématiques portables" scoped-to Mathematiques {
   prd-source "auto_opti.prd"
 
   REQ-MAT-001 "Fonctions de base communes" : ubiquitous
-    source "AC-008-01 ; Constraint: Mêmes résultats sur la JVM et en JavaScript ; src/cljc/auto_opti/maths.cljc ; docs/codox/design_decisions.md (décision 2)"
+    source "AC-008-01 ; socle:REQ-BIB-002 ; src/cljc/auto_opti/maths.cljc ; docs/codox/design_decisions.md (décision 2)"
     :: "Un même calcul doit s'écrire une fois en cljc et donner le même résultat sur les deux plateformes"
     "auto-opti doit offrir, sous le même nom en Clojure et en ClojureScript, la racine carrée, la puissance, la racine
      n-ième, le logarithme népérien, log1p, l'exponentielle, les fonctions trigonométriques, les arrondis inférieur et
@@ -1510,7 +1510,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-001 "Tirages identiques en Clojure et en ClojureScript" : ubiquitous
     depends-on REQ-PRN-002
-    source "AC-001-07 ; Constraint: Mêmes résultats sur la JVM et en JavaScript ; docs/codox/design_decisions.md (décision 2) ; src/cljc/auto_opti/prng/impl/xoroshiro128.cljc ; test:
+    source "AC-001-07 ; socle:REQ-BIB-002 ; docs/codox/design_decisions.md (décision 2) ; src/cljc/auto_opti/prng/impl/xoroshiro128.cljc ; test:
             test/unit/cljc/auto_opti/prng_test.cljc"
     :: "Optimiser côté navigateur ou côté serveur avec les mêmes résultats ; les générateurs multi-plateformes sont
         rares (docs/codox/prng.md)"
@@ -1519,7 +1519,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority must
 
   REQ-NFR-002 "Mêmes résultats sur les deux plateformes" : ubiquitous
-    source "Constraint: Mêmes résultats sur la JVM et en JavaScript ; docs/codox/design_decisions.md (décision 2) ; src/cljc/auto_opti/maths.cljc (docstring du namespace)"
+    source "socle:REQ-BIB-002 ; docs/codox/design_decisions.md (décision 2) ; src/cljc/auto_opti/maths.cljc (docstring du namespace)"
     :: "Écrire une fois en cljc et obtenir les mêmes résultats, autant que les nombres des plateformes le permettent"
     "auto-opti doit rendre, pour chaque fonction d'un espace de noms cljc et les mêmes arguments, le même résultat en
      Clojure et en ClojureScript, lois tirées avec le générateur portable comprises."
@@ -1535,7 +1535,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority should
 
   REQ-NFR-004 "clj et cljs réservés aux générateurs rapides" : ubiquitous
-    source "Constraint: Mêmes résultats sur la JVM et en JavaScript ; socle:REQ-BIB-001 ; docs/codox/design_decisions.md (décision 2)"
+    source "socle:REQ-BIB-001 ; docs/codox/design_decisions.md (décision 2)"
     :: "Seule une technologie propre à une plateforme justifie de quitter le cljc"
     "auto-opti doit réserver les espaces de noms clj et cljs aux générateurs rapides propres à une plateforme."
     priority must

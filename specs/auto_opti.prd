@@ -1162,15 +1162,6 @@ product "auto-opti" {
     constrains "FEAT-001", "FEAT-002", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-010"
   }
 
-  // Source : docs/codox/design_decisions.md, décision 2 « Java efficiency, javascript compliancy »
-  constraint "Mêmes résultats sur la JVM et en JavaScript" {
-    statement "L'optimisation est possible sur toutes les plateformes et rend les mêmes résultats autant que possible,
-               surtout pour l'aléa : le code est écrit en cljc, les espaces de noms clj et cljs sont réservés aux
-               générateurs rapides propres à une plateforme"
-    source technical
-    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-008", "FEAT-011"
-  }
-
   // Source : décision du mainteneur du 2026-12-08, issue #25
   // Source : décision du mainteneur du 2026-12-08, issue #28
   constraint "Évaluations métier hors d'auto-opti" {
