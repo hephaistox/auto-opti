@@ -1197,14 +1197,6 @@ product "auto-opti" {
     constrains "FEAT-001"
   }
 
-  // Source : issue #12, « Points connus »
-  constraint "Lois injectées dans la simulation par un port" {
-    statement "Les lois de probabilité sont décidées côté auto-opti et injectées dans la simulation à l'assemblage, par
-               un port : auto-sim ne choisit pas ses lois"
-    source organizational
-    constrains "FEAT-002"
-  }
-
   // Source : wiki hephaistox, design/Automaton-licences-fr.md (2026-12-08), grille des licences ; PR #24
   constraint "Double licence AGPL-3.0 et commerciale" {
     statement "auto-opti, composant d'optimisation qui porte la valeur commerciale, est distribué sous double licence :

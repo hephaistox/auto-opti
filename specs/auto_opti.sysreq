@@ -264,7 +264,7 @@ requirements "Lois de probabilité" scoped-to Lois {
 
   REQ-LOI-003 "Générateur fourni ou construit" : event-driven
     depends-on REQ-LOI-001, REQ-PRN-001
-    source "AC-004-02 ; Constraint: Lois injectées dans la simulation par un port ; src/cljc/auto_opti/proba_dist.cljc:distribution ; docs/codox/proba_dist.md"
+    source "AC-004-02 ; src/cljc/auto_opti/proba_dist.cljc:distribution ; docs/codox/proba_dist.md"
     :: "Plusieurs lois d'un même modèle partagent une graine en partageant leur générateur"
     "Quand la map de paramètres fournit un générateur (::opti/prng), auto-opti doit tirer la loi avec ce générateur,
      et sinon en construire un à partir de ::opti/prng-name et ::opti/seed."
