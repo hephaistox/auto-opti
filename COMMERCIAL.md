@@ -8,5 +8,4 @@
 
 For a commercial license, contact anthony@caumond.fr.
 
-> The commercial license terms are not final; they will be confirmed with legal
-> counsel. This file is a placeholder.
+The terms of the commercial license are agreed case by case.
