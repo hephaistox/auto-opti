@@ -17,9 +17,11 @@
    "Returns the quantile of the distribution before `x`."))
 
 (defn iqr
-  "Returns the interquartile range of that `distribution`."
+  "Returns the interquartile range of that `distribution`, `nil` when its quantiles are not numbers."
   [distribution]
-  (- (quantile distribution 0.75) (quantile distribution 0.25)))
+  (let [q1 (quantile distribution 0.25)
+        q3 (quantile distribution 0.75)]
+    (when (and (number? q1) (number? q3)) (- q3 q1))))
 
 (defn summary
   "Returns the 5-number distribution summary and the interquartile range."
@@ -31,7 +33,7 @@
      :median (quantile distribution 0.5)
      :q3 q3
      :max (maximum distribution)
-     :iqr (when (and q1 q3) (- q3 q1))}))
+     :iqr (when (and (number? q1) (number? q3)) (- q3 q1))}))
 
 (defn critical-probability
   "The probability whose quantile is the critical value at risk `alpha`: `1 - alpha/2` for a two-tailed test (`:<>`),

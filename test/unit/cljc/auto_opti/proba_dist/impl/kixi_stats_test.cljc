@@ -1,6 +1,7 @@
 (ns auto-opti.proba-dist.impl.kixi-stats-test
   (:require
    [auto-opti                                  :as-alias opti]
+   [auto-opti.maths                            :as opt-maths]
    [auto-opti.prng.impl.xoroshiro128           :as opt-prng-xoro]
    [auto-opti.proba-dist                       :as opt-dstb]
    [auto-opti.proba-dist.distribution-protocol :as opt-distribution-prot]
@@ -121,3 +122,96 @@
                    (opt-dstb/draws n)
                    (as-> d (/ (reduce + d) n)))]
       (is (< 9 mean 11)))))
+
+(defn- law
+  [dstb-name params]
+  (opt-dstb/distribution (assoc params ::opti/dstb-name dstb-name ::opti/seed seed)))
+
+(deftest cumulative-test
+  (testing
+    "REQ-LOI-008 values computed apart, by integrating the density or summing the probabilities"
+    (doseq [[dstb-name params x expected] [[:beta #::opti{:alpha 2
+                                                          :beta 3}
+                                            0.4
+                                            0.5248]
+                                           [:beta-binomial #::opti{:n 10
+                                                                   :alpha 2
+                                                                   :beta 3}
+                                            4
+                                            0.5944055944]
+                                           [:binomial #::opti{:n 10
+                                                              :p 0.3}
+                                            4
+                                            0.8497316674]
+                                           [:f #::opti{:d1 5
+                                                       :d2 8}
+                                            2
+                                            0.8170022628]
+                                           [:gamma #::opti{:shape 3
+                                                           :scale 2}
+                                            5
+                                            0.4561868841]
+                                           [:poisson #::opti{:lambda 4}
+                                            5
+                                            0.7851303870]
+                                           [:weibull #::opti{:shape 1.5
+                                                             :scale 2}
+                                            3
+                                            0.8407240915]]]
+      (is (opt-maths/approx= 1e-7 expected (opt-dstb/cumulative (law dstb-name params) x))
+          (str dstb-name)))))
+
+(deftest bounds-test
+  (testing "REQ-LOI-008 nothing below the minimum, everything up to the maximum"
+    (doseq [[dstb-name lower upper] [[:beta 0 1]
+                                     [:beta-binomial 0 2]
+                                     [:binomial 0 5]
+                                     [:cauchy opt-maths/negative-infinity opt-maths/infinity]
+                                     [:chi-squared 0 opt-maths/infinity]
+                                     [:f 0 opt-maths/infinity]
+                                     [:gamma 0 opt-maths/infinity]
+                                     [:log-normal 0 opt-maths/infinity]
+                                     [:pareto 0.4 opt-maths/infinity]
+                                     [:poisson 0 opt-maths/infinity]
+                                     [:t opt-maths/negative-infinity opt-maths/infinity]
+                                     [:weibull 0 opt-maths/infinity]]]
+      (let [d (law dstb-name (kixi-params dstb-name))]
+        (is (= [lower upper] [(opt-dstb/minimum d) (opt-dstb/maximum d)]) (str dstb-name))
+        (is (== 1 (opt-dstb/cumulative d upper)) (str dstb-name))
+        (when-not (opt-maths/infinite? (double lower))
+          (is (zero? (opt-dstb/cumulative d (dec lower))) (str dstb-name))))))
+  (testing "A binomial distribution without hazard has one value"
+    (let [bounds (juxt opt-dstb/minimum opt-dstb/median opt-dstb/maximum)]
+      (is (= [0 0 0]
+             (bounds (law :binomial
+                          #::opti{:n 5
+                                  :p 0}))))
+      (is (= [5 5 5]
+             (bounds (law :binomial
+                          #::opti{:n 5
+                                  :p 1})))))))
+
+(deftest bernoulli-test
+  (testing "REQ-LOI-008 the values are false, then true"
+    (let [d (law :bernoulli #::opti{:p 0.3})]
+      (is (= [false false true] [(opt-dstb/minimum d) (opt-dstb/median d) (opt-dstb/maximum d)]))
+      (is (= [0.7 1.0] [(opt-dstb/cumulative d false) (opt-dstb/cumulative d true)]))
+      (is (= [false true] [(opt-dstb/quantile d 0.6) (opt-dstb/quantile d 0.8)]))
+      (is (nil? (:iqr (opt-dstb/summary d))) "No range between booleans")
+      (is (nil? (opt-dstb/iqr (law :bernoulli #::opti{:p 0.9}))))))
+  (testing "Without hazard, one value"
+    (is (= [false false] ((juxt opt-dstb/minimum opt-dstb/maximum) (law :bernoulli #::opti{:p 0}))))
+    (is (= [true true] ((juxt opt-dstb/minimum opt-dstb/maximum) (law :bernoulli #::opti{:p 1}))))))
+
+(deftest vector-draws-test
+  (testing "REQ-LOI-008 a distribution of vectors has neither order nor bounds"
+    (doseq [dstb-name [:dirichlet :dirichlet-multinomial :multinomial]]
+      (let [d (law dstb-name (kixi-params dstb-name))]
+        (is (= [nil nil nil nil nil]
+               [(opt-dstb/minimum d)
+                (opt-dstb/maximum d)
+                (opt-dstb/median d)
+                (opt-dstb/cumulative d 1)
+                (opt-dstb/quantile d 0.5)])
+            (str dstb-name))
+        (is (every? nil? (vals (opt-dstb/summary d))) (str dstb-name))))))

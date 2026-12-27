@@ -302,10 +302,12 @@ requirements "Lois de probabilité" scoped-to Lois {
     priority must
 
   REQ-LOI-008 "Contrat d'une loi" : ubiquitous
-    source "AC-004-05 ; src/cljc/auto_opti/proba_dist/distribution_protocol.cljc:Distribution"
-    :: "Toute loi, fournie ou ajoutée, s'utilise de la même façon"
+    source "AC-004-05 ; src/cljc/auto_opti/proba_dist/distribution_protocol.cljc:Distribution ; issue #117 ; test:
+            test/unit/cljc/auto_opti/proba_dist/impl/kixi_stats_test.cljc:cumulative-test, bounds-test, bernoulli-test, vector-draws-test"
+    :: "Toute loi, fournie ou ajoutée, s'utilise de la même façon. Des vecteurs n'ont pas d'ordre : ni borne, ni quantile"
     "auto-opti doit offrir pour chaque loi un tirage, la médiane, la fonction de répartition, le minimum, le maximum
-     et les quantiles."
+     et les quantiles, et rendre nil au lieu de ces cinq derniers pour une loi dont les tirages sont des vecteurs
+     (dirichlet, dirichlet-multinomial et multinomial)."
     priority must
 
   REQ-LOI-009 "Lois tirées par le générateur de la loi" : ubiquitous
@@ -321,7 +323,8 @@ requirements "Lois de probabilité" scoped-to Lois {
   REQ-LOI-010 "Lois de kixi-stats" : ubiquitous
     source "AC-004-06 ; src/cljc/auto_opti/proba_dist/impl/kixi_stats.cljc:Kixi"
     :: "Réutiliser une bibliothèque éprouvée plutôt que réécrire chaque loi"
-    "auto-opti doit calculer les autres lois du registre par défaut avec la bibliothèque kixi-stats."
+    "auto-opti doit tirer les autres lois du registre par défaut avec la bibliothèque kixi-stats, et calculer lui-même
+     les bornes, répartitions et quantiles qu'elle n'offre pas."
     priority should
 
   REQ-LOI-011 "Paramètres hors domaine" : unwanted
@@ -402,7 +405,7 @@ requirements "Lois de probabilité" scoped-to Lois {
             test/unit/cljc/auto_opti/proba_dist/distribution_protocol_test.cljc"
     :: "Décrire une loi par ses cinq nombres ; à exposer dans auto-opti.proba-dist (#87)"
     "Quand un utilisateur demande le résumé d'une loi, auto-opti doit rendre son minimum, ses premier et troisième
-     quartiles, sa médiane, son maximum et son écart interquartile."
+     quartiles, sa médiane, son maximum et son écart interquartile, celui-ci nil quand les quartiles ne sont pas des nombres."
     priority could
 
   REQ-LOI-021 "Valeur critique" : event-driven

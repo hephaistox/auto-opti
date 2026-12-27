@@ -248,18 +248,16 @@
                            :dstb-name (::opti/dstb-name params)}
                           (opt-dstb/valid-distribution params))))
 
-(defspec
- req-loi-008-019-draws-between-minimum-and-maximum-test
- ;; The distributions of auto-opti: those of kixi-stats have no minimum nor maximum (#117)
- 300
- (prop/for-all
-  [params
-   (gen/bind (gen/elements
-              [:exponential :exponential-integer :normal :normal-integer :uniform :uniform-int])
-             #(gen-params % nil))]
-  (let [d (opt-dstb/distribution params)
-        draws (opt-dstb/draws d 5)]
-    (and (= 5 (count draws)) (every? #(<= (opt-dstb/minimum d) % (opt-dstb/maximum d)) draws)))))
+(defspec req-loi-008-019-draws-between-minimum-and-maximum-test
+         300
+         (prop/for-all [params
+                        (gen/bind (gen/elements (remove (conj vector-draws :bernoulli :categorical)
+                                                        (keys domains)))
+                                  #(gen-params % nil))]
+                       (let [d (opt-dstb/distribution params)
+                             draws (opt-dstb/draws d 5)]
+                         (and (= 5 (count draws))
+                              (every? #(<= (opt-dstb/minimum d) % (opt-dstb/maximum d)) draws)))))
 
 (defspec req-loi-009-nfr-005-same-seed-same-draws-test
          200
@@ -281,6 +279,44 @@
                          (and (close? p1 (opt-dstb/cumulative d (q p1)))
                               (close? (opt-dstb/median d) (q 0.5))
                               (= (compare p1 p2) (compare (q p1) (q p2)))))))
+
+(defspec req-loi-008-cumulative-of-quantile-of-kixi-stats-test
+         ;; 1e-6: the precision of the incomplete beta function. `t` is computed by kixi-stats, less precise below 1. The
+         ;; quantiles of `beta` below 0.5 are so close to 1 that two neighbour doubles have distinct probabilities
+         300
+         (prop/for-all
+          [params
+           (gen/such-that (fn [{::opti/keys [dstb-name v beta]}]
+                            (case dstb-name
+                              :t (<= 1 v)
+                              :beta (<= 0.5 beta)
+                              true))
+                          (gen/bind
+                           (gen/elements
+                            [:beta :cauchy :chi-squared :f :gamma :log-normal :pareto :t :weibull])
+                           #(gen-params % nil))
+                          100)
+           p
+           gen-probability]
+          (let [d (opt-dstb/distribution params)]
+            (and (opt-maths/approx= 1e-6 p (opt-dstb/cumulative d (opt-dstb/quantile d p)))
+                 (= (opt-dstb/median d) (opt-dstb/quantile d 0.5))
+                 (= (opt-dstb/minimum d) (opt-dstb/quantile d 0))
+                 (= (opt-dstb/maximum d) (opt-dstb/quantile d 1))))))
+
+(defspec req-loi-008-quantile-of-integers-is-the-first-reaching-the-probability-test
+         300
+         (prop/for-all [params
+                        (gen/bind (gen/elements [:beta-binomial :binomial :poisson])
+                                  #(gen-params % nil))
+                        p
+                        gen-probability]
+                       (let [d (opt-dstb/distribution params)
+                             q (opt-dstb/quantile d p)]
+                         (and (int? q)
+                              (<= p (opt-dstb/cumulative d q))
+                              (< (opt-dstb/cumulative d (dec q)) p)
+                              (= (opt-dstb/median d) (opt-dstb/quantile d 0.5))))))
 
 (defspec req-loi-013-uniform-int-draws-integers-test
          200

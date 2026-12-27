@@ -300,6 +300,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           quantile(p: decimal) : decimal :: "[quantile]" {
             safe
             // NOTE: categorical renvoie une catégorie, choisie comme la médiane : quantile 0,5 = médiane.
+            // NOTE: bernoulli renvoie un booléen, faux avant vrai ; dirichlet, dirichletMultinomial et multinomial, dont
+            // les tirages sont des vecteurs, n'ont ni quantile, ni répartition, ni bornes : rien.
           }
           minimum() : decimal :: "[minimum]" {
             safe
