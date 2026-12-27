@@ -1534,11 +1534,10 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
      xoroshiro128-js) qu'il est propre à sa plateforme et que sa suite diffère de celle du générateur portable."
     priority should
 
-  REQ-NFR-004 "Code en cljc" : ubiquitous
-    source "Constraint: Code de domaine en cljc ; Constraint: Mêmes résultats sur la JVM et en JavaScript ; docs/codox/design_decisions.md (décision 2) ; CLAUDE.md"
+  REQ-NFR-004 "clj et cljs réservés aux générateurs rapides" : ubiquitous
+    source "Constraint: Mêmes résultats sur la JVM et en JavaScript ; socle:REQ-BIB-001 ; docs/codox/design_decisions.md (décision 2)"
     :: "Seule une technologie propre à une plateforme justifie de quitter le cljc"
-    "auto-opti doit écrire en cljc tout code indépendant de la plateforme, et réserver les espaces de noms clj et cljs
-     aux générateurs rapides propres à une plateforme."
+    "auto-opti doit réserver les espaces de noms clj et cljs aux générateurs rapides propres à une plateforme."
     priority must
 
   REQ-NFR-005 "Déterminisme à graine fixée" : ubiquitous
