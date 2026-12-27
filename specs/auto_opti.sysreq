@@ -791,6 +791,7 @@ requirements "Évaluations" scoped-to Evaluations {
      journaliser un avertissement ; une fonction de validation dédiée doit rendre, à la demande, les erreurs champ par champ."
     priority must
 
+  // avis : accord 2026-12-27 a7969e99c25e
   REQ-EVA-005 "Évaluations d'exemple seulement" : ubiquitous
     source "Constraint: Évaluations métier hors d'auto-opti ; AC-011-04 ; Décision du mainteneur ; issue #28 ; src/cljc/auto_opti/eval.cljc (docstring du namespace)"
     :: "Les évaluations métier (décodage, simulation, programmation linéaire) vivent dans d'autres projets ; auto-opti

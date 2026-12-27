@@ -1113,6 +1113,7 @@ product "auto-opti" {
   // ---------------------------------------------------------------------------
 
   // Source : docs/codox/design_decisions.md, décision 0 « Optimization DSL »
+  // avis : accord 2026-12-27 1bc738b286f7
   constraint "Bibliothèque d'optimisation dédiée, flexibilité avant vitesse" {
     statement "Les besoins propres à l'optimisation sont rassemblés dans une bibliothèque dédiée, auto-opti, dont les
                briques sont faites pour s'assembler ; la flexibilité (changer de modèle, de méthode, de paramètres)
@@ -1121,6 +1122,7 @@ product "auto-opti" {
     constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-010", "FEAT-014"
   }
 
+  // avis : accord 2026-12-27 424b7e1dedca
   constraint "Deux couches : noyau portable (cljc) et rendu web (cljs)" {
     statement "auto-opti se compose, dans un même projet, de deux couches : un noyau portable (cljc), le cœur agnostique
                de toute technologie de rendu et de solveur ; et un rendu web (cljs) posé par-dessus, qui dessine les
@@ -1133,6 +1135,7 @@ product "auto-opti" {
     constrains "FEAT-015"
   }
 
+  // avis : accord 2026-12-27 3ed0c0e612cc
   constraint "Forte volumétrie et forte charge CPU" {
     statement "L'optimisation génère une forte volumétrie (représentations, solutions, traces produites et stockées
                en grand nombre) et une forte charge processeur. Toute décision de conception pèse son impact sur ces
@@ -1144,6 +1147,7 @@ product "auto-opti" {
   }
 
   // Source : docs/codox/design_decisions.md, décision 1 « Optimization flexibility »
+  // avis : accord 2026-12-27 23dc6446a1de
   constraint "Chaîne configurée par maps de paramètres et registres" {
     statement "Chaque brique (générateur, loi, comparateur, évaluation, représentation) est configurée par une map de
                paramètres aux clés qualifiées par auto-opti et un registre par défaut, que l'utilisateur enrichit ou
@@ -1153,6 +1157,7 @@ product "auto-opti" {
   }
 
   // Source : décision du mainteneur du 2026-12-19 ; docs/codox/design_decisions.md, décision 3
+  // avis : accord 2026-12-27 7e1d1489690d
   constraint "Valider à la construction, jamais à l'usage" {
     statement "La configuration d'une brique (évaluation, évaluation de critère, comparateur, générateur, loi…) est
                vérifiée une seule fois, par sa fonction de validation dédiée, appelée par la fonction qui la construit ;
@@ -1164,6 +1169,7 @@ product "auto-opti" {
 
   // Source : décision du mainteneur du 2026-12-08, issue #25
   // Source : décision du mainteneur du 2026-12-08, issue #28
+  // avis : accord 2026-12-27 c50551489701
   constraint "Évaluations métier hors d'auto-opti" {
     statement "Les vraies évaluations (décodage, simulation, programmation linéaire) vivent dans les projets qui les
                utilisent ; auto-opti n'en garde qu'un exemple qui illustre le contrat"
@@ -1172,6 +1178,7 @@ product "auto-opti" {
   }
 
   // Source : hephaistox/hephaistox#57 et #58
+  // avis : accord 2026-12-27 c92ea25cc668
   constraint "Factories de scénarios et solveurs hors d'auto-opti" {
     statement "auto-opti porte l'entité Scénario et sa manipulation commune (contrat commun à tous les scénarios) ; en
                revanche, les factories spécialisées qui construisent un scénario concret (job shop…) et les solveurs
@@ -1182,6 +1189,7 @@ product "auto-opti" {
   }
 
   // Source : tasks.org, tâche 11 ; docstring de src/cljc/auto_opti/prng.cljc
+  // avis : accord 2026-12-27 2b319139d68e
   constraint "Générateurs non cryptographiques" {
     statement "Les générateurs d'auto-opti ne sont pas sûrs du point de vue cryptographique ; leur documentation interdit
                leur usage pour les clés, les jetons, les sels de mots de passe et les nonces"
@@ -1190,6 +1198,7 @@ product "auto-opti" {
   }
 
   // Source : tasks.org, tâche 5
+  // avis : accord 2026-12-27 7a14e70274ce
   constraint "Contrat de générateur unique" {
     statement "Le protocole auto-opti.prng.stateful/PRNG est le contrat canonique de tout générateur : les générateurs
                rapides de la JVM et de JavaScript l'implémentent directement et sont inscrits dans le registre"
@@ -1198,6 +1207,7 @@ product "auto-opti" {
   }
 
   // Source : wiki hephaistox, design/Automaton-licences-fr.md (2026-12-08), grille des licences ; PR #24
+  // avis : accord 2026-12-27 196536454740
   constraint "Double licence AGPL-3.0 et commerciale" {
     statement "auto-opti, composant d'optimisation qui porte la valeur commerciale, est distribué sous double licence :
                AGPL-3.0 pour l'usage ouvert (LICENSE.md), et licence commerciale payante pour l'usage fermé (COMMERCIAL.md)"
@@ -1206,6 +1216,7 @@ product "auto-opti" {
   }
 
   // Source : wiki hephaistox, home.org, « Repositories »
+  // avis : accord 2026-12-27 d2b9d3848000
   constraint "Bibliothèque Automaton publique et indépendante" {
     statement "Comme toute bibliothèque automaton, auto-opti est publique, open source, consommée par sha git depuis
                GitHub, et aussi indépendante que possible des autres bibliothèques : il ne dépend que d'auto-core parmi elles"
@@ -1215,6 +1226,7 @@ product "auto-opti" {
 
   // Source : wiki hephaistox, design/adr.org, ADR 002 « Documentation should be as close as possible from the usage »
   // (statut Implemented), reprise du PRD d'auto-build
+  // avis : accord 2026-12-27 84f71efa90e4
   constraint "Aide au plus près de l'usage" {
     statement "Quand une brique refuse une entrée (graine mal formée, nom inconnu d'un annuaire, paramètres invalides,
                chaîne mal typée), elle dit ce qui ne va pas et ce qui était attendu, au lieu de renvoyer à une
@@ -1225,6 +1237,7 @@ product "auto-opti" {
 
   // Source : wiki hephaistox, design/adr.org, ADR 003 « Projects define their own CICD tasks » (statut Implemented),
   // reprise du PRD d'auto-build ; bb.edn d'auto-opti
+  // avis : accord 2026-12-27 2a91ed3a6901
   constraint "Tâches assemblées par chaque projet" {
     statement "auto-opti assemble ses tâches (format, lint, tests, exemples, documentation, publication) dans son propre
                bb.edn, à partir des fonctions d'auto-build, et y fixe ses paramètres (alias, port du REPL)"
@@ -1234,6 +1247,7 @@ product "auto-opti" {
 
   // Source : dépôt hephaistox/socle, socle_commun.sysreq (socle:REQ-COD-001, socle:REQ-SEC-014, socle:REQ-LIV-001, socle:REQ-LIV-003), sur le modèle de la
   // contrainte de même nom du PRD d'auto-core
+  // avis : accord 2026-12-27 5ae2dbaf2d9a
   constraint "Règles du socle applicables à une bibliothèque" {
     statement "Le code ne décrit pas l'historique de ses modifications (socle:REQ-COD-001) et aucune dépendance ne présente
                de vulnérabilité publiée critique ou haute (socle:REQ-SEC-014). Transposées à une bibliothèque (proposé),
