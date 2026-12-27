@@ -41,7 +41,7 @@ The specifications live in =specs/= (=auto_opti.prd=, =.sysreq=, =.domain=, =.ar
 | =bb prod 1.2.3=        | Release: tag the current commit of =main=, already tried                                  |
 | =bb clj-test=          | Clojure tests (=all= to run them all)                                                     |
 | =bb cljs-node-test=    | ClojureScript tests on Node.js                                                            |
-| =bb cljs-browser-test= | ClojureScript tests in a browser                                                          |
+| =bb cljs-browser-test= | ClojureScript tests in a real browser, by hand: the chain runs them on Node.js only       |
 | =bb examples=          | Run =docs/examples/*.org= and check their output                                          |
 | =bb gha=               | Every test, exactly what the CI runs                                                      |
 | =bb format=            | Format the sources with zprint                                                            |

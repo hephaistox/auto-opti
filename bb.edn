@@ -35,7 +35,8 @@
            (build-clj-test/clj-test level1-header "." "clj-test-runner" (current-task) ["test-clj"])
            exit)}
   cljs-browser-test
-  {:doc "Test with cljs in browser"
+  {:doc
+   "Try the ClojureScript tests in a real browser, by hand: the chain runs them on Node.js only"
    :requires [[auto-build.tasks.cljs-browser-test :as build-cljs-browser]
               [auto-build.echo :refer [level1-header]]]
    :task (->
