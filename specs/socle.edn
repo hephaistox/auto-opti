@@ -185,7 +185,7 @@
     :le "2026-12-27"
     :avis {:commentaire "auto-network-design, auto-opti devrait tenir cette règle"
            :verdict :accord
-           :le "2026-12-27"
+           :le "2026-12-28"
            :lu "5bf56a993eb7"}
     :raison
     "bb portfolio ouvre le catalogue, rangé dans env/portfolio, sans application cliente ; bb portfolio-check, que bb gha lance à chaque envoi, le construit et ouvre chacune de ses pages dans un navigateur : une erreur ou un défaut d'accessibilité le fait échouer"
@@ -198,7 +198,7 @@
     "Règle « Main » du dépôt GitHub : contrôles « clojure (tests) » et « clojure (examples) » de « Commit validation » exigés, administrateurs compris ; .github/workflows/release.yml, seul chemin de publication d'une version : bb deploy refuse hors de la chaîne et part de main (test deploy-test/version-refusals-test d'auto-build)"
     :le "2026-12-27"
     :avis {:verdict :accord
-           :le "2026-12-27"
+           :le "2026-12-28"
            :lu "f15f57ec9581"}
     :raison
     "Bibliothèque ou outil : livrer, c'est amener sur main un commit vérifié, dont les autres projets dépendent dès lors, que ce soit écrit dans leur deps.edn ou non. GitHub y refuse un commit que « Commit validation » n'a pas vérifié"
@@ -222,7 +222,7 @@
     ".github/workflows/release.yml : job vulnerabilities (bb vulns, failles du jour) exigé avant le job release, puis étape « No unused dependency delivered » (bb deps-used)"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "8d095db45102"}
     :raison
     "Avant d'arriver sur la branche d'intégration, chaque commit passe bb deps-used, qui refuse une dépendance livrée inutile, et, s'il touche aux dépendances, bb vulns, qui cherche les failles"
@@ -234,7 +234,7 @@
     "deps.edn et bb.edn, :mvn/repos : miroir de Maven Central, Maven Central en secours ; .github/workflows/ : cache des dépendances, et trois essais, après 30 puis 60 s, de bb prepare, npm ci, fd et bb gha"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "2a5a2f60d550"}
     :raison
     "Les téléchargements de la chaîne sont réessayés après un délai croissant, et les dépendances gardées en cache d'un passage à l'autre ; bb.edn déclare un miroir de Maven Central, l'original en secours"
@@ -316,7 +316,7 @@
     "Relecture du 2026-12-24 de src/ : journal, validation et recherche dans une map triée viennent d'auto-core (auto-core.log, auto-core.schema, auto-core.data.map), seule bibliothèque de l'organisation dont auto-opti dépend"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "4a3fb5e726cf"}
     :raison
     "Une fonction qui relève d'une bibliothèque de l'organisation est prise dans cette bibliothèque, au besoin complétée pour le projet ; le projet ne dépend que de projets placés avant lui"
@@ -339,7 +339,7 @@
     ".github/workflows/commit_validation.yml, à chaque push : bb gha (formatage, lint, tests clj et cljs, exemples de la documentation), quels que soient les fichiers touchés"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "6bcd9bbadfea"}
     :raison
     "À chaque envoi sur une branche de travail, quels que soient les fichiers touchés, commit_validation.yml ne lance que bb gha, la même tâche que sur le poste : formatage, lint et tests automatisés ; aucun test long n'en est sorti"
@@ -431,7 +431,7 @@
     "Règle « Main » du dépôt GitHub, relue le 2026-12-27, active, sans exception : ni suppression ni réécriture, contrôles « clojure (tests) » et « clojure (examples) » exigés"
     :le "2026-12-27"
     :avis {:verdict :accord
-           :le "2026-12-27"
+           :le "2026-12-28"
            :lu "f0795abeb1a1"}
     :raison
     "Livré dès l'arrivée sur main : GitHub y refuse la suppression, la réécriture de l'historique et un commit que la chaîne n'a pas vérifié, administrateurs compris"
@@ -479,8 +479,8 @@
     "bb tidy échoue tant qu'une issue, une pull request, une exigence à classer ou un écart reste (tests repo-state-test/findings-test et socle-registry-test/findings-test d'auto-build) ; à lancer en fin de travail"
     :le "2026-12-24"
     :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "830e474eaa96"}
+           :le "2026-12-28"
+           :lu "bdd8438e06cb"}
     :raison
     "bb tidy, lancé en fin de travail, échoue tant qu'il reste une issue, une pull request, une règle à classer ou un écart"
     :lu "eeebf414c9b4"}
@@ -539,7 +539,7 @@
     "README.org, « Images » : provenance et licence de docs/img/automaton_duck.png, seule image, police ou son du dépôt ; domaine public aux États-Unis"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "4b1fb524d8b8"}
     :raison
     "La liste des ressources du projet, tenue dans le dépôt, donne la provenance et la licence de chacune, et cette licence permet l'usage qui en est fait"
@@ -551,7 +551,7 @@
     "bb resources, dans bb gha tests (test resources-test/resources-test d'auto-build) ; README.org et docs/ ne sont pas exclus de commit_validation.yml"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-28"
            :lu "d7a5a61295a7"}
     :raison
     "Pour chaque image, police ou son livré, on sait d'où il vient et de quel droit on l'utilise : bb resources, dans bb gha, échoue quand un fichier n'est pas dans la liste qui le dit"
@@ -605,7 +605,7 @@
     ".github/workflows/docs.yml, après une « Commit validation » réussie sur main : bb docs publie les modèles de specs/ sur gh-pages ; specy convert --strict réussit sur les quatre (2026-12-23)"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "1b8f6e7613c2"}
     :raison
     "À chaque livraison, la chaîne publie les spécifications sur GitHub Pages, en pages lisibles sans outil, avec la documentation du projet"
@@ -617,7 +617,7 @@
     ".github/workflows/docs.yml, après une « Commit validation » réussie sur main : bb docs lit src/ avec codox, à côté des spécifications ; lien vers chaque source par :source-uri de l'alias :codox de deps.edn"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-27"
            :lu "1b1ba1f91725"}
     :raison
     "À chaque livraison, la chaîne publie la documentation tirée du code par codox, à côté des spécifications, avec un lien vers chaque source"
@@ -769,7 +769,7 @@
     ".github/workflows/deps_check.yml, à chaque push sur toute branche : bb deps-check échoue vers main, signale ailleurs ; tests ci-test/deps-check-every-branch-test, maintenance-test/lateness-test et git-test/late-pin-test d'auto-build"
     :le "2026-12-27"
     :avis {:verdict :accord
-           :le "2026-12-27"
+           :le "2026-12-28"
            :lu "f9f197923c84"}
     :raison
     "bb deps-check échoue vers la branche d'intégration pour une dépendance prise en local, ou à laquelle manque un commit arrivé depuis plus de 7 jours, et signale seulement un retard plus court"
@@ -793,7 +793,7 @@
     ".github/workflows/deps_check.yml : bb deps-check, vers main ; tests maintenance-test/lateness-test et git-test/late-pin-test d'auto-build"
     :le "2026-12-27"
     :avis {:verdict :accord
-           :le "2026-12-27"
+           :le "2026-12-28"
            :lu "a3388996e2cd"}
     :raison
     "bb deps-check échoue aussitôt vers la branche d'intégration s'il manque un commit imposé, et affiche ce commit et son titre"
