@@ -27,7 +27,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   subdomain AleaReproductible supporting :: "Tirer des nombres pseudo-aléatoires, des lois de probabilité et des statistiques descriptives, de façon reproductible à partir d'une graine"
   // NOTE: classification to confirm — c'est le paquet tb-var.
   subdomain MesuresDansLeTemps supporting :: "Mesurer une grandeur par tranche de temps, avec agrégation des tranches"
-  // Orchestration de l'exécution et supports branchés par un port (FEAT-012, à construire) ; pas de code encore.
+  // Orchestration de l'exécution et supports branchés par un port : auto-opti.execution (FEAT-016) ; adaptateur distant, vivacité, rejeu et traces à construire (FEAT-012).
   subdomain ExecutionDesCalculs supporting :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port : adaptateur local en threads, adaptateur distant en REST vers des calculs lourds comme la programmation linéaire"
   // Représentations graphiques (modèles proxy) de représentations, de solutions, de critères et de transformations ;
   // porté par le module PresentationDesSolutions (solutions, #52 ; représentations, critères et transformations à venir).
@@ -1266,19 +1266,25 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     } // module Optimisation
 
     // #########################################################################
-    // Exécution des calculs : orchestration et port d'exécution (à construire ; FEAT-012)
+    // Exécution des calculs : port d'exécution et adaptateur local (FEAT-016) ; orchestration (à construire ; FEAT-012)
     // #########################################################################
-    module ExecutionDesCalculs :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port [à construire ; FEAT-012]" {
+    module ExecutionDesCalculs :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port [auto-opti.execution ; vivacité, rejeu et traces à construire, FEAT-012]" {
       depends on { ChaineDOptimisation }
 
       // =======================================================================
       // Enums
       // =======================================================================
 
-      enum EtatDInstance :: "État d'une instance de calcul [à construire]" {
-        enCours :: "L'instance calcule encore"
-        terminee :: "L'instance a produit un résultat"
-        echouee :: "L'instance a échoué"
+      enum EtatDInstance :: "État d'une instance de calcul [state, :auto-opti/status]" {
+        enCours :: "L'instance calcule encore, ou attend son tour [:running]"
+        terminee :: "L'instance a produit un résultat [:finished]"
+        echouee :: "L'instance a échoué, par une erreur ou parce qu'elle a été arrêtée [:failed]"
+      }
+
+      enum RaisonDEchec :: "Pourquoi une instance a échoué [:auto-opti/reason]" {
+        erreur :: "Le calcul a levé une exception, gardée dans l'état [:error]"
+        annulee :: "L'appelant a arrêté l'instance [:cancelled]"
+        inconnue :: "Son nom n'est pas dans le registre de l'exécuteur [:not-found]"
       }
 
       // =======================================================================
@@ -1291,11 +1297,12 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
 
       // Une tâche d'exécution a une identité propre et un cycle de vie : lancée, elle calcule, se termine ou
       // échoue, on peut l'arrêter et récupérer son résultat. D'où une entité.
-      entity TacheDExecution :: "Un calcul lancé sur un support d'exécution : identité propre, état qui change [à construire]" {
+      entity TacheDExecution :: "Un calcul lancé sur un support d'exécution : identité propre, état qui change [rendue par launch]" {
         identity id : string
         fields {
           donnees : DonneesDeTache optional :: "Données passées au lancement"
           etat : EtatDInstance required :: "État courant"
+          raison : RaisonDEchec optional :: "Présente quand l'état est echouee"
           resultat : Solution optional :: "Disponible quand l'état est terminee"
         }
         // NOTE: c'est elle que le port lance, surveille, arrête et récupère ; les verbes du PortDExecution et les
@@ -1306,22 +1313,22 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // Interfaces
       // =======================================================================
 
-      spi interface PortDExecution :: "Ce que l'orchestrateur attend d'un support d'exécution, local ou distant ; mêmes verbes des deux côtés [à construire]" {
+      spi interface PortDExecution :: "Ce que l'orchestrateur attend d'un support d'exécution, local ou distant ; mêmes verbes des deux côtés ; aucun n'attend la fin de l'instance [auto-opti.execution.protocol/ExecutionPort]" {
         describes AdaptateurLocal
         describes AdaptateurDistant
-        lancer(instance: string, donnees: DonneesDeTache) : string :: "Lance une instance avec ses données ; rend son identifiant"
-        etat(instance: string) : EtatDInstance :: "État courant de l'instance"
-        arreter(instance: string) : boolean :: "Arrête l'instance"
-        recuperer(instance: string) : Solution :: "Récupère le résultat quand l'instance est terminée"
+        lancer(instance: string, donnees: DonneesDeTache) : string :: "Lance une instance, désignée par son nom, avec ses données ; rend ce qui l'identifie, opaque pour l'appelant ; des fonctions de rappel facultatives sont appelées à sa fin : succès, échec, tous les cas [launch]"
+        etat(instance: string) : EtatDInstance :: "État courant de l'instance [state]"
+        arreter(instance: string) : EtatDInstance :: "Arrête l'instance si elle est en cours : elle échoue, annulée ; rend son état [stop]"
+        recuperer(instance: string) : Solution :: "Récupère le résultat quand l'instance est terminée, rien sinon [result]"
       }
 
       // =======================================================================
       // Valeurs
       // =======================================================================
 
-      value AdaptateurLocal :: "Adaptateur local du port : un pool de threads plateforme (≈ un par cœur) pour le calcul [à construire]" {
+      value AdaptateurLocal :: "Adaptateur local du port : au plus N instances à la fois, une par défaut, sur un pool de threads plateforme ; en JavaScript, quand l'appelant rend la main ; ou bloquant, pendant le lancement [auto-opti.execution/local, blocking]" {
         fields {
-          taillePool : int optional :: "Nombre de threads ; par défaut, un par cœur"
+          taillePool : int optional :: "Nombre d'instances à la fois, calculé par l'appelant selon sa machine ; 1 par défaut, et toujours 1 en JavaScript [nb-parallel]"
         }
       }
 

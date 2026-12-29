@@ -1313,35 +1313,118 @@ requirements "Graines par adresse" scoped-to Graines {
 }
 
 // -----------------------------------------------------------------------------
-// Exécution et traces — à construire (issues #33 et #37)
+// Exécution et traces — à construire : adaptateur distant, vivacité et rejeu (issue #33), traces (issue #37)
 // -----------------------------------------------------------------------------
 
 requirements "Exécution et traces" scoped-to Execution {
   prd-source "auto_opti.prd"
 
   REQ-EXE-001 "Parallélisme par degré" : event-driven
-    source "AC-026-01 ; issue #33 ; hephaistox.wiki/design/Automaton-conception-fr.md (Parallélisme)"
-    :: "À construire (issue #33) : tenir un degré de parallélisme sans se fier aux limites de pmap"
-    "Quand un utilisateur lance une liste de tâches avec une règle de degré, auto-opti doit en exécuter au plus
-     « degré » à la fois et démarrer la suivante dès qu'une tâche rend son résultat."
-    priority should
-
-  REQ-EXE-002 "Port d'exécution à quatre verbes" : ubiquitous
-    source "AC-052-01 ; issue #33"
-    :: "À construire (issue #33), pour R1 : auto-sim y délègue ses réplications (auto-sim:REQ-CTL-004) ; port
-        hexagonal, l'orchestration reste agnostique du support"
-    "auto-opti doit définir le support d'exécution d'une tâche comme un port, au sens hexagonal, à quatre verbes —
-     lancer une instance avec ses données, interroger son état, l'arrêter, récupérer son résultat —, le même en local
-     et en distant ; chaque implémentation est un adaptateur que l'appelant peut fournir ou remplacer."
+    depends-on REQ-EXE-002
+    source "AC-026-01, AC-052-04 ; issue #33 ; src/cljc/auto_opti/execution.cljc:local ; test:
+            test/unit/clj/auto_opti/execution_parallel_test.clj"
+    :: "Un pool de threads de taille fixe, sans se fier aux limites de pmap ; le degré est calculé par l'appelant pour sa
+        machine, 1 par défaut : les tâches s'exécutent alors une par une, dans l'ordre de leur lancement ; le lancement n'attend pas (voir REQ-EXE-020 pour attendre)"
+    "Quand un utilisateur lance des tâches sur l'adaptateur local de degré N, auto-opti doit en exécuter au plus N à la
+     fois et démarrer la suivante dès qu'une tâche rend son résultat."
     priority must
 
-  REQ-EXE-003 "Adaptateurs local et distant" : ubiquitous
+  REQ-EXE-002 "Port d'exécution à quatre verbes" : ubiquitous
+    source "AC-052-01 ; issue #33 ; src/cljc/auto_opti/execution.cljc, execution/protocol.cljc ; test:
+            test/unit/cljc/auto_opti/execution_test.cljc"
+    :: "Pour R1 : auto-sim y délègue ses réplications (auto-sim:REQ-CTL-004) ; port hexagonal, l'orchestration reste
+        agnostique du support"
+    "auto-opti doit définir le support d'exécution d'une tâche comme un port, au sens hexagonal, à quatre verbes —
+     lancer une instance, désignée par son nom, avec ses données, interroger son état, l'arrêter, récupérer son
+     résultat —, le même en local et en distant ; chaque implémentation est un adaptateur que l'appelant peut fournir ou remplacer."
+    priority must
+
+  REQ-EXE-013 "État d'une tâche" : ubiquitous
+    depends-on REQ-EXE-002
+    source "AC-052-02 ; issue #33 ; src/cljc/auto_opti/execution.cljc:state ; test: test/unit/cljc/auto_opti/execution_test.cljc"
+    :: "Une tâche qui attend son tour est en cours ; l'exception d'une tâche en erreur est gardée dans son état, elle
+        n'interrompt pas l'appelant"
+    "auto-opti doit rendre l'état d'une tâche parmi en cours, terminée et échouée, une tâche échouée portant sa raison :
+     erreur, avec le message de l'exception, annulée, ou nom inconnu."
+    priority must
+
+  REQ-EXE-014 "Arrêt d'une tâche" : event-driven
+    depends-on REQ-EXE-013
+    source "AC-052-02 ; issue #33 ; src/cljc/auto_opti/execution.cljc:stop ; test:
+            test/unit/clj/auto_opti/execution_parallel_test.clj"
+    :: "Le fil d'une tâche en cours est interrompu ; un calcul qui ignore l'interruption garde son fil jusqu'à sa fin, et
+        son résultat est perdu"
+    "Quand un utilisateur arrête une tâche en cours, auto-opti doit la faire échouer aussitôt avec la raison annulée, sans
+     jamais la démarrer si elle attendait son tour ; une tâche déjà terminée ou échouée reste inchangée."
+    priority must
+
+  REQ-EXE-015 "Fin d'une tâche sans attente" : event-driven
+    depends-on REQ-EXE-002
+    source "AC-052-03 ; issue #33 ; src/cljc/auto_opti/execution.cljc:launch ; test:
+            test/unit/cljc/auto_opti/execution_test.cljc"
+    :: "Dans un navigateur, attendre un résultat bloquerait la page : aucun verbe n'attend ; chaque rappel est facultatif, et
+        l'exception de l'un, journalisée, ne change ni la tâche ni les autres"
+    "Quand une tâche lancée avec des fonctions de rappel se termine, échoue ou est arrêtée, auto-opti doit appeler une seule
+     fois celle du succès avec le résultat, ou celle de l'échec avec l'état, puis celle de tous les cas avec la tâche."
+    priority must
+
+  REQ-EXE-016 "Degré refusé" : unwanted
+    depends-on REQ-EXE-001
+    source "AC-052-04 ; issue #33 ; src/cljc/auto_opti/execution.cljc:validate-nb-parallel ; test:
+            test/unit/cljc/auto_opti/execution_test.cljc"
+    :: "JavaScript n'a qu'un fil : y demander plusieurs tâches à la fois est refusé, pas ignoré"
+    "Si le degré de l'adaptateur local n'est pas un entier d'au moins 1, ou s'il dépasse 1 en JavaScript, alors auto-opti
+     doit ne pas construire l'adaptateur, rendre nil et journaliser un avertissement qui dit la valeur refusée et ce qui
+     était attendu."
+    priority must
+
+  REQ-EXE-017 "Tâches nommées dans un registre" : event-driven
+    depends-on REQ-EXE-002
+    source "AC-052-05 ; issue #33 ; src/cljc/auto_opti/execution.cljc:local, launch, validate-registry ; test:
+            test/unit/cljc/auto_opti/execution_test.cljc"
+    :: "Une fonction ne s'envoie pas à une autre machine, un nom et des données si ; et un exécuteur exposé ne lance que
+        les fonctions de son registre"
+    "Quand un utilisateur lance une tâche par son nom, auto-opti doit exécuter la fonction de ce nom dans le registre de
+     l'exécuteur avec les données de la tâche, ou rendre une tâche échouée, de raison nom inconnu, s'il n'y est pas."
+    priority must
+
+  REQ-EXE-018 "Exécuteur exposé par HTTP" : event-driven
+    depends-on REQ-EXE-013, REQ-EXE-017
+    source "AC-052-06 ; issue #33 ; src/clj/auto_opti/execution/ring.clj:handlers ; test:
+            test/unit/clj/auto_opti/execution/ring_test.clj"
+    :: "Des fonctions d'une requête vers une réponse, au format Ring, sans dépendance ni serveur : les routes, leur
+        protection, les limites et le format (JSON, EDN…, par un middleware comme Muuntaja) relèvent de l'application
+        appelante ; un nom de tâche est accepté en chaîne, faute de mot-clé en JSON. JVM seulement"
+    "Quand une requête HTTP est passée au handler d'un des quatre verbes, auto-opti doit appliquer ce verbe à l'exécuteur
+     et rendre sa réponse, dont le corps est une map : 202 et l'identifiant de la tâche au lancement, 400 si le nom de la tâche manque, 404
+     si la tâche est inconnue."
+    priority must
+
+  REQ-EXE-019 "Oubli des tâches finies" : event-driven
+    depends-on REQ-EXE-018
+    source "AC-052-06 ; issue #33 ; src/clj/auto_opti/execution/ring.clj ; test:
+            test/unit/clj/auto_opti/execution/ring_test.clj"
+    :: "Sans oubli, la mémoire d'un exécuteur exposé grandirait à chaque tâche ; une heure par défaut"
+    "Quand une tâche est lancée par HTTP, auto-opti doit oublier celles qui sont finies depuis plus longtemps que la durée
+     de conservation."
+    priority must
+
+  REQ-EXE-020 "Exécuteur bloquant" : event-driven
+    depends-on REQ-EXE-002, REQ-EXE-017
+    source "AC-052-07 ; issue #33 ; src/cljc/auto_opti/execution.cljc:blocking ; test:
+            test/unit/cljc/auto_opti/execution_test.cljc"
+    :: "Pour une boucle qui décide selon chaque résultat, comme les réplications d'auto-sim (auto-sim#39), en JavaScript
+        aussi ; un exécuteur à part, pour que l'attente se lise dans son nom"
+    "Quand un utilisateur lance une tâche sur l'exécuteur bloquant, auto-opti doit l'exécuter dans le fil de l'appelant et
+     ne rendre la main qu'une fois la tâche terminée ou échouée."
+    priority must
+
+  REQ-EXE-003 "Adaptateur distant" : ubiquitous
     depends-on REQ-EXE-002
     source "AC-026-08 ; issue #33"
-    :: "À construire (issue #33) : deux supports fournis, d'autres possibles"
-    "auto-opti doit fournir deux adaptateurs du port : local, sur un pool de threads plateforme (≈ un par cœur) pour le
-     calcul ; distant, par un client REST vers des services de calcul sur d'autres serveurs, l'attente des réponses se
-     gérant en asynchrone Clojure (core.async / promesses) ; l'appelant peut en brancher d'autres."
+    :: "À construire (issue #33) : le client des handlers de REQ-EXE-018, qui en sont le côté serveur"
+    "auto-opti doit fournir un adaptateur distant du port, par un client REST vers des services de calcul sur d'autres
+     serveurs, l'attente des réponses se gérant en asynchrone Clojure (core.async / promesses)."
     priority should
 
   REQ-EXE-004 "Fonction de vivacité" : ubiquitous
@@ -1363,11 +1446,11 @@ requirements "Exécution et traces" scoped-to Execution {
 
   REQ-EXE-006 "Mêmes résultats en séquentiel et en parallèle" : ubiquitous
     depends-on REQ-EXE-001, REQ-GRA-002
-    source "AC-026-05 ; issue #33"
-    :: "À construire (issue #33) : la reproductibilité tient des graines par adresse, pas de l'ordre d'exécution"
+    source "AC-026-05 ; issue #33 ; test: test/unit/clj/auto_opti/execution_parallel_test.clj"
+    :: "La reproductibilité tient des graines par adresse, pas de l'ordre d'exécution"
     "auto-opti doit rendre exactement les mêmes résultats d'une expérience en séquentiel et en parallèle, quelle que
      soit la stratégie."
-    priority should
+    priority must
 
   REQ-EXE-007 "Deux versions : normale et debug" : ubiquitous
     source "AC-026-06 ; issue #37"

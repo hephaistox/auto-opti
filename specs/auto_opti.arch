@@ -220,13 +220,13 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         :: "at-address : l'enfant de l'enfant... le long du chemin (REQ-GRA-002)"
     }
 
-    // source: auto_opti.sysreq REQ-EXE-002 (issue #33, R1) — aucun code ; auto-sim l'attend sous ce nom
-    interface MoteurDExecution :: "Port d'exécution d'une tâche, à quatre verbes, le même en local et à distance (REQ-EXE-002) [à construire, #33]"
-        satisfies [REQ-EXE-002] {
-      lancer(1: required Fonction instance, 2: required ValeurEdn donnees) returns ValeurEdn :: "Lance une instance avec ses données ; rend l'identifiant de la tâche"
-      safe etat(1: required ValeurEdn tache) returns Nom :: "Interroge l'état de la tâche"
-      arreter(1: required ValeurEdn tache) returns Nom :: "Arrête la tâche"
-      safe resultat(1: required ValeurEdn tache) returns ValeurEdn :: "Récupère le résultat de la tâche"
+    // source: src/cljc/auto_opti/execution.cljc, execution/protocol.cljc
+    interface MoteurDExecution :: "auto-opti.execution : port d'exécution d'une tâche, à quatre verbes, le même en local et à distance ; aucun n'attend la fin de la tâche"
+        satisfies [REQ-EXE-002, REQ-EXE-013, REQ-EXE-014, REQ-EXE-015, REQ-EXE-017] {
+      lancer(1: required Nom instance, 2: required ValeurEdn donnees, 3: optional map<Nom, Fonction> rappels) returns ValeurEdn :: "launch : lance la fonction de ce nom dans le registre avec ses données et rend la tâche, opaque ; les rappels :auto-opti/on-success, on-failure et on-end sont appelés à sa fin"
+      safe etat(1: required ValeurEdn tache) returns map<Nom, ValeurEdn> :: "state : :auto-opti/status (:running, :finished, :failed) et, en cas d'échec, :auto-opti/reason (:error, :cancelled, :not-found)"
+      arreter(1: required ValeurEdn tache) returns map<Nom, ValeurEdn> :: "stop : arrête la tâche et rend son état"
+      safe resultat(1: required ValeurEdn tache) returns ValeurEdn :: "result : nil tant que la tâche n'est pas terminée"
     }
 
     // source: src/cljc/auto_opti/prng.cljc
@@ -565,6 +565,12 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         provides TypesDeRepresentation
         requires ValidationDesDonnees
       }
+      // source: src/cljc/auto_opti/execution.cljc, execution/protocol.cljc, execution/impl/local.cljc ; src/clj/auto_opti/execution/ring.clj
+      component PortDExecution :: "Port d'exécution et son adaptateur local : au plus N tâches à la fois, une par défaut, sur un pool de threads plateforme (JVM) ou quand l'appelant rend la main (JavaScript) ; variante bloquante, pendant le lancement ; handlers Ring qui l'exposent, routés par l'application (JVM seulement)"
+          satisfies [REQ-EXE-001, REQ-EXE-006, REQ-EXE-016, REQ-EXE-018, REQ-EXE-019, REQ-EXE-020] {
+        provides MoteurDExecution
+        requires ValidationDesDonnees
+      }
       // source: src/cljc/auto_opti/tb_var.cljc, tb_var/protocol.cljc, tb_var/impl/*.cljc
       component VariablesParTranche :: "Variables additives, dernière valeur et agrégées ; stockage par deltas (map triée), contigu (vecteur) ou en ajout (deux vecteurs)"
           satisfies [REQ-VTB-010, REQ-VTB-011, REQ-VTB-012, REQ-VTB-026] {
@@ -630,10 +636,8 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // Cible — à construire (hors code actuel), modélisée pour fixer l'intention
     // =========================================================================
     container Cible :: "Briques à construire : exécution orchestrée, transformation récursive, expérimentation et présentation [à construire]" {
-      component PortDExecution :: "Port hexagonal à quatre verbes (lancer une instance avec ses données, interroger son état, l'arrêter, récupérer son résultat), identique en local et à distance ; adaptateurs local (pool de threads) et distant (REST, attente asynchrone Clojure) [PRD FEAT-016 pour le port, FEAT-012 pour les adaptateurs, à construire]"
-          satisfies [REQ-EXE-001, REQ-EXE-004, REQ-EXE-005, REQ-EXE-006] {
-        provides MoteurDExecution
-      }
+      component Orchestration :: "Suivi des tâches au-dessus du port d'exécution : vivacité, délai et rejeu ; adaptateur distant (REST, attente asynchrone Clojure) [PRD FEAT-012, à construire]"
+          satisfies [REQ-EXE-004, REQ-EXE-005]
       component Transformation :: "Abstraction récursive : d'une représentation (éventuellement une population) et d'un contexte (graine, adresse) vers une solution et l'arbre des traces ; enchaîne évaluations et optimiseurs et connaît le type de chaque élément [PRD FEAT-014, à construire]"
           satisfies [REQ-OPT-011]
       component Experimentation :: "Racine d'agrégat au cycle de vie long (déclarée → exécution → analyse → revue → conservation) ; dérive les graines par adresse ; porte l'optimisation en cours et les sessions de retouche [domaine, à construire]"
@@ -672,7 +676,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     connect AutoSim -> Lois.LoisDeProbabilite over "Appel de fonction" sync
     connect AutoSim -> Evaluateur.EstimationDePi over "Appel de fonction (#101)" sync
     connect AutoSim -> Graines.GrainesParAdresse over "Appel de fonction (auto-sim#40)" sync
-    connect AutoSim -> PortDExecution.MoteurDExecution over "Appel de fonction (à construire, #33, auto-sim#39)" sync
+    connect AutoSim -> PortDExecution.MoteurDExecution over "Appel de fonction (à brancher, auto-sim#39)" sync
     // source: ../auto_js/src/cljc/auto_js/sim/{js,activity}.cljc, ../auto_js/src/cljc/auto_js/rendering/printer.cljc
     connect AutoJs -> Generateurs.GenerationAleatoire over "Appel de fonction" sync
     connect AutoJs -> Lois.LoisDeProbabilite over "Appel de fonction (espace de noms auto-opti.dstb, absent du code : auto-js#26)" sync
@@ -714,6 +718,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     connect Representations.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
 
     // source: src/cljc/auto_opti/tb_var/impl/{var_aggregated,aggregates}.cljc, storage_strategy/deltas.cljc
+    connect PortDExecution.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
     connect VariablesParTranche.ValidationDesDonnees -> AutoCore.ValidationDesDonnees over "Appel de fonction" sync
     connect VariablesParTranche.StructuresDeDonnees -> AutoCore.StructuresDeDonnees over "Appel de fonction" sync
 

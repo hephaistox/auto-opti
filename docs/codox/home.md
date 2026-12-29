@@ -50,6 +50,10 @@ Store data over time, with different storing strategy, and different semantics.
 - Scenario portfolio
 - Scenario persistence
 
+### [Execution](execution.html)
+
+Launch tasks, one at a time or several at once, with an executor.
+
 ### Optimization runner
 
 - Randomized setup - when some parameters of the optimization are random variable
