@@ -577,7 +577,7 @@ product "auto-opti" {
 
   feature FEAT-008 "Variables temporelles" {
     summary "Mesurer une grandeur dans le temps, découpé en tranches, avec une sémantique additive, de dernière valeur ou
-             agrégée, et un stockage par écarts ou contigu"
+             agrégée, et un stockage par écarts, contigu ou en ajout"
     persona "Développeur d'une bibliothèque Automaton"
     value-proposition "Une production ou un stock mesuré au fil de la simulation et lu à la maille voulue"
     priority should
@@ -600,6 +600,7 @@ product "auto-opti" {
         acceptance-criteria {
           AC-019-01 "Le stockage par écarts ne garde que les tranches mesurés ; le stockage contigu garde un tableau qui s'étend au besoin"
           AC-019-02 "Les valeurs rendues ne dépendent pas du stockage"
+          AC-019-03 "Le stockage en ajout, offert aux variables à dernière valeur et cumulées, ne garde que les tranches mesurées ; enregistrer dans l'ordre des tranches y est plus rapide que par écarts, même quand les tranches sont très espacées"
         }
       }
       US-020 "En tant que développeur, je veux lire une variable à une maille plus large." {

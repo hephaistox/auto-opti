@@ -702,8 +702,12 @@
 (def ^:private storages
   "For each kind of variable, its builder with each storage."
   {:additive [opt-tb-var/tb-var-additive-deltas opt-tb-var/tb-var-additive-contiguous]
-   :latest [opt-tb-var/tb-var-latest-deltas opt-tb-var/tb-var-latest-contiguous]
-   :cumulative [opt-tb-var/tb-var-cumulative-deltas opt-tb-var/tb-var-cumulative-contiguous]})
+   :latest [opt-tb-var/tb-var-latest-deltas
+            opt-tb-var/tb-var-latest-contiguous
+            opt-tb-var/tb-var-latest-appended]
+   :cumulative [opt-tb-var/tb-var-cumulative-deltas
+                opt-tb-var/tb-var-cumulative-contiguous
+                opt-tb-var/tb-var-cumulative-appended]})
 
 (defn- measured
   [tb-var measures]

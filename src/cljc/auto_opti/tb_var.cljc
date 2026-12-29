@@ -1,7 +1,7 @@
 (ns auto-opti.tb-var
   "`tb-var` stores a `value` at a `bucket` in time.
 
-  You can choose among the following variant `tb-var-additive-deltas`, `tb-var-additive-contiguous`, `tb-var-latest-deltas`, `tb-var-latest-contiguous`, `tb-var-cumulative-deltas`, `tb-var-cumulative-contiguous`, or even build you own as it implements the `opt-tb-protocol`.
+  You can choose among the following variant `tb-var-additive-deltas`, `tb-var-additive-contiguous`, `tb-var-latest-deltas`, `tb-var-latest-contiguous`, `tb-var-latest-appended`, `tb-var-cumulative-deltas`, `tb-var-cumulative-contiguous`, `tb-var-cumulative-appended`, or even build you own as it implements the `opt-tb-protocol`.
 
   The \"`bucket`\" concept is a natural integer (starting at `0`) representing the time in the internals of the simulation.
 
@@ -12,6 +12,7 @@
    [auto-opti                                         :as-alias opti]
    [auto-opti.tb-var.impl.aggregates                  :as opt-tb-aggregates]
    [auto-opti.tb-var.impl.aggregator                  :as opt-tb-aggregator]
+   [auto-opti.tb-var.impl.storage-strategy.appended   :as opt-tb-appended]
    [auto-opti.tb-var.impl.storage-strategy.contiguous :as opt-tb-contiguous]
    [auto-opti.tb-var.impl.storage-strategy.deltas     :as opt-tb-deltas]
    [auto-opti.tb-var.impl.var-additive                :as opt-tb-var-additive]
@@ -102,6 +103,15 @@
   [default-value]
   (opt-tb-var-latest/make (opt-tb-contiguous/make) default-value))
 
+(defn tb-var-latest-appended
+  "A `tb-var-latest`, see [[tb-var-latest-deltas]], storing the values with `appended`.
+
+  This form is optimized for measures done in the order of the buckets, as in a simulation, however far the buckets are
+  from each other: a measure is added at the end, a bucket is read in logarithmic time. A measure before the last measured
+  bucket is slow, in linear time."
+  ([] (tb-var-latest-appended nil))
+  ([default-value] (opt-tb-var-latest/make (opt-tb-appended/make) default-value)))
+
 (defn tb-var-cumulative-deltas
   "A `tb-var-cumulative` is a running total: a measure of `data` at bucket `b` adds `data` to the value of `b` and of
   every later bucket.
@@ -141,6 +151,18 @@
   ([default-value]
    (build-numerical opt-tb-var-cumulative/make (opt-tb-contiguous/make) default-value))
   ([] (tb-var-cumulative-contiguous 0)))
+
+(defn tb-var-cumulative-appended
+  "A `tb-var-cumulative`, see [[tb-var-cumulative-deltas]], storing the totals with `appended`.
+
+  This form is optimized for measures done in the order of the buckets, as in a simulation, however far the buckets are
+  from each other: a total is added at the end, a bucket is read in logarithmic time. A measure before the last measured
+  bucket is slow, as it also updates the totals after it.
+
+  Returns nil and logs a warning when `default-value` is not a number, see [[validate-default-value]]."
+  ([default-value]
+   (build-numerical opt-tb-var-cumulative/make (opt-tb-appended/make) default-value))
+  ([] (tb-var-cumulative-appended 0)))
 
 (defn default
   "Default value before measurement in the `tb-var`."

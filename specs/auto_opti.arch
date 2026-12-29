@@ -412,8 +412,10 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       safe additiveContigue(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-additive-contiguous"
       safe derniereParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-latest-deltas"
       safe derniereContigue(1: required ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-latest-contiguous"
+      safe derniereEnAjout(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-latest-appended"
       safe cumuleeParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-cumulative-deltas : total courant (#100)"
       safe cumuleeContigue(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-cumulative-contiguous : total courant (#100)"
+      safe cumuleeEnAjout(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-cumulative-appended : total courant (#108)"
       safe valeurParDefaut(1: required VariableTemporelle variable) returns ValeurEdn :: "default"
       safe mesure(1: required VariableTemporelle variable, 2: required Tranche tranche) returns ValeurEdn :: "get-measure"
       safe mesures(1: required VariableTemporelle variable, 2: required list<Tranche> tranches) returns list<ValeurEdn> :: "get-measures"
@@ -564,8 +566,8 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         requires ValidationDesDonnees
       }
       // source: src/cljc/auto_opti/tb_var.cljc, tb_var/protocol.cljc, tb_var/impl/*.cljc
-      component VariablesParTranche :: "Variables additives, dernière valeur et agrégées ; stockage par deltas (map triée) ou contigu (vecteur)"
-          satisfies [REQ-VTB-010, REQ-VTB-011, REQ-VTB-012] {
+      component VariablesParTranche :: "Variables additives, dernière valeur et agrégées ; stockage par deltas (map triée), contigu (vecteur) ou en ajout (deux vecteurs)"
+          satisfies [REQ-VTB-010, REQ-VTB-011, REQ-VTB-012, REQ-VTB-026] {
         provides VariablesTemporelles
         provides ProtocoleDeVariableTemporelle
         requires ValidationDesDonnees

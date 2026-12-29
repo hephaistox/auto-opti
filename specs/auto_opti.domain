@@ -812,6 +812,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       enum StrategieDeStockage :: "Forme du stockage, choisie pour la performance" {
         deltas :: "Seulement les changements : peu de mesures sur l'horizon [deltas]"
         contigu :: "Une case par tranche, agrandie au besoin : des mesures sur tout l'horizon [contiguous]"
+        enAjout :: "Les tranches mesurées et leurs valeurs, ajoutées à la fin : des mesures dans l'ordre des tranches [appended]"
       }
 
       // source: src/cljc/auto_opti/tb_var/impl/aggregate.cljc
@@ -905,7 +906,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/tb_var.cljc
-      domain service FabriqueDeVariablesTemporelles :: "Constructeurs des variables temporelles [tb-var-additive-deltas, tb-var-additive-contiguous, tb-var-latest-deltas, tb-var-latest-contiguous, tb-var-aggregated, aggregator]" {
+      domain service FabriqueDeVariablesTemporelles :: "Constructeurs des variables temporelles [tb-var-additive-deltas, tb-var-additive-contiguous, tb-var-latest-deltas, tb-var-latest-contiguous, tb-var-latest-appended, tb-var-cumulative-deltas, tb-var-cumulative-contiguous, tb-var-cumulative-appended, tb-var-aggregated, aggregator]" {
         operations {
           creer(semantique: SemantiqueTemporelle, stockage: StrategieDeStockage, valeurParDefaut: Mesure) : VariableTemporelle :: "Le stockage contigu s'agrandit au fil des mesures, sans allocation préalable" {
             safe

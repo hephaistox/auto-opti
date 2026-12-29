@@ -1042,13 +1042,23 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
      allocation préalable."
     priority must
 
+  REQ-VTB-026 "Stockage en ajout" : optional
+    source "AC-019-03 ; #108 ; src/cljc/auto_opti/tb_var/impl/storage_strategy/appended.cljc ; src/cljc/auto_opti/tb_var.cljc:
+            tb-var-latest-appended, tb-var-cumulative-appended ; test:
+            test/unit/cljc/auto_opti/tb_var/impl/storage_strategy/appended_test.cljc"
+    :: "Pour des mesures dans l'ordre des tranches, comme dans une simulation, même très espacées ; une mesure antérieure
+        à la dernière tranche est acceptée, en temps linéaire"
+    "Là où l'utilisateur choisit le stockage en ajout, auto-opti doit ne stocker que les tranches mesurées, dans l'ordre,
+     ajouter à la fin une mesure postérieure à la dernière, et lire une tranche en temps logarithmique."
+    priority must
+
   REQ-VTB-012 "Résultats indépendants du stockage" : ubiquitous
-    depends-on REQ-VTB-010, REQ-VTB-011
+    depends-on REQ-VTB-010, REQ-VTB-011, REQ-VTB-026
     source "AC-019-02 ; test: test/unit/cljc/auto_opti/tb_var/impl/var_additive_test.cljc ;
             test/unit/cljc/auto_opti/tb_var/impl/var_latest_test.cljc"
     :: "Le stockage est un choix de performance, pas de sens"
-    "auto-opti doit rendre les mêmes valeurs pour les mêmes mesures, que la variable soit stockée par écarts ou de façon
-     contiguë."
+    "auto-opti doit rendre les mêmes valeurs pour les mêmes mesures, que la variable soit stockée par écarts, de façon
+     contiguë ou en ajout."
     priority must
 
   REQ-VTB-013 "Agrégats de tranches" : ubiquitous

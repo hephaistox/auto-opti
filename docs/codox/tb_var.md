@@ -54,6 +54,7 @@ Moreover, there are also different ways to store the data in the `tb-var`:
 
 - `deltas` are used for scarce data, when there are few points among the buckets which are concerned with a value change
 - `contiguous` is closer to a regular array. It is more efficient for variables with dense value changes.
+- `appended` is for measures done in the order of the buckets, as in a simulation, however far the buckets are from each other. It exists for `latest` and `cumulative` variables. A measure before the last measured bucket is accepted, but slow.
 
 ### tb-var-additive-deltas
 
