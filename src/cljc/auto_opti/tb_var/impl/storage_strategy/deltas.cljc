@@ -17,6 +17,11 @@
     (get-measures [this buckets] (mapv (fn [k] (opt-tb-ss/get-exact this k)) buckets))
     (nb-set [_] (count deltas))
     (range-dates [_] (let [v (keys deltas)] [(apply min v) (apply max v)]))
+    (update-after [_ k f]
+      (DeltaStrategy. (reduce (fn [updated [k-after v]]
+                                (if (some? v) (assoc updated k-after (f v)) updated))
+                              deltas
+                              (subseq deltas > k))))
     (update-date [_ k f args] (DeltaStrategy. (apply update deltas k f args))))
 
 (defn make [] (->DeltaStrategy (sorted-map)))

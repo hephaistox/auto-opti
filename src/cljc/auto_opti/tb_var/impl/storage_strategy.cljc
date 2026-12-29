@@ -21,6 +21,8 @@
    "Returns the number of data assoced in the datastructure")
   (range-dates [_]
    "Returns the range of the dataset")
+  (update-after [this bucket f]
+   "Updates with function `f` each value set strictly after `bucket`, `nil` values excepted.")
   (update-date [this bucket f args]
    "Updates the value at `bucket` with function `f`,  `args` is a collection of supplementary data passed to `f`"))
 

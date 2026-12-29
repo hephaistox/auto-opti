@@ -46,6 +46,13 @@
     (get-measures [this ks] (mapv (fn [k] (opt-tb-ss/get-exact this k)) ks))
     (nb-set [_] (count buckets))
     (range-dates [_] [(first buckets) (peek buckets)])
+    (update-after [_ k f]
+      (let [size (count buckets)]
+        (loop [updated values
+               i (inc (index-before buckets k))]
+          (if (< i size)
+            (let [v (nth values i)] (recur (if (some? v) (assoc updated i (f v)) updated) (inc i)))
+            (AppendedStrategy. buckets updated)))))
     (update-date [this k f args]
       (opt-tb-ss/assoc-date this k (apply f (opt-tb-ss/get-exact this k) args))))
 

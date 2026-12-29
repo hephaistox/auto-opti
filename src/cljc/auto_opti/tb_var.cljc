@@ -157,7 +157,7 @@
 
   This form is optimized for measures done in the order of the buckets, as in a simulation, however far the buckets are
   from each other: a total is added at the end, a bucket is read in logarithmic time. A measure before the last measured
-  bucket is slow, as it also updates the totals after it.
+  bucket is slower, as it also updates the totals after it.
 
   Returns nil and logs a warning when `default-value` is not a number, see [[validate-default-value]]."
   ([default-value]

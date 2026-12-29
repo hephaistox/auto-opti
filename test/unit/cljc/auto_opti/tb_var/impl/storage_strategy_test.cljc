@@ -7,6 +7,7 @@
    #?(:clj [clojure.test :refer [deftest is testing]]
       :cljs [cljs.test :refer [deftest is testing] :include-macros true])
    [auto-opti.tb-var.impl.storage-strategy            :as sut]
+   [auto-opti.tb-var.impl.storage-strategy.appended   :as opt-tb-appended]
    [auto-opti.tb-var.impl.storage-strategy.contiguous :as opt-tb-contiguous]
    [auto-opti.tb-var.impl.storage-strategy.deltas     :as opt-tb-deltas]))
 
@@ -37,3 +38,23 @@
                sut/occupation-rate))))
   (testing "Empty storages, whatever the strategy"
     (is (= [0 0] (map sut/occupation-rate [(opt-tb-contiguous/make) (opt-tb-deltas/make)])))))
+
+(deftest update-after-test
+  (doseq [storage [(opt-tb-deltas/make) (opt-tb-contiguous/make) (opt-tb-appended/make)]
+          :let [measured (-> storage
+                             (sut/assoc-date 2 10)
+                             (sut/assoc-date 5 20)
+                             (sut/assoc-date 6 nil)
+                             (sut/assoc-date 9 30))
+                values #(sut/get-measures % [2 3 5 6 9 10])]]
+    (testing "Only the values set strictly after the bucket, measured or not, are updated"
+      (is (= [10 nil 21 nil 31 nil] (values (sut/update-after measured 2 inc))))
+      (is (= [10 nil 21 nil 31 nil] (values (sut/update-after measured 3 inc))))
+      (is (= [10 nil 20 nil 31 nil] (values (sut/update-after measured 5 inc)))))
+    (testing "Before the first one, all are; from the last one, none is"
+      (is (= [11 nil 21 nil 31 nil] (values (sut/update-after measured 0 inc))))
+      (is (= [10 nil 20 nil 30 nil]
+             (values (sut/update-after measured 9 inc))
+             (values (sut/update-after measured 99 inc)))))
+    (is (= [nil nil] (sut/get-measures (sut/update-after storage 0 inc) [0 1]))
+        "An empty storage")))

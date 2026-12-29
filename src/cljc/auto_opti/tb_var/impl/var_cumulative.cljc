@@ -15,16 +15,6 @@
   [storage default-value bucket]
   (let [total (opt-tb-ss/get-before storage bucket)] (if (nil? total) default-value total)))
 
-(defn- add-after
-  "Adds `data` to the totals stored in `]bucket;last-bucket]`."
-  [storage bucket last-bucket data]
-  (loop [storage storage
-         b (inc bucket)]
-    (if (<= b last-bucket)
-      (let [total (opt-tb-ss/get-exact storage b)]
-        (recur (if (nil? total) storage (opt-tb-ss/assoc-date storage b (+ total data))) (inc b)))
-      storage)))
-
 (defrecord TbVarCumulative [storage default-value last-bucket last-total]
   opt-tb-protocol/TimeBased
     (default [_] default-value)
@@ -40,7 +30,7 @@
           (TbVarCumulative.
            (-> storage
                (opt-tb-ss/assoc-date bucket (+ (total-at storage default-value bucket) data))
-               (add-after bucket last-bucket data))
+               (opt-tb-ss/update-after bucket #(+ % data)))
            default-value
            last-bucket
            new-last-total)))))

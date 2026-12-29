@@ -34,6 +34,14 @@
                          (->> (range (dec (count contiguous)) -1 -1)
                               (filter (partial opt-tb-ss/get-exact this))
                               first)])
+    (update-after [_ k f]
+      (let [size (count contiguous)]
+        (loop [updated contiguous
+               i (max 0 (inc k))]
+          (if (< i size)
+            (let [v (nth contiguous i)]
+              (recur (if (some? v) (assoc updated i (f v)) updated) (inc i)))
+            (ContiguousStrategy. updated)))))
     (update-date [_ k f args]
       (ContiguousStrategy. (assoc-slot contiguous k (apply f (get contiguous k) args)))))
 
