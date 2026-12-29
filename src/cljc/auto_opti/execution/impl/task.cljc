@@ -4,13 +4,15 @@
   {:no-doc true}
   (:require
    [auto-core.log :as core-log]
-   [auto-opti     :as-alias opti]))
+   [auto-opti     :as-alias opti])
+  #?(:clj (:import [java.util.concurrent CompletableFuture TimeUnit])))
 
 (defn running-outcome
   "The atom of a task just launched."
   [callbacks]
   (atom {:callbacks callbacks
-         :state {::opti/status :running}}))
+         :state #::opti{:status :running
+                        :waiting? true}}))
 
 (defn running? [task] (= :running (get-in @(:outcome task) [:state ::opti/status])))
 
@@ -37,6 +39,14 @@
            e
            (core-log/error-exception e "A callback of a task has failed")))))
 
+(defn start!
+  "Notes that the function of the `task` begins, and calls its callback, unless it is already noted."
+  [{task-outcome :outcome
+    :as task}]
+  (let [[former _] (swap-vals! task-outcome update :state dissoc ::opti/waiting?)]
+    (when (get-in former [:state ::opti/waiting?])
+      (call-back! (get-in former [:callbacks ::opti/on-start]) task))))
+
 (defn end!
   "Sets the `outcome` of the `task` and calls its callbacks, unless the task is already over."
   [{task-outcome :outcome
@@ -51,6 +61,12 @@
         (call-back! on-success result)
         (call-back! on-failure state))
       (call-back! on-end task))))
+
+(defn later!
+  "Calls `f` in `ms` milliseconds."
+  [f ms]
+  #?(:clj (.execute (CompletableFuture/delayedExecutor ms TimeUnit/MILLISECONDS) f)
+     :cljs (js/setTimeout f ms)))
 
 (defn cancel!
   "Ends the `task` as stopped by the caller."

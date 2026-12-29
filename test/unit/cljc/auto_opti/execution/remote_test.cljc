@@ -94,6 +94,36 @@
                         :task-data 3}
                 (edn/read-string body))))))))
 
+(deftest start-test
+  (testing "The start of a task is told once, when the server says that it does not wait any more"
+    (let [requests (atom [])
+          started-after (atom [])
+          waiting (edn-answer 200
+                              #::opti{:status :running
+                                      :waiting? true})
+          executor (executor-on
+                    requests
+                    {:post [launched]
+                     :get
+                     [waiting waiting running running (edn-answer 200 #::opti{:status :finished})]})
+          on-start (fn [task]
+                     (is (= {::opti/status :running} (sut/state executor task)))
+                     (swap! started-after conj (count @requests)))]
+      #?(:clj (let [ended (promise)]
+                (sut/launch executor
+                            :square
+                            3
+                            #::opti{:on-start on-start
+                                    :on-end #(deliver ended %)})
+                (is (not= :too-late (deref ended 5000 :too-late)))
+                (is (= [4] @started-after)))
+         :cljs (async done
+                      (sut/launch executor
+                                  :square
+                                  3
+                                  #::opti{:on-start on-start
+                                          :on-end (fn [_] (is (= [4] @started-after)) (done))}))))))
+
 (deftest failed-on-the-server-test
   (let [failure #::opti{:status :failed
                         :reason :error
@@ -175,7 +205,9 @@
                              :square
                              3
                              {::opti/on-failure #(swap! called conj (::opti/reason %))})]
-        (is (= {::opti/status :running} (sut/state executor task)))
+        (is (= #::opti{:status :running
+                       :waiting? true}
+               (sut/state executor task)))
         (is (= cancelled (sut/stop executor task) (sut/stop executor task)))
         (is (= [:cancelled] @called))
         (is (= [:post :delete] (methods-of @requests)) "Told once")))

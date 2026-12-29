@@ -34,6 +34,7 @@
   its turn is not run."
   [task task-fn task-data]
   (when (opt-exec-task/running? task)
+    (opt-exec-task/start! task)
     (opt-exec-task/end! task
                         (try (opt-exec-task/returned (task-fn task-data))
                              (catch #?(:clj Throwable

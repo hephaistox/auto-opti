@@ -8,20 +8,13 @@
    [auto-opti                     :as-alias opti]
    [auto-opti.execution.impl.task :as opt-exec-task]
    [auto-opti.execution.protocol  :as opt-exec-protocol]
-   [clojure.edn                   :as edn])
-  #?(:clj (:import [java.util.concurrent CompletableFuture TimeUnit])))
+   [clojure.edn                   :as edn]))
 
 (def ^:private max-misses
   "How many answers in a row may be missing or wrong before the task is given up: a network fails at times."
   5)
 
 (defrecord Task [outcome remote-id])
-
-(defn- later!
-  "Calls `f` in `ms` milliseconds."
-  [f ms]
-  #?(:clj (.execute (CompletableFuture/delayedExecutor ms TimeUnit/MILLISECONDS) f)
-     :cljs (js/setTimeout f ms)))
 
 (defn- to-edn
   [value]
@@ -58,6 +51,12 @@
                       (assoc-in [:headers "Content-Type"] "application/edn")))
            on-answer))
 
+(defn- started?
+  "Has the function of a task begun, as the server tells its state in `body`?"
+  [{::opti/keys [status waiting? reason]
+    :as _body}]
+  (and status (not waiting?) (not (#{:cancelled :not-found} reason))))
+
 (defn- poll!
   "Asks for the result of the `task` in `poll-ms`, again and again until it is over."
   [{:keys [routes send-fn poll-ms]
@@ -65,26 +64,27 @@
    {:keys [remote-id]
     :as task}
    nb-misses]
-  (later! (fn []
-            (when (opt-exec-task/running? task)
-              (send-request! send-fn
-                             ((:result routes) @remote-id)
-                             nil
-                             (fn [{:keys [status]
-                                   :as answer}]
-                               (let [{::opti/keys [result]
-                                      :as body}
-                                     (body-of answer)]
-                                 (case (::opti/status body)
-                                   :running (poll! adapter task 0)
-                                   :finished (opt-exec-task/end! task
-                                                                 (opt-exec-task/returned result))
-                                   :failed (opt-exec-task/end! task {:state body})
-                                   ;; The server does not know the task any more, asking again is useless.
-                                   (if (or (= 404 status) (>= (inc nb-misses) max-misses))
-                                     (fail! task answer)
-                                     (poll! adapter task (inc nb-misses)))))))))
-          poll-ms))
+  (opt-exec-task/later!
+   (fn []
+     (when (opt-exec-task/running? task)
+       (send-request! send-fn
+                      ((:result routes) @remote-id)
+                      nil
+                      (fn [{:keys [status]
+                            :as answer}]
+                        (let [{::opti/keys [result]
+                               :as body}
+                              (body-of answer)]
+                          (when (started? body) (opt-exec-task/start! task))
+                          (case (::opti/status body)
+                            :running (poll! adapter task 0)
+                            :finished (opt-exec-task/end! task (opt-exec-task/returned result))
+                            :failed (opt-exec-task/end! task {:state body})
+                            ;; The server does not know the task any more, asking again is useless.
+                            (if (or (= 404 status) (>= (inc nb-misses) max-misses))
+                              (fail! task answer)
+                              (poll! adapter task (inc nb-misses)))))))))
+   poll-ms))
 
 (defn- stop-remote!
   "Asks the server to stop the `task`, if it is known there. Its answer does not matter: the task is already over here."

@@ -27,7 +27,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   subdomain AleaReproductible supporting :: "Tirer des nombres pseudo-aléatoires, des lois de probabilité et des statistiques descriptives, de façon reproductible à partir d'une graine"
   // NOTE: classification to confirm — c'est le paquet tb-var.
   subdomain MesuresDansLeTemps supporting :: "Mesurer une grandeur par tranche de temps, avec agrégation des tranches"
-  // Orchestration de l'exécution et supports branchés par un port : auto-opti.execution (FEAT-016) ; adaptateur distant fait, vivacité, rejeu et traces à construire (FEAT-012).
+  // Orchestration de l'exécution et supports branchés par un port : auto-opti.execution (FEAT-016) ; traces à construire (FEAT-012).
   subdomain ExecutionDesCalculs supporting :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port : adaptateur local en threads, adaptateur distant en REST vers des calculs lourds comme la programmation linéaire"
   // Représentations graphiques (modèles proxy) de représentations, de solutions, de critères et de transformations ;
   // porté par le module PresentationDesSolutions (solutions, #52 ; représentations, critères et transformations à venir).
@@ -1266,9 +1266,9 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     } // module Optimisation
 
     // #########################################################################
-    // Exécution des calculs : port d'exécution et adaptateur local (FEAT-016) ; orchestration (à construire ; FEAT-012)
+    // Exécution des calculs : port d'exécution et adaptateur local (FEAT-016) ; adaptateur distant et suivi (FEAT-012)
     // #########################################################################
-    module ExecutionDesCalculs :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port [auto-opti.execution ; vivacité, rejeu et traces à construire, FEAT-012]" {
+    module ExecutionDesCalculs :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port [auto-opti.execution ; traces à construire, FEAT-012]" {
       depends on { ChaineDOptimisation }
 
       // =======================================================================
@@ -1276,7 +1276,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // =======================================================================
 
       enum EtatDInstance :: "État d'une instance de calcul [state, :auto-opti/status]" {
-        enCours :: "L'instance calcule encore, ou attend son tour [:running]"
+        enCours :: "L'instance calcule encore, ou attend son tour [:running, :auto-opti/waiting?]"
         terminee :: "L'instance a produit un résultat [:finished]"
         echouee :: "L'instance a échoué, par une erreur ou parce qu'elle a été arrêtée [:failed]"
       }
@@ -1286,6 +1286,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         annulee :: "L'appelant a arrêté l'instance [:cancelled]"
         erreurFonctionnelle :: "La fonction a rendu une erreur qu'elle a prévue, transmise inchangée à l'appelant [:domain-error, :auto-opti/error]"
         erreurDistante :: "Le serveur distant n'a pas répondu comme attendu [:remote-error]"
+        sansVie :: "Trouvée arrêtée après son dernier rejeu [:not-alive]"
         inconnue :: "Son nom n'est pas dans le registre de l'exécuteur [:not-found]"
       }
 
@@ -1318,7 +1319,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       spi interface PortDExecution :: "Ce que l'orchestrateur attend d'un support d'exécution, local ou distant ; mêmes verbes des deux côtés ; aucun n'attend la fin de l'instance [auto-opti.execution.protocol/ExecutionPort]" {
         describes AdaptateurLocal
         describes AdaptateurDistant
-        lancer(instance: string, donnees: DonneesDeTache) : string :: "Lance une instance, désignée par son nom, avec ses données ; rend ce qui l'identifie, opaque pour l'appelant ; des fonctions de rappel facultatives sont appelées à sa fin : succès, échec, tous les cas [launch]"
+        lancer(instance: string, donnees: DonneesDeTache) : string :: "Lance une instance, désignée par son nom, avec ses données ; rend ce qui l'identifie, opaque pour l'appelant ; des fonctions de rappel facultatives sont appelées à son début et à sa fin : succès, échec, tous les cas [launch]"
         etat(instance: string) : EtatDInstance :: "État courant de l'instance [state]"
         arreter(instance: string) : EtatDInstance :: "Arrête l'instance si elle est en cours : elle échoue, annulée ; rend son état [stop]"
         recuperer(instance: string) : Solution :: "Récupère le résultat quand l'instance est terminée, rien sinon [result]"
@@ -1345,7 +1346,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       // Services
       // =======================================================================
 
-      domain service Orchestrer :: "Lance une liste de tâches selon un degré de parallélisme, remplit au fil des retours, surveille la vivacité et rejoue [à construire ; FEAT-012]" {
+      domain service Orchestrer :: "Lance une liste de tâches selon un degré de parallélisme, remplit au fil des retours, surveille la vivacité et rejoue [auto-opti.execution/local pour le degré, supervised pour le suivi]" {
         operations {
           lancerEnParallele(taches: list<string>, degre: int, port: PortDExecution) : list<Solution> :: "Lance au plus « degré » tâches à la fois ; à chaque retour, lance la suivante" {
             safe

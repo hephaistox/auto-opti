@@ -14,13 +14,14 @@
    "Launches the function named `task-name` with `task-data`, and returns the task. Only the name and the data are given,
    so that they can be sent to another machine.
 
-   `callbacks` is `nil` or a map of functions, all optional, called once when the task is over, in this order:
+   `callbacks` is `nil` or a map of functions, all optional, each called once at most, in this order:
 
+   * `:auto-opti/on-start`, with the task, when its function begins: a task which waits for its turn has not begun,
    * `:auto-opti/on-success`, with the result, when the task is finished,
    * `:auto-opti/on-failure`, with the state, when the task has failed or was stopped,
    * `:auto-opti/on-end`, with the task, in every case.")
   (state [this task]
-   "The state of the `task`, without waiting.")
+   "The state of the `task`, without waiting, with `:auto-opti/waiting? true` as long as it waits for its turn.")
   (stop [this task]
    "Gives up the `task` if it is still running, and returns its state.")
   (result [this task]

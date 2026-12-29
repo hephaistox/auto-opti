@@ -96,7 +96,7 @@
                                                2))
         id (launch handlers :wait nil)
         request {:params {:task-id id}}]
-    (is (= [200 {::opti/status :running}] (answer handlers :result request)))
+    (is (= [200 :running] (update (answer handlers :result request) 1 ::opti/status)))
     (is (= [200
             #::opti{:status :failed
                     :reason :cancelled}]

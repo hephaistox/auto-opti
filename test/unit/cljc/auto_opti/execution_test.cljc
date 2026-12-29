@@ -105,33 +105,37 @@
 (deftest callbacks-test
   (let [executor (sut/local registry)
         called (atom {})
-        callbacks (fn [k]
-                    #::opti{:on-success #(swap! called update k (fnil conj []) [:success %])
-                            :on-failure
-                            #(swap! called update k (fnil conj []) [:failure (::opti/reason %)])
-                            :on-end #(swap! called update
-                                       k
-                                       (fnil conj [])
-                                       [:end (::opti/status (sut/state executor %))])})]
-    (once-over executor
-               [[:inc 1 (callbacks :success)]
-                [:nothing 1 (callbacks :nil)]
-                [:failing 1 (callbacks :error)]
-                [:unknown 1 (callbacks :unknown)]
-                [:failing 1 (select-keys (callbacks :only-end) [::opti/on-end])]
-                [:failing 1 (select-keys (callbacks :only-success) [::opti/on-success])]
-                [:inc 1 (assoc (callbacks :throwing) ::opti/on-success failing)]]
-               (fn [tasks]
-                 (is (= {:success [[:success 2] [:end :finished]]
-                         :nil [[:success nil] [:end :finished]]
-                         :error [[:failure :error] [:end :failed]]
-                         :unknown [[:failure :not-found] [:end :failed]]
-                         :only-end [[:end :failed]]
-                         :throwing [[:end :finished]]}
-                        @called)
-                     "Success or failure, then end, each optional and called once")
-                 (is (= {::opti/status :finished} (sut/state executor (last tasks)))
-                     "A callback that throws does not change the task")))))
+        started {::opti/status :running}
+        callbacks
+        (fn [k]
+          #::opti{:on-start #(swap! called update k (fnil conj []) [:start (sut/state executor %)])
+                  :on-success #(swap! called update k (fnil conj []) [:success %])
+                  :on-failure #(swap! called update k (fnil conj []) [:failure (::opti/reason %)])
+                  :on-end #(swap! called update
+                             k
+                             (fnil conj [])
+                             [:end (::opti/status (sut/state executor %))])})]
+    (once-over
+     executor
+     [[:inc 1 (callbacks :success)]
+      [:nothing 1 (callbacks :nil)]
+      [:failing 1 (callbacks :error)]
+      [:unknown 1 (callbacks :unknown)]
+      [:failing 1 (select-keys (callbacks :only-end) [::opti/on-end])]
+      [:failing 1 (select-keys (callbacks :only-success) [::opti/on-success])]
+      [:inc 1 (assoc (callbacks :throwing) ::opti/on-success failing)]]
+     (fn [tasks]
+       (is
+        (= {:success [[:start started] [:success 2] [:end :finished]]
+            :nil [[:start started] [:success nil] [:end :finished]]
+            :error [[:start started] [:failure :error] [:end :failed]]
+            :unknown [[:failure :not-found] [:end :failed]]
+            :only-end [[:end :failed]]
+            :throwing [[:start started] [:end :finished]]}
+           @called)
+        "Start, unless there is nothing to run, success or failure, then end, each optional and called once")
+       (is (= {::opti/status :finished} (sut/state executor (last tasks)))
+           "A callback that throws does not change the task")))))
 
 (deftest seeds-by-address-test
   (let [executor (sut/local registry)]
@@ -178,7 +182,10 @@
                    :cljs nil)
         running (sut/launch executor :wait release)
         waiting (sut/launch executor :run nil)]
-    (is (= {::opti/status :running} (sut/state executor running) (sut/state executor waiting))
+    (is (= :running (::opti/status (sut/state executor running))))
+    (is (= #::opti{:status :running
+                   :waiting? true}
+           (sut/state executor waiting))
         "Even one at a time, launch returns before the end of the task")
     (is (= :cancelled (::opti/reason (sut/stop executor waiting))))
     #?(:clj (deliver release true))

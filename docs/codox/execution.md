@@ -58,8 +58,9 @@ In a browser, the page is frozen while a task runs.
 
 ## Callbacks
 
-The last parameter of `launch` is a map of functions, all optional, each called once when the task is over:
+The last parameter of `launch` is a map of functions, all optional, each called once at most:
 
+- `:auto-opti/on-start`, with the task, when its function begins, so not while it waits for its turn,
 - `:auto-opti/on-success`, with the result, when the task is finished,
 - `:auto-opti/on-failure`, with the state of the task, when it has failed or was stopped,
 - `:auto-opti/on-end`, with the task, in every case, after the one above.
@@ -86,9 +87,9 @@ The last parameter of `launch` is a map of functions, all optional, each called 
 
 The state of a task is a map:
 
-- `{:auto-opti/status :running}` until the task is over, even if it still waits for its turn,
+- `{:auto-opti/status :running}` until the task is over, with `:auto-opti/waiting? true` as long as it waits for its turn,
 - `{:auto-opti/status :finished}`, its result can be read,
-- `{:auto-opti/status :failed}` with an `:auto-opti/reason`: `:cancelled` when it was stopped, `:not-found` when its name is not in the registry, `:domain-error` with the `:auto-opti/error` its function has returned, `:error` with the `:auto-opti/message` and the `:auto-opti/exception` it has thrown, or `:remote-error` with an `:auto-opti/message` when another machine does not answer as expected.
+- `{:auto-opti/status :failed}` with an `:auto-opti/reason`: `:cancelled` when it was stopped, `:not-found` when its name is not in the registry, `:domain-error` with the `:auto-opti/error` its function has returned, `:error` with the `:auto-opti/message` and the `:auto-opti/exception` it has thrown, or `:remote-error` with an `:auto-opti/message` when another machine does not answer as expected, or `:not-alive` when it was found stopped once too often.
 
 ## Errors
 
@@ -184,3 +185,33 @@ The requests are sent by `fetch` in JavaScript, and by the HTTP client of the JD
 ```
 
 A task fails with the reason `:remote-error` when the server refuses it, has forgotten it, or gives no valid answer five times in a row. It is never sent twice, but it may have been executed on the server nevertheless.
+
+## Replay the tasks that stopped
+
+A task may stop without a word, as when its machine is lost. By default, it is waited for as long as it takes. `supervised` surrounds another executor to watch its tasks: after a delay, it asks a function of yours whether the task is still working. If not, the task is given up and launched again with the same data, so with the same result.
+
+Only the application knows whether a task works, for instance by a heartbeat that its function notes. Here, the first attempt says nothing, then hangs:
+
+```clojure
+(require '[auto-opti.execution :as opti-exec])
+
+(let [heartbeats (atom {})
+      nb-runs (atom 0)
+      now #(System/currentTimeMillis)
+      square (fn [n]
+               (when (= 1 (swap! nb-runs inc)) (Thread/sleep 60000))
+               (swap! heartbeats assoc n (now))
+               (* n n))
+      executor (opti-exec/supervised (opti-exec/local {:square square})
+                                     {:auto-opti/timeout-ms 100
+                                      :auto-opti/alive-fn (fn [{:auto-opti/keys [task-data]}]
+                                                            (< (- (now) (get @heartbeats task-data 0)) 1000))})
+      result (promise)]
+  (opti-exec/launch executor :square 3 {:auto-opti/on-success #(deliver result %)})
+  [@result @nb-runs])
+;; => [9 2]
+```
+
+The verbs and the callbacks do not change. A task still alive is looked at again after each delay. The delay counts from the start of each task: with three threads and five tasks, that of the two last ones begins when they get a thread. After three replays, or `:auto-opti/max-replays`, a task found stopped once more fails with the reason `:not-alive`. A task that has failed is over: it is not replayed.
+
+On another machine, a task found stopped may have been executed nevertheless: supervise only tasks that can be executed twice.

@@ -1313,7 +1313,7 @@ requirements "Graines par adresse" scoped-to Graines {
 }
 
 // -----------------------------------------------------------------------------
-// Exécution et traces — à construire : vivacité et rejeu (issue #33), traces (issue #37)
+// Exécution et traces — à construire : traces (issue #37)
 // -----------------------------------------------------------------------------
 
 requirements "Exécution et traces" scoped-to Execution {
@@ -1342,11 +1342,11 @@ requirements "Exécution et traces" scoped-to Execution {
   REQ-EXE-013 "État d'une tâche" : ubiquitous
     depends-on REQ-EXE-002
     source "AC-052-02 ; issue #33 ; src/cljc/auto_opti/execution.cljc:state ; test: test/unit/cljc/auto_opti/execution_test.cljc"
-    :: "Une tâche qui attend son tour est en cours ; l'exception d'une tâche en erreur est gardée dans son état, elle
+    :: "Une tâche qui attend son tour est en cours, et son état le dit ; l'exception d'une tâche en erreur est gardée dans son état, elle
         n'interrompt pas l'appelant"
     "auto-opti doit rendre l'état d'une tâche parmi en cours, terminée et échouée, une tâche échouée portant sa raison :
-     erreur, avec le message de l'exception, erreur fonctionnelle (REQ-EXE-024), annulée, nom inconnu, ou
-     erreur distante (REQ-EXE-021)."
+     erreur, avec le message de l'exception, erreur fonctionnelle (REQ-EXE-024), annulée, nom inconnu,
+     erreur distante (REQ-EXE-021), ou sans vie (REQ-EXE-025)."
     priority must
 
   REQ-EXE-014 "Arrêt d'une tâche" : event-driven
@@ -1365,7 +1365,8 @@ requirements "Exécution et traces" scoped-to Execution {
             test/unit/cljc/auto_opti/execution_test.cljc"
     :: "Dans un navigateur, attendre un résultat bloquerait la page : aucun verbe n'attend ; chaque rappel est facultatif, et
         l'exception de l'un, journalisée, ne change ni la tâche ni les autres"
-    "Quand une tâche lancée avec des fonctions de rappel se termine, échoue ou est arrêtée, auto-opti doit appeler une seule
+    "Quand une tâche lancée avec des fonctions de rappel commence à s'exécuter, auto-opti doit appeler celle du début avec la
+     tâche ; quand elle se termine, échoue ou est arrêtée, il doit appeler une seule
      fois celle du succès avec le résultat, ou celle de l'échec avec l'état, puis celle de tous les cas avec la tâche."
     priority must
 
@@ -1458,7 +1459,7 @@ requirements "Exécution et traces" scoped-to Execution {
     source "AC-026-09 ; issue #33 ; src/cljc/auto_opti/execution/impl/remote.cljc ; test:
             test/unit/cljc/auto_opti/execution/remote_test.cljc"
     :: "Un réseau faillit par moments : quelques réponses manquantes n'arrêtent pas le suivi. Le lancement n'est jamais
-        renvoyé : la tâche pourrait s'exécuter deux fois"
+        renvoyé, sauf par le suivi que l'appelant a demandé (REQ-EXE-005) : la tâche pourrait s'exécuter deux fois"
     "Si le serveur refuse le lancement, ne connaît plus la tâche, ou ne donne aucune réponse valable cinq fois de suite,
      alors auto-opti doit faire échouer la tâche avec la raison erreur distante et un message."
     priority should
@@ -1475,19 +1476,35 @@ requirements "Exécution et traces" scoped-to Execution {
 
   REQ-EXE-004 "Fonction de vivacité" : ubiquitous
     depends-on REQ-EXE-002
-    source "AC-026-03 ; issue #33"
-    :: "À construire (issue #33) : la détection de vivacité dépend de la plateforme et du support"
+    source "AC-026-03 ; issue #33 ; src/cljc/auto_opti/execution.cljc:supervised, validate-supervised ; test:
+            test/unit/cljc/auto_opti/execution/supervised_test.cljc"
+    :: "La détection de vivacité dépend de la plateforme et du support. La fonction reçoit le nom, les données et la tâche ; si
+        elle lève une exception, nul ne sait, et la tâche n'est pas tuée"
     "auto-opti doit recevoir la détection de vivacité (heartbeat : savoir si une tâche est encore en cours ou arrêtée)
      comme une fonction passée en paramètre."
     priority should
 
   REQ-EXE-005 "Suivi par délai et rejeu" : event-driven
     depends-on REQ-EXE-004, REQ-GRA-002
-    source "AC-026-04 ; issue #33 ; issue #37"
-    :: "À construire (issues #33 et #37) : le suivi par délai est optionnel et progressif"
+    source "AC-026-04 ; issue #33 ; src/cljc/auto_opti/execution.cljc:supervised, execution/impl/supervised.cljc ; test:
+            test/unit/cljc/auto_opti/execution/supervised_test.cljc, test/unit/clj/auto_opti/execution_parallel_test.clj"
+    :: "Un exécuteur qui en entoure un autre, quel qu'il soit, avec les mêmes verbes : ne pas l'employer, c'est se passer de
+        délai. Une tâche vivante est interrogée de nouveau après chaque délai ; une tâche échouée est finie, elle n'est pas
+        rejouée ; les rappels ne sont appelés qu'une fois. Avec trois fils et cinq tâches, le délai des deux dernières ne part
+        qu'à leur tour ; à distance, le début est connu à la question suivante posée au serveur"
     "Quand un utilisateur fournit un délai (et donc la fonction de vivacité), auto-opti doit, au-delà du délai,
+     compté depuis le début de l'exécution de la tâche,
      interroger la tâche puis, si elle est arrêtée, la tuer et rejouer la même valeur (même adresse → même résultat) ;
      sans délai, il lance et attend la fin, sans rejeu."
+    priority should
+
+  REQ-EXE-025 "Rejeux limités" : unwanted
+    depends-on REQ-EXE-005, REQ-EXE-013
+    source "AC-026-10 ; issue #33 ; src/cljc/auto_opti/execution/impl/supervised.cljc ; test:
+            test/unit/cljc/auto_opti/execution/supervised_test.cljc"
+    :: "Une tâche qui se bloque à cause de ses données se bloquerait à chaque rejeu, sans fin ; trois rejeux par défaut"
+    "Si une tâche est encore trouvée arrêtée après son dernier rejeu, alors auto-opti doit la faire échouer avec la raison
+     sans vie."
     priority should
 
   REQ-EXE-006 "Mêmes résultats en séquentiel et en parallèle" : ubiquitous
