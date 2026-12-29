@@ -18,7 +18,7 @@
 // Convention de validation (REQ-NFR-019) : la configuration est vérifiée une fois, par la fonction de validation dédiée
 // que le constructeur appelle ; la brique construite ne la revérifie pas.
 // Hors périmètre, décidé : vraies évaluations, simulation (auto-sim), générateur de scénarios, programmation linéaire.
-// Non modélisés, dans auto-opti (décidé) : artefact d'expérience (REQ-EXE-009 à 012) ; adaptateur distant (REQ-EXE-003).
+// Non modélisés, dans auto-opti (décidé) : artefact d'expérience (REQ-EXE-009 à 012).
 // Exigences d'auto_opti.sysreq qu'aucun élément ne porte :
 // - à construire, sans composant modélisé : évaluation de critère (REQ-CRI-011 à 014), évaluations enchaînées, longues
 //   ou de démonstration (REQ-EVA-009 à 013), annuaire typé (REQ-REP-004 à 008), optimiseurs (REQ-OPT-002 à 010),
@@ -224,7 +224,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     interface MoteurDExecution :: "auto-opti.execution : port d'exécution d'une tâche, à quatre verbes, le même en local et à distance ; aucun n'attend la fin de la tâche"
         satisfies [REQ-EXE-002, REQ-EXE-013, REQ-EXE-014, REQ-EXE-015, REQ-EXE-017] {
       lancer(1: required Nom instance, 2: required ValeurEdn donnees, 3: optional map<Nom, Fonction> rappels) returns ValeurEdn :: "launch : lance la fonction de ce nom dans le registre avec ses données et rend la tâche, opaque ; les rappels :auto-opti/on-success, on-failure et on-end sont appelés à sa fin"
-      safe etat(1: required ValeurEdn tache) returns map<Nom, ValeurEdn> :: "state : :auto-opti/status (:running, :finished, :failed) et, en cas d'échec, :auto-opti/reason (:error, :cancelled, :not-found)"
+      safe etat(1: required ValeurEdn tache) returns map<Nom, ValeurEdn> :: "state : :auto-opti/status (:running, :finished, :failed) et, en cas d'échec, :auto-opti/reason (:domain-error, avec :auto-opti/error, :error, :cancelled, :not-found, :remote-error)"
       arreter(1: required ValeurEdn tache) returns map<Nom, ValeurEdn> :: "stop : arrête la tâche et rend son état"
       safe resultat(1: required ValeurEdn tache) returns ValeurEdn :: "result : nil tant que la tâche n'est pas terminée"
     }
@@ -565,9 +565,9 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         provides TypesDeRepresentation
         requires ValidationDesDonnees
       }
-      // source: src/cljc/auto_opti/execution.cljc, execution/protocol.cljc, execution/impl/local.cljc ; src/clj/auto_opti/execution/ring.clj
-      component PortDExecution :: "Port d'exécution et son adaptateur local : au plus N tâches à la fois, une par défaut, sur un pool de threads plateforme (JVM) ou quand l'appelant rend la main (JavaScript) ; variante bloquante, pendant le lancement ; handlers Ring qui l'exposent, routés par l'application (JVM seulement)"
-          satisfies [REQ-EXE-001, REQ-EXE-006, REQ-EXE-016, REQ-EXE-018, REQ-EXE-019, REQ-EXE-020] {
+      // source: src/cljc/auto_opti/execution.cljc, execution/protocol.cljc, execution/impl/{local,remote,http,task}.cljc ; src/clj/auto_opti/execution/ring.clj
+      component PortDExecution :: "Port d'exécution, son adaptateur distant (client REST, en EDN) et son adaptateur local : au plus N tâches à la fois, une par défaut, sur un pool de threads plateforme (JVM) ou quand l'appelant rend la main (JavaScript) ; variante bloquante, pendant le lancement ; handlers Ring qui l'exposent, routés par l'application (JVM seulement)"
+          satisfies [REQ-EXE-001, REQ-EXE-006, REQ-EXE-016, REQ-EXE-018, REQ-EXE-019, REQ-EXE-020, REQ-EXE-003, REQ-EXE-021, REQ-EXE-022, REQ-EXE-023, REQ-EXE-024] {
         provides MoteurDExecution
         requires ValidationDesDonnees
       }
@@ -636,7 +636,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // Cible — à construire (hors code actuel), modélisée pour fixer l'intention
     // =========================================================================
     container Cible :: "Briques à construire : exécution orchestrée, transformation récursive, expérimentation et présentation [à construire]" {
-      component Orchestration :: "Suivi des tâches au-dessus du port d'exécution : vivacité, délai et rejeu ; adaptateur distant (REST, attente asynchrone Clojure) [PRD FEAT-012, à construire]"
+      component Orchestration :: "Suivi des tâches au-dessus du port d'exécution : vivacité, délai et rejeu [PRD FEAT-012, à construire]"
           satisfies [REQ-EXE-004, REQ-EXE-005]
       component Transformation :: "Abstraction récursive : d'une représentation (éventuellement une population) et d'un contexte (graine, adresse) vers une solution et l'arbre des traces ; enchaîne évaluations et optimiseurs et connaît le type de chaque élément [PRD FEAT-014, à construire]"
           satisfies [REQ-OPT-011]

@@ -27,7 +27,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   subdomain AleaReproductible supporting :: "Tirer des nombres pseudo-aléatoires, des lois de probabilité et des statistiques descriptives, de façon reproductible à partir d'une graine"
   // NOTE: classification to confirm — c'est le paquet tb-var.
   subdomain MesuresDansLeTemps supporting :: "Mesurer une grandeur par tranche de temps, avec agrégation des tranches"
-  // Orchestration de l'exécution et supports branchés par un port : auto-opti.execution (FEAT-016) ; adaptateur distant, vivacité, rejeu et traces à construire (FEAT-012).
+  // Orchestration de l'exécution et supports branchés par un port : auto-opti.execution (FEAT-016) ; adaptateur distant fait, vivacité, rejeu et traces à construire (FEAT-012).
   subdomain ExecutionDesCalculs supporting :: "Orchestrer l'exécution (parallélisme, rejeu, traces) et brancher des supports par un port : adaptateur local en threads, adaptateur distant en REST vers des calculs lourds comme la programmation linéaire"
   // Représentations graphiques (modèles proxy) de représentations, de solutions, de critères et de transformations ;
   // porté par le module PresentationDesSolutions (solutions, #52 ; représentations, critères et transformations à venir).
@@ -1284,6 +1284,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       enum RaisonDEchec :: "Pourquoi une instance a échoué [:auto-opti/reason]" {
         erreur :: "Le calcul a levé une exception, gardée dans l'état [:error]"
         annulee :: "L'appelant a arrêté l'instance [:cancelled]"
+        erreurFonctionnelle :: "La fonction a rendu une erreur qu'elle a prévue, transmise inchangée à l'appelant [:domain-error, :auto-opti/error]"
+        erreurDistante :: "Le serveur distant n'a pas répondu comme attendu [:remote-error]"
         inconnue :: "Son nom n'est pas dans le registre de l'exécuteur [:not-found]"
       }
 
@@ -1332,9 +1334,10 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
-      value AdaptateurDistant :: "Adaptateur distant du port : un client REST vers des services de calcul sur d'autres serveurs ; attente en asynchrone Clojure [à construire]" {
+      value AdaptateurDistant :: "Adaptateur distant du port : un client REST vers des services de calcul sur d'autres serveurs ; la fin d'une instance est signalée par les fonctions de rappel [auto-opti.execution/remote]" {
         fields {
-          urlDeBase : string required :: "Racine du service REST appelé"
+          routes : list<string> required :: "Requêtes du service REST appelé : lancer, lire le résultat, arrêter [routes]"
+          periode : int optional :: "Millisecondes entre deux questions au serveur, 1000 par défaut [poll-ms]"
         }
       }
 

@@ -80,9 +80,9 @@
     (is (= [200
             #::opti{:status :failed
                     :reason :error
-                    :message "wrong"}]
+                    :message "The task has failed on the server"}]
            (result-once-over handlers (launch handlers :failing 1)))
-        "The message of the exception, not the exception")
+        "Neither the exception nor its message, which may tell of the inside of the server")
     (is (= [200
             #::opti{:status :failed
                     :reason :not-found
@@ -132,3 +132,15 @@
                 (= 404 (first (answer handlers :state {:params {:task-id id}}))))
               (range 100))
         "A task over for longer than the retention is forgotten at the next launch")))
+
+(deftest domain-error-test
+  (let [error {:value -2
+               :expected [0 10]}
+        handlers (sut/handlers (opt-exec/local {:draw (constantly {::opti/error error})}))
+        id (launch handlers :draw nil)
+        failure [200
+                 #::opti{:status :failed
+                         :reason :domain-error
+                         :error error}]]
+    (is (= failure (result-once-over handlers id) (answer handlers :state {:params {:task-id id}}))
+        "The error foreseen by the function is sent as it is")))

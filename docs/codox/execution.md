@@ -88,9 +88,27 @@ The state of a task is a map:
 
 - `{:auto-opti/status :running}` until the task is over, even if it still waits for its turn,
 - `{:auto-opti/status :finished}`, its result can be read,
-- `{:auto-opti/status :failed}` with an `:auto-opti/reason`: `:cancelled` when it was stopped, `:not-found` when its name is not in the registry, or `:error` with the `:auto-opti/message` and the `:auto-opti/exception` it has thrown.
+- `{:auto-opti/status :failed}` with an `:auto-opti/reason`: `:cancelled` when it was stopped, `:not-found` when its name is not in the registry, `:domain-error` with the `:auto-opti/error` its function has returned, `:error` with the `:auto-opti/message` and the `:auto-opti/exception` it has thrown, or `:remote-error` with an `:auto-opti/message` when another machine does not answer as expected.
 
-## From another machine
+## Errors
+
+A function can fail in two ways, that the caller tells apart by the reason:
+
+- a *domain error* is foreseen by the function, as a draw out of its range or a machine with a negative number of parts. The function returns it, as a map under `:auto-opti/error`. The caller receives this map unchanged, whatever the executor, from another machine too,
+- a *technical error* is an exception. From another machine, its details are not given.
+
+```clojure
+(require '[auto-opti.execution :as opti-exec])
+
+(let [executor (opti-exec/blocking {:draw (fn [value]
+                                            (if (<= 0 value 10)
+                                              value
+                                              {:auto-opti/error {:value value :expected [0 10]}}))})]
+  (opti-exec/state executor (opti-exec/launch executor :draw -2)))
+;; => {:auto-opti/status :failed, :auto-opti/reason :domain-error, :auto-opti/error {:value -2, :expected [0 10]}}
+```
+
+## Expose an executor to another machine
 
 `auto-opti.execution.ring` gives four Ring handlers, `:launch`, `:state`, `:stop` and `:result`, functions from a request to a response. The application routes them on its own web server, and protects these routes: whoever reaches them can launch the tasks of the registry.
 
@@ -118,4 +136,51 @@ The state of a task is a map:
 
 The bodies are maps: a middleware of the application, as [Muuntaja](https://github.com/metosin/muuntaja), turns them from and to the format asked by the caller, EDN or JSON for instance. JSON has no keyword: a task name can be given as a string, but turning the data of the task back to the types it expects is up to the application.
 
+When a task throws, the caller is told that it has failed, with a general message: the exception and its own message, which may tell of the inside of the server, are logged there with the id of the task.
+
 The task is found with the parameter `:task-id` of the path. A finished task is kept one hour by default.
+
+## Launch on another machine
+
+`remote`, in Clojure and in ClojureScript, is the executor whose tasks are executed by the handlers above. The verbs and the callbacks do not change: `launch` returns at once, and the callbacks tell the end of the task. Give it the requests reaching the handlers, as the application has routed them:
+
+```clojure
+(require '[auto-opti.execution :as opti-exec])
+
+(def routes
+  {:launch {:method :post
+            :url "https://example.com/tasks"
+            :headers {"Authorization" "Bearer a-token"}}
+   :result (fn [task-id] {:method :get
+                          :url (str "https://example.com/tasks/" task-id)})
+   :stop (fn [task-id] {:method :delete
+                        :url (str "https://example.com/tasks/" task-id)})})
+
+(def executor (opti-exec/remote {:auto-opti/routes routes}))
+
+(opti-exec/validate-remote {:auto-opti/routes routes})
+;; => nil
+```
+
+The server is asked for the result every second until the task is over, or every `:auto-opti/poll-ms` milliseconds. The bodies are sent and read in EDN, so the data and the results come back with their types; the server needs a middleware reading EDN, as Muuntaja.
+
+The requests are sent by `fetch` in JavaScript, and by the HTTP client of the JDK on the JVM. To send them another way, or to test without network, pass `:auto-opti/send-fn`, a function of the request and of a callback for the answer:
+
+```clojure
+(require '[auto-opti.execution :as opti-exec])
+
+(let [answers {:post "{:auto-opti/task-id \"id-1\"}"
+               :get "{:auto-opti/status :finished :auto-opti/result 9}"}
+      executor (opti-exec/remote {:auto-opti/routes {:launch {:method :post :url "/tasks"}
+                                                     :result (fn [id] {:method :get :url (str "/tasks/" id)})
+                                                     :stop (fn [id] {:method :delete :url (str "/tasks/" id)})}
+                                  :auto-opti/poll-ms 10
+                                  :auto-opti/send-fn (fn [{:keys [method]} on-answer]
+                                                       (on-answer {:status 200 :body (get answers method)}))})
+      result (promise)]
+  (opti-exec/launch executor :square 3 {:auto-opti/on-success #(deliver result %)})
+  @result)
+;; => 9
+```
+
+A task fails with the reason `:remote-error` when the server refuses it, has forgotten it, or gives no valid answer five times in a row. It is never sent twice, but it may have been executed on the server nevertheless.

@@ -12,9 +12,9 @@
   A task holds its own state, nothing is kept by the adapter: a task the caller forgets is freed."
   {:no-doc true}
   (:require
-   [auto-core.log                :as core-log]
-   [auto-opti                    :as-alias opti]
-   [auto-opti.execution.protocol :as opt-exec-protocol])
+   [auto-opti                     :as-alias opti]
+   [auto-opti.execution.impl.task :as opt-exec-task]
+   [auto-opti.execution.protocol  :as opt-exec-protocol])
   #?(:clj (:import [java.util.concurrent
                     FutureTask
                     LinkedBlockingQueue
@@ -29,80 +29,44 @@
 
 (defrecord Task [outcome future-task])
 
-(defn- call-back!
-  "Calls `callback` with `arg`, if there is one. The exception it throws is logged: it changes neither the task nor the
-  other callbacks."
-  [callback arg]
-  (when callback
-    (try (callback arg)
-         (catch #?(:clj Throwable
-                   :cljs :default)
-           e
-           (core-log/error-exception e "A callback of a task has failed")))))
-
-(defn- end!
-  "Sets the `outcome` of the `task` and calls its `callbacks`, unless the task is already over."
-  [{task-outcome :outcome
-    :as task}
-   {::opti/keys [on-success on-failure on-end]
-    :as _callbacks}
-   {:keys [state result]
-    :as outcome}]
-  (let [[former _] (swap-vals! task-outcome
-                               #(if (= :running (get-in % [:state ::opti/status])) outcome %))]
-    (when (= :running (get-in former [:state ::opti/status]))
-      (if (= :finished (::opti/status state))
-        (call-back! on-success result)
-        (call-back! on-failure state))
-      (call-back! on-end task))))
-
 (defn- run!*
-  "Runs `(task-fn task-data)` and ends the `task` with its result, or with the exception it throws. A task stopped before
+  "Runs `(task-fn task-data)` and ends the `task` with what it returns, or with the exception it throws. A task stopped before
   its turn is not run."
-  [task task-fn task-data callbacks]
-  (when (= :running (get-in @(:outcome task) [:state ::opti/status]))
-    (end! task
-          callbacks
-          (try {:result (task-fn task-data)
-                :state {::opti/status :finished}}
-               (catch #?(:clj Throwable
-                         :cljs :default)
-                 e
-                 {:state #::opti{:status :failed
-                                 :reason :error
-                                 :message (or (ex-message e) (str e))
-                                 :exception e}})))))
+  [task task-fn task-data]
+  (when (opt-exec-task/running? task)
+    (opt-exec-task/end! task
+                        (try (opt-exec-task/returned (task-fn task-data))
+                             (catch #?(:clj Throwable
+                                       :cljs :default)
+                               e
+                               {:state #::opti{:status :failed
+                                               :reason :error
+                                               :message (or (ex-message e) (str e))
+                                               :exception e}})))))
 
 (defrecord LocalAdapter
   ;; `thread-pool` is `nil` when `blocking?`, and always in JavaScript, which has one thread.
   [registry blocking? thread-pool]
   opt-exec-protocol/ExecutionPort
     (launch [_ task-name task-data callbacks]
-      (let [task (->Task (atom {:callbacks callbacks
-                                :state {::opti/status :running}})
-                         (atom nil))
+      (let [task (->Task (opt-exec-task/running-outcome callbacks) (atom nil))
             task-fn (get registry task-name)]
         (cond
-          (nil? task-fn) (end! task
-                               callbacks
-                               {:state #::opti{:status :failed
-                                               :reason :not-found
-                                               :task-name task-name}})
-          blocking? (run!* task task-fn task-data callbacks)
-          :else #?(:clj (let [future-task (FutureTask.
-                                           ^Runnable
-                                           (bound-fn [] (run!* task task-fn task-data callbacks))
-                                           nil)]
+          (nil? task-fn) (opt-exec-task/end! task
+                                             {:state #::opti{:status :failed
+                                                             :reason :not-found
+                                                             :task-name task-name}})
+          blocking? (run!* task task-fn task-data)
+          :else #?(:clj (let [future-task (FutureTask. ^Runnable
+                                                       (bound-fn [] (run!* task task-fn task-data))
+                                                       nil)]
                           (reset! (:future-task task) future-task)
                           (.execute ^ThreadPoolExecutor thread-pool future-task))
-                   :cljs (js/setTimeout #(run!* task task-fn task-data callbacks) 0)))
+                   :cljs (js/setTimeout #(run!* task task-fn task-data) 0)))
         task))
     (state [_ task] (:state @(:outcome task)))
     (stop [this task]
-      (end! task
-            (:callbacks @(:outcome task))
-            {:state #::opti{:status :failed
-                            :reason :cancelled}})
+      (opt-exec-task/cancel! task)
       #?(:clj (when (= :cancelled (::opti/reason (opt-exec-protocol/state this task)))
                 (some-> ^FutureTask @(:future-task task)
                         (.cancel true))))

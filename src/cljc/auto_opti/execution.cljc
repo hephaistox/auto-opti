@@ -1,21 +1,25 @@
 (ns auto-opti.execution
-  "Execution of tasks, by an executor: the caller launches a task by its name, with its data, without knowing where nor how it is
-  executed. Build your own executor by implementing the port, `auto-opti.execution.protocol`.
+  "Execution of tasks, by an executor: the caller launches a task by its name, with its data, without knowing where
+  nor how it is executed. Build your own executor by implementing the port, `auto-opti.execution.protocol`.
 
   * [[launch]], [[state]], [[stop]] and [[result]] are the four verbs of the port, the same whatever the executor. None
     of them waits for the end of a task, as a browser can not, but with [[blocking]]: pass callbacks to [[launch]] to be
     told of it.
   * [[local]] is the executor running the tasks in this process, [[launch]] returning before their end; [[blocking]] runs
     each one during its launch.
-  * `auto-opti.execution.ring`, on the JVM, exposes an executor to the callers of another machine.
+  * [[remote]] is the executor sending the tasks to another machine, where `auto-opti.execution.ring`, on the JVM, exposes
+    a [[local]] one.
 
   A task gives the same result whatever the executor if it only depends on its data: it draws its random numbers from a
   generator of its own, built from a seed found in its data (see `auto-opti.seed/at-address`)."
   (:require
-   [auto-core.log                  :as core-log]
-   [auto-core.schema               :as core-schema]
-   [auto-opti.execution.impl.local :as opt-exec-local]
-   [auto-opti.execution.protocol   :as opt-exec-protocol]))
+   [auto-core.log                   :as core-log]
+   [auto-core.schema                :as core-schema]
+   [auto-opti                       :as-alias opti]
+   [auto-opti.execution.impl.http   :as opt-exec-http]
+   [auto-opti.execution.impl.local  :as opt-exec-local]
+   [auto-opti.execution.impl.remote :as opt-exec-remote]
+   [auto-opti.execution.protocol    :as opt-exec-protocol]))
 
 (defn validate-nb-parallel
   "Returns `nil` when `nb-parallel` can be the one of a [[local]] executor, the errors otherwise: it is an integer, from
@@ -27,7 +31,10 @@
     {:nb-parallel errors}))
 
 (def registry-schema
-  "Malli schema of a registry of tasks: the name of a task to its function, of one argument, the data of the task."
+  "Malli schema of a registry of tasks: the name of a task to its function, of one argument, the data of the task.
+
+  A function returns its result, or `{:auto-opti/error error-map}` for a domain error it has foreseen, e.g. a value out of
+  its range: the task is then failed, and the caller receives this map, whatever the executor."
   [:map-of :keyword fn?])
 
 (defn validate-registry
@@ -41,8 +48,8 @@
 
   `registry` maps the name of each task to its function, e.g. `{:square #(* % %)}`: only them can be launched.
 
-  [[launch]] never waits for the task, see [[blocking]] for that. With `1`, the tasks run one after the other, in the order of their launch. With
-  more, on the JVM only, they run on as many threads, the next one starting as soon as one is over. In JavaScript, a
+  [[launch]] never waits for the task, see [[blocking]] for that. With `1`, the tasks run one after the other, in the
+  order of their launch. With more, on the JVM only, they run on as many threads, the next one starting as soon as one is over. In JavaScript, a
   task starts once the code launching it has given the hand back.
 
   The caller chooses `nb-parallel` for its machine, e.g. `(.availableProcessors (Runtime/getRuntime))`.
@@ -74,6 +81,57 @@
         nil)
     (opt-exec-local/make-blocking registry)))
 
+(def remote-schema
+  "Malli schema of the parameters of a [[remote]] executor."
+  (let [request [:map
+                 [:method :keyword]
+                 [:url :string]
+                 [:headers {:optional true}
+                  [:map-of :string :string]]]]
+    [:map {:closed true}
+     [::opti/routes
+      [:map {:closed true}
+       [:launch request]
+       [:result fn?]
+       [:stop fn?]]]
+     [::opti/poll-ms {:optional true}
+      [:int {:min 1}]]
+     [::opti/send-fn {:optional true}
+      fn?]]))
+
+(defn validate-remote
+  "Returns `nil` when `params` can be the ones of a [[remote]] executor, the errors otherwise, see [[remote-schema]]."
+  [params]
+  (core-schema/validate-data-humanize remote-schema params))
+
+(defn remote
+  "The executor sending the tasks to another machine, where the handlers of `auto-opti.execution.ring` launch them.
+
+  * `:auto-opti/routes` are the requests reaching these handlers, as the application has routed them. `:launch` is a
+    request `{:method :post :url \"https://...\"}`, `:result` and `:stop` are functions from the id of a task to such a
+    request. A request may have `:headers`, e.g. to authenticate.
+  * `:auto-opti/poll-ms`, optional, is the time between two questions to the server on a running task, one second by
+    default.
+  * `:auto-opti/send-fn`, optional, sends the requests in place of the HTTP client of the platform: a function of the
+    request, whose `:body` is a string or `nil`, and of a function to call once with the answer, `{:status :body}` with
+    the body as a string, or `{:error message}`.
+
+  The bodies are in EDN, to be turned to maps on the server by a middleware as Muuntaja: the data of the tasks and their
+  results must be EDN values.
+
+  A task fails with the reason `:remote-error` when the server refuses it, does not know it any more, or does not answer
+  several times in a row: it may have been executed nevertheless.
+
+  Returns nil and logs a warning when a parameter is refused, see [[validate-remote]]."
+  [{::opti/keys [routes poll-ms send-fn]
+    :or {poll-ms 1000
+         send-fn opt-exec-http/send!}
+    :as params}]
+  (if-let [error (validate-remote params)]
+    (do (core-log/warn-data error "executor not built, see `auto-opti.execution/validate-remote`")
+        nil)
+    (opt-exec-remote/make routes send-fn poll-ms)))
+
 (defn launch
   "Launches the task named `task-name` with `task-data` on `executor` and returns the task, to pass to the other verbs.
   It does not wait for the end of the task, unless the executor is [[blocking]].
@@ -97,9 +155,13 @@
 
   * `:running` until the task is over, even if it still waits for its turn,
   * `:finished`, the task has a [[result]],
-  * `:failed`, with an `:auto-opti/reason`: `:cancelled` after [[stop]], `:not-found` when the executor does not know its
-    name, or `:error` when it has thrown, with the `:auto-opti/message` of the exception and, in this process, the
-    `:auto-opti/exception` itself."
+  * `:failed`, with an `:auto-opti/reason`:
+    * `:domain-error`, its function has returned an `:auto-opti/error`, found here unchanged, see [[registry-schema]],
+    * `:error`, its function has thrown: a technical error, with the `:auto-opti/message` of the exception and the
+      `:auto-opti/exception` itself; from another machine, a general message only,
+    * `:cancelled`, after [[stop]],
+    * `:not-found`, the executor does not know its name,
+    * `:remote-error`, the server of a [[remote]] executor does not answer as expected, with an `:auto-opti/message`."
   [executor task]
   (opt-exec-protocol/state executor task))
 

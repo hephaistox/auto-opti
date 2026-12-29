@@ -1313,7 +1313,7 @@ requirements "Graines par adresse" scoped-to Graines {
 }
 
 // -----------------------------------------------------------------------------
-// Exécution et traces — à construire : adaptateur distant, vivacité et rejeu (issue #33), traces (issue #37)
+// Exécution et traces — à construire : vivacité et rejeu (issue #33), traces (issue #37)
 // -----------------------------------------------------------------------------
 
 requirements "Exécution et traces" scoped-to Execution {
@@ -1345,7 +1345,8 @@ requirements "Exécution et traces" scoped-to Execution {
     :: "Une tâche qui attend son tour est en cours ; l'exception d'une tâche en erreur est gardée dans son état, elle
         n'interrompt pas l'appelant"
     "auto-opti doit rendre l'état d'une tâche parmi en cours, terminée et échouée, une tâche échouée portant sa raison :
-     erreur, avec le message de l'exception, annulée, ou nom inconnu."
+     erreur, avec le message de l'exception, erreur fonctionnelle (REQ-EXE-024), annulée, nom inconnu, ou
+     erreur distante (REQ-EXE-021)."
     priority must
 
   REQ-EXE-014 "Arrêt d'une tâche" : event-driven
@@ -1419,12 +1420,57 @@ requirements "Exécution et traces" scoped-to Execution {
      ne rendre la main qu'une fois la tâche terminée ou échouée."
     priority must
 
-  REQ-EXE-003 "Adaptateur distant" : ubiquitous
-    depends-on REQ-EXE-002
-    source "AC-026-08 ; issue #33"
-    :: "À construire (issue #33) : le client des handlers de REQ-EXE-018, qui en sont le côté serveur"
-    "auto-opti doit fournir un adaptateur distant du port, par un client REST vers des services de calcul sur d'autres
-     serveurs, l'attente des réponses se gérant en asynchrone Clojure (core.async / promesses)."
+  REQ-EXE-024 "Erreur fonctionnelle remontée" : unwanted
+    depends-on REQ-EXE-002, REQ-EXE-013
+    source "AC-052-08 ; issue #33 ; src/cljc/auto_opti/execution/protocol.cljc, execution/impl/task.cljc:returned ; test:
+            test/unit/cljc/auto_opti/execution_test.cljc, test/unit/clj/auto_opti/execution/ring_test.clj,
+            test/unit/clj/auto_opti/execution/remote_http_test.clj"
+    :: "Un tirage hors de ses bornes ou une machine au nombre de pièces négatif est prévu par la fonction, qui rend une map
+        sous :auto-opti/error ; l'appelant en a besoin pour réagir, à la différence d'une exception (REQ-EXE-023)"
+    "Si la fonction d'une tâche rend une erreur fonctionnelle, alors auto-opti doit faire échouer la tâche avec la raison
+     erreur fonctionnelle et la map d'erreur de la fonction, inchangée, quel que soit l'exécuteur, distant compris."
+    priority must
+
+  REQ-EXE-023 "Erreur exposée sans détail interne" : unwanted
+    depends-on REQ-EXE-018
+    source "AC-052-06 ; issue #33 ; socle:REQ-SEC-011 ; src/clj/auto_opti/execution/ring.clj ; test:
+            test/unit/clj/auto_opti/execution/ring_test.clj"
+    :: "Le message d'une exception peut citer un chemin, une requête ou une donnée du serveur ; l'identifiant de la tâche
+        relie la réponse au journal"
+    "Si une tâche lancée par HTTP lève une exception, alors auto-opti doit rendre un message général, sans l'exception ni
+     son message, et les journaliser sur le serveur avec l'identifiant de la tâche."
+    priority must
+
+  REQ-EXE-003 "Adaptateur distant" : event-driven
+    depends-on REQ-EXE-002, REQ-EXE-015, REQ-EXE-018
+    source "AC-026-08 ; issue #33 ; src/cljc/auto_opti/execution.cljc:remote ; test:
+            test/unit/cljc/auto_opti/execution/remote_test.cljc, test/unit/clj/auto_opti/execution/remote_http_test.clj"
+    :: "Le client des handlers de REQ-EXE-018, en Clojure et en ClojureScript, sans dépendance : fetch en JavaScript, le
+        client HTTP du JDK sur la JVM, ou une fonction de l'appelant ; l'application donne les requêtes, puisqu'elle
+        choisit les routes ; corps en EDN, pour garder les types des données ; une question par seconde par défaut"
+    "Quand un utilisateur lance une tâche sur l'adaptateur distant, auto-opti doit l'envoyer au serveur sans attendre,
+     lui demander son résultat à intervalle régulier jusqu'à sa fin, et la signaler par les mêmes fonctions de rappel
+     qu'en local."
+    priority should
+
+  REQ-EXE-021 "Serveur distant en défaut" : unwanted
+    depends-on REQ-EXE-003, REQ-EXE-013
+    source "AC-026-09 ; issue #33 ; src/cljc/auto_opti/execution/impl/remote.cljc ; test:
+            test/unit/cljc/auto_opti/execution/remote_test.cljc"
+    :: "Un réseau faillit par moments : quelques réponses manquantes n'arrêtent pas le suivi. Le lancement n'est jamais
+        renvoyé : la tâche pourrait s'exécuter deux fois"
+    "Si le serveur refuse le lancement, ne connaît plus la tâche, ou ne donne aucune réponse valable cinq fois de suite,
+     alors auto-opti doit faire échouer la tâche avec la raison erreur distante et un message."
+    priority should
+
+  REQ-EXE-022 "Arrêt d'une tâche distante" : event-driven
+    depends-on REQ-EXE-003, REQ-EXE-014
+    source "AC-026-08 ; issue #33 ; src/cljc/auto_opti/execution/impl/remote.cljc ; test:
+            test/unit/cljc/auto_opti/execution/remote_test.cljc, test/unit/clj/auto_opti/execution/remote_http_test.clj"
+    :: "L'appelant n'attend pas le serveur ; un arrêt demandé avant de connaître l'identifiant de la tâche est transmis
+        dès qu'il est connu"
+    "Quand un utilisateur arrête une tâche distante en cours, auto-opti doit la faire échouer aussitôt avec la raison
+     annulée, et demander son arrêt au serveur."
     priority should
 
   REQ-EXE-004 "Fonction de vivacité" : ubiquitous

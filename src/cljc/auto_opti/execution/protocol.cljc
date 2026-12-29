@@ -1,6 +1,12 @@
 (ns auto-opti.execution.protocol
   "The execution port: what is expected from a support executing tasks, local or remote.
-  This namespace is used to create a new adapter."
+  This namespace is used to create a new adapter.
+
+  Every adapter tells the two kinds of failure of a function apart, in the state of its task:
+
+  * a domain error, foreseen by the function, which returns `{:auto-opti/error error-map}`: the reason is `:domain-error`
+    and the state has this `:auto-opti/error`, unchanged,
+  * a technical error, an exception it throws: the reason is `:error`."
   {:no-doc true})
 
 (defprotocol ExecutionPort

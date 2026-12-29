@@ -9,6 +9,7 @@
   as Muuntaja, turns them from and to the format asked by the caller, EDN or JSON for instance. A format without
   keywords nor uuids gives them as strings in the data of the tasks: turning them back is up to the application."
   (:require
+   [auto-core.log       :as core-log]
    [auto-opti           :as-alias opti]
    [auto-opti.execution :as opt-exec]))
 
@@ -38,9 +39,16 @@
   (some :task-id [path-params route-params params]))
 
 (defn- public-state
-  "The `state` of a task without its exception, which can not be sent: its message remains."
-  [state]
-  (dissoc state ::opti/exception))
+  "The `state` of a task without what its exception tells of the inside of the server, which is only logged."
+  [{::opti/keys [reason]
+    :as state}]
+  (cond-> (dissoc state ::opti/exception)
+    (= :error reason) (assoc ::opti/message "The task has failed on the server")))
+
+(defn- log-failure
+  "Logs the exception of the task `id`, if it has thrown, as the caller is not told of it."
+  [id {::opti/keys [exception]}]
+  (when exception (core-log/error-exception exception (str "The task " id " has failed"))))
 
 (defn- forget-old
   "The `tasks` without those over since more than `retention-ms`."
@@ -54,7 +62,9 @@
 
   * `:launch`, whose request body is `{:auto-opti/task-name :a-name :auto-opti/task-data data}`, answers `202` and
     `{:auto-opti/task-id id}`, or `400` when the body has no task name,
-  * `:state` answers the state of a task, see `auto-opti.execution/state`; an exception is replaced by its message,
+  * `:state` answers the state of a task, see `auto-opti.execution/state`; the exception of a task and its
+    message are not sent, as they may tell of the inside of the server: they are logged there with the id of the task. A
+    domain error, the `:auto-opti/error` returned by the function of the task, is sent as it is,
   * `:stop` gives up a task and answers its state,
   * `:result` answers the state of a task, with its `:auto-opti/result` when it is finished.
 
@@ -79,7 +89,8 @@
                     (let [id (str (random-uuid))
                           now #(System/currentTimeMillis)]
                       (swap! tasks forget-old (now) retention-ms)
-                      (->> {::opti/on-end (fn [_] (swap! tasks assoc-in [id :ended-at] (now)))}
+                      (->> {::opti/on-failure (partial log-failure id)
+                            ::opti/on-end (fn [_] (swap! tasks assoc-in [id :ended-at] (now)))}
                            (opt-exec/launch executor task-name task-data)
                            (swap! tasks assoc-in [id :task]))
                       (response 202 {::opti/task-id id}))

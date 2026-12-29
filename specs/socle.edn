@@ -5,8 +5,8 @@
    {:titre "Code indépendant de la technologie"
     :statut :tenue
     :preuve
-    "Relecture du 2026-12-23 de src/ : tout en cljc, sauf les générateurs propres à une plateforme (src/clj et src/cljs, auto_opti/prng/impl) ; kixi-stats enveloppée dans proba_dist/impl/kixi_stats.cljc"
-    :le "2026-12-23"
+    "Relecture du 2026-12-29 de src/ : tout en cljc, sauf les générateurs propres à une plateforme (src/clj et src/cljs, auto_opti/prng/impl) et les handlers HTTP, pour la JVM (src/clj, auto_opti/execution/ring.clj) ; kixi-stats enveloppée dans proba_dist/impl/kixi_stats.cljc, le client HTTP de chaque plateforme dans execution/impl/http.cljc"
+    :le "2026-12-29"
     :avis {:verdict :accord
            :le "2026-12-26"
            :lu "1a9edc4c143f"}
@@ -40,8 +40,8 @@
    {:titre "Sans état propre"
     :statut :tenue
     :preuve
-    "Relecture du 2026-12-23 de src/ : aucun atome ni var modifiable global ; le seul atome (prng/stateful_wrapper.cljc) appartient au générateur rendu à l'appelant"
-    :le "2026-12-23"
+    "Relecture du 2026-12-29 de src/ : aucun atome ni var modifiable global ; chaque atome appartient à un objet rendu à l'appelant : générateur (prng/stateful_wrapper.cljc), tâche (execution/impl), handlers HTTP (execution/ring.clj) ; seul le client HTTP du JDK est partagé, sans donnée d'un projet (execution/impl/http.cljc)"
+    :le "2026-12-29"
     :avis {:verdict :accord
            :le "2026-12-26"
            :lu "5b019a52e778"}

@@ -185,3 +185,33 @@
     (once-over executor
                [[:identity 1]]
                (fn [_] (is (false? @run?) "A task stopped before its turn is never run")))))
+
+(def ^:private out-of-range
+  {:value -2
+   :expected [0 10]})
+
+(def ^:private checked-registry
+  {:draw (fn [value] (if (<= 0 value 10) value {::opti/error (assoc out-of-range :value value)}))})
+
+(deftest domain-error-test
+  (let [seen (atom [])
+        executor (sut/local checked-registry)
+        failure #::opti{:status :failed
+                        :reason :domain-error
+                        :error out-of-range}]
+    (testing "The same with a blocking executor"
+      (let [executor (sut/blocking checked-registry)
+            task (sut/launch executor :draw -2)]
+        (is (= failure (sut/state executor task)))
+        (is (nil? (sut/result executor task)))))
+    (once-over executor
+               [[:draw
+                 -2
+                 #::opti{:on-success #(swap! seen conj [:success %])
+                         :on-failure #(swap! seen conj [:failure %])}]
+                [:draw 3]]
+               (fn [[refused drawn]]
+                 (is (= failure (sut/state executor refused)) "The map of the function, unchanged")
+                 (is (nil? (sut/result executor refused)))
+                 (is (= [[:failure failure]] @seen))
+                 (is (= 3 (sut/result executor drawn)))))))
