@@ -28,6 +28,13 @@
     (get-exact [_ k] (get contiguous k))
     (get-measures [this buckets] (map (fn [k] (opt-tb-ss/get-exact this k)) buckets))
     (nb-set [_] (count (filter some? contiguous)))
+    (reduce-range [_ from to f init]
+      (let [end (min to (count contiguous))]
+        (loop [i (max 0 from)
+               acc init]
+          (if (< i end)
+            (let [v (nth contiguous i)] (recur (inc i) (if (some? v) (f acc i v) acc)))
+            acc))))
     (range-dates [this] [(->> (range 0 (count contiguous))
                               (filter (partial opt-tb-ss/get-exact this))
                               first)

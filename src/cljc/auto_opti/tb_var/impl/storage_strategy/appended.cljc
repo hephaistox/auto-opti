@@ -45,6 +45,13 @@
       (let [i (index-before buckets k)] (when (and (>= i 0) (= k (nth buckets i))) (nth values i))))
     (get-measures [this ks] (mapv (fn [k] (opt-tb-ss/get-exact this k)) ks))
     (nb-set [_] (count buckets))
+    (reduce-range [_ from to f init]
+      (let [size (count buckets)]
+        (loop [i (inc (index-before buckets (dec from)))
+               acc init]
+          (if (and (< i size) (< (nth buckets i) to))
+            (let [v (nth values i)] (recur (inc i) (if (some? v) (f acc (nth buckets i) v) acc)))
+            acc))))
     (range-dates [_] [(first buckets) (peek buckets)])
     (update-after [_ k f]
       (let [size (count buckets)]

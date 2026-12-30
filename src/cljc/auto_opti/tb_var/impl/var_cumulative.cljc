@@ -33,6 +33,15 @@
                (opt-tb-ss/update-after bucket #(+ % data)))
            default-value
            last-bucket
-           new-last-total)))))
+           new-last-total))))
+  opt-tb-protocol/OverPeriod
+    (stays [_ _from _to] nil)
+    (offset [_ from] (- (total-at storage default-value (dec from)) default-value))
+    (total [_ from to]
+      (if (< from to)
+        (- (total-at storage default-value (dec to)) (total-at storage default-value (dec from)))
+        0))
+    (values-sum [_ from to]
+      (opt-tb-ss/sum-lasting storage from to (total-at storage default-value from))))
 
 (defn make [storage default-value] (->TbVarCumulative storage default-value nil default-value))

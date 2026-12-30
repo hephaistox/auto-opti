@@ -25,7 +25,21 @@
                                              (fn [val]
                                                (if (nil? val) (+ data default-value) (+ val data)))
                                              [])
-                      default-value)))
+                      default-value))
+  opt-tb-protocol/OverPeriod
+    (stays [_ _from _to] nil)
+    (offset [_ _from] nil)
+    ;; The default value is counted at each bucket, as it is read there
+    (total [this from to] (first (opt-tb-protocol/values-sum this from to)))
+    (values-sum [_ from to]
+      (let [nb-buckets (max 0 (- to from))
+            [sum nb-measured] (opt-tb-ss/reduce-range storage
+                                                      from
+                                                      to
+                                                      (fn [[sum nb] _bucket value] [(+ sum value)
+                                                                                    (inc nb)])
+                                                      [0 0])]
+        [(+ sum (* default-value (- nb-buckets nb-measured))) nb-buckets])))
 
 (def ^:private zero-plus "Zero for the plus operator" 0)
 

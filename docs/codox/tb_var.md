@@ -116,6 +116,49 @@ Use an aggregator to group buckets. For instance, you have some measures done at
 
 Buckets `0` to `6` make the first week, buckets `7` to `13` the second one: `get-measures` returns one value per week covered by the buckets, here the sums `5` and `4`.
 
+### Period
+
+`tb-var-filtered` sees a `tb-var` over the buckets `[from;to[` only, and returns `nil` outside. A `nil` bound limits nothing: use `6 nil` to ignore a warm-up ending at bucket `6`.
+```clojure
+(require '[auto-opti.tb-var :as opti-tb])
+
+(def level
+  (-> (opti-tb/tb-var-latest-appended)
+      (opti-tb/measure 2 67)
+      (opti-tb/measure 5 70)
+      (opti-tb/measure 7 80)))
+
+(def warm-level (opti-tb/tb-var-filtered level 6 nil))
+
+[(opti-tb/get-measures warm-level (range 9))
+ (opti-tb/mean level 0 9)
+ (opti-tb/mean warm-level 0 9)]
+;; => [[nil nil nil nil nil nil 70 80 80] 71.57142857142857 76.66666666666667]
+```
+
+Note that:
+
+- the level at bucket `6` is the one measured before, at bucket `5`. A cumulative `tb-var` starts again at the beginning of the period instead
+- `mean` counts each value as long as it lasts, and ignores the buckets without value. `total` sums what is measured in an additive or a cumulative `tb-var`, and the value at each bucket of a `latest` one, here `501` for `level`, `duration` counts the buckets with a value
+- the initial `tb-var` is not changed: the same one can be seen over several periods
+
+### Stays
+
+The values of a `latest` variable can be anything, for instance the entities waiting in a queue. Each value lasts until the next one, so `stays` tells from when to when each of them was there:
+```clojure
+(require '[auto-opti.tb-var :as opti-tb])
+
+(-> (opti-tb/tb-var-latest-appended)
+    (opti-tb/measure 2 [:part-2])
+    (opti-tb/measure 3 [:part-2 :part-3])
+    (opti-tb/measure 6 [:part-3])
+    (opti-tb/measure 7 [])
+    (opti-tb/stays 0 10))
+;; => [{:key :part-2 :from 2 :to 6} {:key :part-3 :from 3 :to 7}]
+```
+
+Only the stays begun and ended in the period are returned.
+
 ### Types
 
 All data are stored with the type you put in it:

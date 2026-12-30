@@ -18,6 +18,7 @@
    [auto-opti.tb-var.impl.var-additive                :as opt-tb-var-additive]
    [auto-opti.tb-var.impl.var-aggregated              :as opt-tb-var-aggregated]
    [auto-opti.tb-var.impl.var-cumulative              :as opt-tb-var-cumulative]
+   [auto-opti.tb-var.impl.var-filtered                :as opt-tb-var-filtered]
    [auto-opti.tb-var.impl.var-latest                  :as opt-tb-var-latest]
    [auto-opti.tb-var.protocol                         :as opt-tb-protocol]))
 
@@ -223,3 +224,74 @@
                    (nil? time-based) :no-tb-var)]
     (do (core-log/warn-data {:error error} "aggregated tb-var not built") nil)
     (opt-tb-var-aggregated/make time-based aggregator)))
+
+(defn validate-period
+  "Returns `nil` when `from` and `to` are the bounds of a period `[from;to[`, each one a natural integer or `nil`, not
+  empty; the errors otherwise."
+  [from to]
+  (let [bound [:maybe [:and :int [:>= 0]]]]
+    (or (core-schema/validate-data-humanize [:map [:from bound] [:to bound]]
+                                            {:from from
+                                             :to to})
+        (when (and from to (<= to from))
+          {:error :empty-period
+           :from from
+           :to to}))))
+
+(defn tb-var-filtered
+  "The `tb-var` seen over the buckets `[from;to[` only, `nil` outside. A `nil` bound limits nothing: `6 nil` ignores a
+  warm-up ending at bucket `6`.
+
+  * A level, see [[tb-var-latest-deltas]], keeps at `from` the value measured before it.
+  * A running total, see [[tb-var-cumulative-deltas]], starts again at `from`. When it is aggregated, it starts again at
+    the beginning of the aggregate where `from` is, whose measures are not told apart.
+  * The `tb-var` is not changed: it can be seen over other periods, its measures done outside this one included.
+
+  ```clojure
+  (-> (tb-var-latest-appended) (measure 2 67) (measure 5 70) (tb-var-filtered 3 nil) (get-measures (range 7)))
+  ;; => [nil nil nil 67 67 70 70]
+  ```
+
+  Returns nil and logs a warning when the period is refused, see [[validate-period]], or without `tb-var`."
+  [tb-var from to]
+  (if-let [error (if (nil? tb-var) {:error :no-tb-var} (validate-period from to))]
+    (do (core-log/warn-data error "filtered tb-var not built") nil)
+    (opt-tb-var-filtered/make tb-var from to)))
+
+(defn total
+  "The sum over the buckets `[from;to[`:
+
+  * of what is measured there, for an additive or a cumulative `tb-var`, e.g. the number of items produced;
+  * of the value at each bucket, for a latest value one, whose values are numbers: a level counts as long as it lasts,
+    e.g. `3` items in stock during `4` days are `12`. It is its [[mean]] multiplied by its [[duration]], `nil` when it
+    has no value there.
+
+  `nil` for an aggregated `tb-var`."
+  [tb-var from to]
+  (opt-tb-protocol/total tb-var from to))
+
+(defn duration
+  "The number of buckets of `[from;to[` where the `tb-var` has a value."
+  [tb-var from to]
+  (second (opt-tb-protocol/values-sum tb-var from to)))
+
+(defn mean
+  "The mean of the values, numbers, at each bucket of `[from;to[`: a level counts as long as it lasts. The buckets
+  without value are ignored, `nil` when none has one."
+  [tb-var from to]
+  (let [[sum nb] (opt-tb-protocol/values-sum tb-var from to)] (when (pos? nb) (double (/ sum nb)))))
+
+(defn stays
+  "The stays of the keys in a latest value `tb-var`, see [[tb-var-latest-deltas]], whose values are the collections of the
+  keys present, e.g. the entities in a queue: a vector of maps of `:key`, `:from` the bucket from which the key is
+  there and `:to` the one from which it is not. `nil` for the other kinds of `tb-var`.
+
+  Only the stays begun and ended in `[from;to[` are returned. A key there twice has two stays, the first one begun is the
+  first one ended. A key there and gone at the same bucket has none, as a bucket keeps its last value.
+
+  ```clojure
+  (-> (tb-var-latest-appended) (measure 2 [:a]) (measure 3 [:a :b]) (measure 6 [:b]) (stays 0 10))
+  ;; => [{:key :a :from 2 :to 6}]
+  ```"
+  [tb-var from to]
+  (opt-tb-protocol/stays tb-var from to))

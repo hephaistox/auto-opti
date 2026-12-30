@@ -21,6 +21,15 @@
         default-value))
     (get-measures [this buckets] (mapv (fn [v] (opt-tb-protocol/get-measure this v)) buckets))
     (measure [_ bucket data]
-      (TbVarLatest. (opt-tb-ss/assoc-date storage bucket data) default-value)))
+      (TbVarLatest. (opt-tb-ss/assoc-date storage bucket data) default-value))
+  opt-tb-protocol/OverPeriod
+    (stays [this from to]
+      (opt-tb-ss/stays storage from to (opt-tb-protocol/get-measure this (dec from))))
+    (offset [_ _from] nil)
+    ;; A level counts as long as it lasts
+    (total [this from to]
+      (let [[sum nb] (opt-tb-protocol/values-sum this from to)] (when (pos? nb) sum)))
+    (values-sum [this from to]
+      (opt-tb-ss/sum-lasting storage from to (opt-tb-protocol/get-measure this from))))
 
 (defn make [storage default-value] (->TbVarLatest storage default-value))

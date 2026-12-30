@@ -4,6 +4,7 @@
   It is composed of `aggregator-item`, matching but completing the data `aggregate`."
   {:no-doc true}
   (:require
+   [auto-opti                             :as-alias opti]
    [auto-opti.tb-var.impl.aggregator-item :as opt-tb-aggregator-item]))
 
 (defn- by-bucket
@@ -23,6 +24,15 @@
   [aggregator bucket]
   (some-> (by-bucket aggregator bucket)
           (opt-tb-aggregator-item/bucket-aggregate bucket)))
+
+(defn first-bucket-aggregate
+  "Returns the `bucket-aggregate` matching `bucket` in the `aggregator`, or the first one after it when no aggregate
+  concerns `bucket`, `nil` if there is none."
+  [aggregator bucket]
+  (or (bucket-aggregate aggregator bucket)
+      (some (fn [{::opti/keys [start-bucket start-bucket-aggregate]}]
+              (when (< bucket start-bucket) start-bucket-aggregate))
+            aggregator)))
 
 (defn bucket-aggregates
   "Returns the `bucket-aggregate` matching `buckets` in the `aggregator`.
