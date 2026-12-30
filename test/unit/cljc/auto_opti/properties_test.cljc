@@ -145,19 +145,20 @@
          (prop/for-all [seed gen/uuid]
                        (= seed (apply opt-seed/from-halves (opt-seed/halves seed)))))
 
+(def ^:private gen-address (gen/vector (gen/one-of [gen/nat gen/keyword gen/keyword-ns]) 0 4))
+
 (defspec req-gra-001-002-seed-at-address-test
          200
-         (prop/for-all
-          [seed gen/uuid address1 (gen/vector gen/nat 0 4) address2 (gen/vector gen/nat 0 4)]
-          (let [at (opt-seed/at-address seed (concat address1 address2))]
-            (and (uuid? at)
-                 (= at
-                    (-> seed
-                        (opt-seed/at-address address1)
-                        (opt-seed/at-address address2)))
-                 (or (= address1 address2)
-                     (not= (opt-seed/at-address seed address1)
-                           (opt-seed/at-address seed address2)))))))
+         (prop/for-all [seed gen/uuid address1 gen-address address2 gen-address]
+                       (let [at (opt-seed/at-address seed (concat address1 address2))]
+                         (and (uuid? at)
+                              (= at
+                                 (-> seed
+                                     (opt-seed/at-address address1)
+                                     (opt-seed/at-address address2)))
+                              (or (= address1 address2)
+                                  (not= (opt-seed/at-address seed address1)
+                                        (opt-seed/at-address seed address2)))))))
 
 ;; ********************************************************************************
 ;; Distributions

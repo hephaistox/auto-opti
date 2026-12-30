@@ -708,16 +708,15 @@ product "auto-opti" {
     advances "Reproductibilité des tirages"
     tested-by "Des graines par adresse rendent une expérience rejouable"
     stories {
-      // AC-025-01 à AC-025-03 : pour R1, dont auto-sim a besoin (auto-sim#40). À construire (#31) : AC-025-04 et
-      // AC-025-05.
+      // AC-025-01 à AC-025-03 : pour R1, dont auto-sim a besoin (auto-sim#40).
       US-025 "En tant qu'assembleur, je veux que chaque tâche tire sa graine de son adresse,
               afin de rejouer et de paralléliser sans changer les résultats." {
         acceptance-criteria {
-          AC-025-01 "La graine de l'enfant k est le hachage de la graine parente et de k, identique bit à bit en clj et en cljs"
-          AC-025-02 "La racine est la graine de l'expérience ; l'adresse d'une tâche est le chemin d'entiers naturels qui y mène, un numéro par niveau que l'expérience utilise, dans l'ordre scénario, run d'optimisation, réplication, p. ex. [0 3 2] ; un niveau absent de l'expérience n'y figure pas : la réplication 2 d'une expérience à un seul scénario, sans optimisation, a pour adresse [2]. Les numéros ne viennent jamais de l'ordre des threads. auto-sim utilise cette définition, sans la redéfinir"
+          AC-025-01 "La graine de l'enfant k, un entier naturel ou un mot-clé, est le hachage de la graine parente et de k, identique bit à bit en clj et en cljs"
+          AC-025-02 "La racine est la graine de l'expérience ; l'adresse d'une tâche est le chemin d'entiers naturels et de mots-clés qui y mène. Sous le scénario, l'optimisation et l'évaluation ont chacune leur branche : [0 :optimization 3] pour le run 3 du scénario 0, [0 :evaluation 2] pour sa réplication 2. Un niveau absent de l'expérience n'y figure pas : la réplication 2 d'une expérience à un seul scénario, sans optimisation, a pour adresse [2]. Les numéros ne viennent jamais de l'ordre des threads. auto-sim utilise cette définition, sans la redéfinir"
           AC-025-03 "Des adresses distinctes donnent des flux statistiquement indépendants"
-          AC-025-04 "Les solutions comparées à une même adresse de réplication partagent la même graine (nombres aléatoires communs)"
-          AC-025-05 "Le k-ième tirage d'une variable aléatoire est le hachage de sa graine et de k"
+          AC-025-04 "Les solutions comparées sur une même réplication partagent la même graine, quel que soit le run qui les a trouvées (nombres aléatoires communs)"
+          AC-025-05 "Chaque variable aléatoire d'un modèle a son flux, désigné par son nom dans l'adresse, p. ex. [0 :evaluation 2 :demand] : en tirer une plus souvent ne décale pas les autres"
         }
       }
     }

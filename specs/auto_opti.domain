@@ -598,7 +598,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
           etat : EtatDExperimentation required :: "Où en est l'expérimentation dans son cycle de vie"
         }
         // NOTE: graine par adresse [auto-opti.seed/at-address] (#31) — l'expérimentation dérivera la graine de chaque tâche par
-        // son adresse (graine de l'enfant = hachage de la graine du parent et du numéro de l'enfant) et ne passe
+        // son adresse (graine de l'enfant = hachage de la graine du parent et du numéro ou du nom de l'enfant) et ne passe
         // à Aléa qu'un uuid dérivé ; l'entité PRNG ignore les adresses. En attendant cette entité, l'appelant
         // dérive lui-même la graine.
       }

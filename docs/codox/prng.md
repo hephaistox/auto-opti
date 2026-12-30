@@ -121,6 +121,51 @@ You can first use the same `seed` for two different `PRNG`, so they both return 
 ;; ==> [56 62.28426460501133 56 62.28426460501133]
 ```
 
+### Give each task its own seed
+
+One seed is enough for a whole experiment. `auto-opti.seed/at-address` takes it with a path of keywords and numbers, and gives another seed: always the same for the same path, in Clojure and in ClojureScript, on any machine and in any order.
+
+Here, two solutions are evaluated on the replication 2. The second one draws many more breakdowns, and still sees the same demand:
+```clojure
+(require '[auto-opti.prng :as opti-prng]
+         '[auto-opti.seed :as opti-seed]
+         '[auto-opti :as-alias opti])
+
+(def seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3b")
+
+(defn prng-at
+  [address]
+  (opti-prng/prng {::opti/seed (opti-seed/at-address seed address)}))
+
+(defn demand
+  [replication nb-breakdowns]
+  (let [breakdown (prng-at [:evaluation replication :breakdown])
+        demand (prng-at [:evaluation replication :demand])]
+    (dotimes [_ nb-breakdowns] (opti-prng/as-int breakdown 0 100))
+    (opti-prng/as-int demand 0 1000)))
+
+(= (demand 2 1) (demand 2 50))
+;; ==> true
+```
+
+- What must see the same draws has the same path: neither the solution nor the run of the optimizer is in the path of an evaluation, so all solutions are compared on the same draws.
+- The choices of the optimizer have their own path, `[:optimization 1]` for its run 1. With several scenarios, start both paths with the number of the scenario, `[3 :evaluation 2 :demand]`.
+- For many paths with the same beginning, compute its seed once, then only the last step, with `auto-opti.seed/child`: see below.
+- Two generators built without a seed start from the same default one, so they give the same draws: give each one its path.
+
+The seeds of `[:evaluation 0]`, `[:evaluation 1]`... without hashing `:evaluation` each time:
+```clojure
+(require '[auto-opti.seed :as opti-seed])
+
+(def seed #uuid "54b9758a-906f-4ec9-b1eb-1efef7f67e3b")
+
+(def evaluation-seed (opti-seed/at-address seed [:evaluation]))
+
+(= (map #(opti-seed/child evaluation-seed %) (range 1000))
+   (map #(opti-seed/at-address seed [:evaluation %]) (range 1000)))
+;; ==> true
+```
+
 ### `from-seed`
 
 `from-seed` returns a new `PRNG` starting again from the seed, so it returns the same pseudo random number sequence.

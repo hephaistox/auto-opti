@@ -1264,7 +1264,7 @@ requirements "Optimiseurs" scoped-to Optimiseurs {
 }
 
 // -----------------------------------------------------------------------------
-// Graines par adresse — à construire : nombres aléatoires communs et sous-flux sans état (issue #31)
+// Graines par adresse
 // -----------------------------------------------------------------------------
 
 requirements "Graines par adresse" scoped-to Graines {
@@ -1273,19 +1273,22 @@ requirements "Graines par adresse" scoped-to Graines {
   REQ-GRA-001 "Graine de l'enfant" : event-driven
     source "AC-025-01 ; issue #31 ; hephaistox.wiki/design/Automaton-conception-fr.md (Aléa et graines)"
     :: "auto-opti.seed/child : finaliseur de SplitMix64 sur les deux moitiés de 64 bits de la graine
-        et k ; la graine enfant est construite de ses deux moitiés, sans chaîne intermédiaire (test: seed_test.cljc)"
-    "Quand un utilisateur dérive la graine de l'enfant k d'une graine parente, auto-opti doit rendre le hachage de la
+        et k, un mot-clé étant d'abord haché caractère par caractère ; la graine enfant est construite de ses deux moitiés, sans chaîne intermédiaire (test: seed_test.cljc)"
+    "Quand un utilisateur dérive la graine de l'enfant k, un entier naturel ou un mot-clé, d'une graine parente, auto-opti doit rendre le hachage de la
      graine parente et de k, identique bit à bit en Clojure et en ClojureScript."
     priority must
 
   REQ-GRA-002 "Adresse déterministe" : ubiquitous
     depends-on REQ-GRA-001
-    source "AC-025-02 ; issue #31"
+    source "AC-025-02 ; issue #31 ; issue #97"
     :: "auto-opti.seed/at-address : l'enfant de l'enfant... le long du chemin. C'est la seule définition
-        de l'adresse : auto-sim la cite sans la redéfinir (auto-sim#40)"
-    "auto-opti doit construire l'adresse d'une tâche comme le chemin d'entiers naturels depuis la racine, la graine de
-     l'expérience : un numéro par niveau que l'expérience utilise, dans l'ordre scénario, run d'optimisation,
-     réplication, sans jamais tirer ces numéros de l'ordre des threads."
+        de l'adresse : auto-sim la cite sans la redéfinir (auto-sim#40). Le hachage est préféré aux sauts des générateurs
+        xoroshiro : il va droit à toute adresse, sans parcourir les précédentes, vaut pour tout générateur, et ajouter une
+        variable ne change pas les tirages des autres. En contrepartie, deux flux ne sont disjoints qu'avec une très forte
+        probabilité (graines de 128 bits), et renommer un mot-clé change les tirages"
+    "auto-opti doit construire l'adresse d'une tâche comme le chemin d'entiers naturels et de mots-clés depuis la racine, la
+     graine de l'expérience : le scénario, puis la branche de l'optimisation et son run, ou celle de l'évaluation et sa
+     réplication, sans les niveaux que l'expérience n'utilise pas, et sans jamais tirer les numéros de l'ordre des threads."
     priority must
 
   REQ-GRA-003 "Flux indépendants" : ubiquitous
@@ -1298,17 +1301,18 @@ requirements "Graines par adresse" scoped-to Graines {
 
   REQ-GRA-004 "Nombres aléatoires communs" : ubiquitous
     depends-on REQ-GRA-001
-    source "AC-025-04 ; issue #31 ; issue #27"
-    :: "À construire (issues #27 et #31) : comparer des solutions sur les mêmes tirages réduit la variance"
-    "auto-opti doit fournir la même graine de réplication à toutes les solutions comparées à une même adresse de
-     réplication, de sorte qu'elles partagent leurs tirages."
+    source "AC-025-04 ; issue #97 ; test: test/unit/cljc/auto_opti/seed_test.cljc"
+    :: "Comparer des solutions sur les mêmes tirages réduit la variance ; ni la solution ni le run ne sont dans l'adresse"
+    "auto-opti doit fournir la même graine de réplication à toutes les solutions comparées sur une même
+     réplication, quel que soit leur run d'optimisation, de sorte qu'elles partagent leurs tirages."
     priority should
 
-  REQ-GRA-005 "Sous-flux sans état" : ubiquitous
+  REQ-GRA-005 "Un flux par variable aléatoire" : ubiquitous
     depends-on REQ-GRA-001
-    source "AC-025-05 ; issue #31"
-    :: "À construire (issue #31) : un sous-flux par variable aléatoire, en s'appuyant si possible sur prng.stateless"
-    "auto-opti doit rendre le k-ième tirage d'une variable aléatoire comme le hachage de sa graine et de k."
+    source "AC-025-05 ; issue #97 ; test: test/unit/cljc/auto_opti/seed_test.cljc"
+    :: "Le nom de la variable termine l'adresse : [:evaluation 2 :demand]"
+    "auto-opti doit fournir à chaque variable aléatoire d'un modèle, désignée par un mot-clé, une graine propre, de sorte
+     que le nombre de tirages de l'une ne change pas les tirages des autres."
     priority could
 }
 

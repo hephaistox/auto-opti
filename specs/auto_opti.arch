@@ -22,7 +22,7 @@
 // Exigences d'auto_opti.sysreq qu'aucun élément ne porte :
 // - à construire, sans composant modélisé : évaluation de critère (REQ-CRI-011 à 014), évaluations enchaînées, longues
 //   ou de démonstration (REQ-EVA-009 à 013), annuaire typé (REQ-REP-004 à 008), optimiseurs (REQ-OPT-002 à 010),
-//   nombres aléatoires communs et sous-flux (REQ-GRA-004, REQ-GRA-005), versions normale et debug, traces
+//   versions normale et debug, traces
 //   (REQ-EXE-007, REQ-EXE-008) ;
 // - non modélisées, dans auto-opti (décidé, ci-dessus) : REQ-EXE-003, REQ-EXE-009 à 012 ;
 // - tenue par une tâche de développement, hors de l'architecture : exemples exécutés par bb examples et guides-test (REQ-NFR-013).
@@ -212,12 +212,12 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // -------------------------------------------------------------------------
     // source: src/cljc/auto_opti/seed.cljc (issue #31)
     interface GrainesParAdresse :: "auto-opti.seed : la graine, un uuid, et les graines qui en dérivent par adresse ; aucun générateur"
-        satisfies [REQ-PRN-004, REQ-GRA-001, REQ-GRA-002, REQ-GRA-003] {
+        satisfies [REQ-PRN-004, REQ-GRA-001, REQ-GRA-002, REQ-GRA-003, REQ-GRA-004, REQ-GRA-005] {
       safe moities(1: required Graine graine) returns list<long> :: "halves, les deux moitiés de 64 bits"
-      safe enfant(1: required Graine graine, 2: required long k) returns Graine
-        :: "child : hachage de la graine et de k (finaliseur de SplitMix64), identique en clj et cljs (REQ-GRA-001)"
-      safe aLAdresse(1: required Graine graine, 2: required list<long> adresse) returns Graine
-        :: "at-address : l'enfant de l'enfant... le long du chemin (REQ-GRA-002)"
+      safe enfant(1: required Graine graine, 2: required ValeurEdn k) returns Graine
+        :: "child : hachage de la graine et de k, entier naturel ou mot-clé (finaliseur de SplitMix64), identique en clj et cljs (REQ-GRA-001)"
+      safe aLAdresse(1: required Graine graine, 2: required list<ValeurEdn> adresse) returns Graine
+        :: "at-address : l'enfant de l'enfant... le long du chemin d'entiers et de mots-clés (REQ-GRA-002)"
     }
 
     // source: src/cljc/auto_opti/execution.cljc, execution/protocol.cljc
