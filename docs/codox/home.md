@@ -2,8 +2,6 @@
 
 This library is a collection of features that can be used independently one from each other, except for some cases where it is explicitly stated.
 
-Why the library is made this way: [design decisions](design_decisions.html).
-
 ## Randomness
 
 ### [Pseudo random number generator](prng.html)

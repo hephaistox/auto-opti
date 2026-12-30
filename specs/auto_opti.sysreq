@@ -26,7 +26,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
   REQ-PRN-001 "Générateur construit par une map de paramètres" : event-driven
     source "AC-001-01 ; src/cljc/auto_opti/prng.cljc:prng"
     :: "Changer de générateur ou de graine doit se faire en changeant la map de paramètres, sans toucher au code
-        (docs/codox/prng.md, décision 1)"
+        (docs/codox/prng.md, REQ-NFR-011)"
     "Quand un utilisateur demande un générateur avec une map de paramètres, auto-opti doit construire le générateur
      nommé par ::opti/prng-name dans le registre ::opti/registry, ou dans le registre par défaut si la map n'en
      donne pas."
@@ -79,7 +79,7 @@ requirements "Générateurs pseudo-aléatoires" scoped-to Generateurs {
   REQ-PRN-007 "Registre de générateurs enrichissable" : ubiquitous
     source "AC-001-05 ; src/cljc/auto_opti/prng.cljc:prng-registry ; docs/codox/prng.md"
     :: "Aucun générateur n'est meilleur que tous les autres et de nouveaux apparaissent régulièrement : l'utilisateur
-        doit pouvoir ajouter le sien (décision 1)"
+        doit pouvoir ajouter le sien (REQ-NFR-011)"
     "auto-opti doit permettre à l'utilisateur de fournir son propre registre de générateurs, chaque entrée associant un
      nom à une fonction qui construit le générateur à partir de la map de paramètres."
     priority must
@@ -249,7 +249,7 @@ requirements "Lois de probabilité" scoped-to Lois {
 
   REQ-LOI-001 "Loi construite par une map de paramètres" : event-driven
     source "AC-004-01 ; src/cljc/auto_opti/proba_dist.cljc:distribution"
-    :: "Changer de loi ou de paramètres en changeant la map (décision 1)"
+    :: "Changer de loi ou de paramètres en changeant la map (REQ-NFR-011)"
     "Quand un utilisateur demande une loi avec une map de paramètres, auto-opti doit construire la loi nommée par
      ::opti/dstb-name dans le registre ::opti/registry, ou dans le registre par défaut, avec les paramètres de la loi
      lus dans la même map."
@@ -540,7 +540,7 @@ requirements "Mathématiques portables" scoped-to Mathematiques {
   prd-source "auto_opti.prd"
 
   REQ-MAT-001 "Fonctions de base communes" : ubiquitous
-    source "AC-008-01 ; socle:REQ-BIB-002 ; src/cljc/auto_opti/maths.cljc ; docs/codox/design_decisions.md (décision 2)"
+    source "AC-008-01 ; socle:REQ-BIB-002 ; src/cljc/auto_opti/maths.cljc"
     :: "Un même calcul doit s'écrire une fois en cljc et donner le même résultat sur les deux plateformes"
     "auto-opti doit offrir, sous le même nom en Clojure et en ClojureScript, la racine carrée, la puissance, la racine
      n-ième, le logarithme népérien, log1p, l'exponentielle, les fonctions trigonométriques, les arrondis inférieur et
@@ -638,7 +638,7 @@ requirements "Comparaison de critères" scoped-to Criteres {
 
   REQ-CRI-001 "Comparateur construit par une map de paramètres" : event-driven
     source "AC-009-01 ; src/cljc/auto_opti/crit_comp.cljc:crit-comp-fn ; docs/codox/crit_comp.md"
-    :: "Passer d'un critère à un autre en changeant la map de paramètres (décision 1)"
+    :: "Passer d'un critère à un autre en changeant la map de paramètres (REQ-NFR-011)"
     "Quand un utilisateur demande un comparateur avec une map de paramètres, auto-opti doit rendre la fonction de
      comparaison de deux critères nommée par ::opti/crit-comp-name dans le registre ::opti/registry, ou dans le
      registre par défaut."
@@ -1677,7 +1677,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-001 "Tirages identiques en Clojure et en ClojureScript" : ubiquitous
     depends-on REQ-PRN-002
-    source "AC-001-07 ; socle:REQ-BIB-002 ; docs/codox/design_decisions.md (décision 2) ; src/cljc/auto_opti/prng/impl/xoroshiro128.cljc ; test:
+    source "AC-001-07 ; socle:REQ-BIB-002 ; src/cljc/auto_opti/prng/impl/xoroshiro128.cljc ; test:
             test/unit/cljc/auto_opti/prng_test.cljc"
     :: "Optimiser côté navigateur ou côté serveur avec les mêmes résultats ; les générateurs multi-plateformes sont
         rares (docs/codox/prng.md)"
@@ -1686,8 +1686,9 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority must
 
   REQ-NFR-002 "Mêmes résultats sur les deux plateformes" : ubiquitous
-    source "socle:REQ-BIB-002 ; docs/codox/design_decisions.md (décision 2) ; src/cljc/auto_opti/maths.cljc (docstring du namespace)"
-    :: "Écrire une fois en cljc et obtenir les mêmes résultats, autant que les nombres des plateformes le permettent"
+    source "socle:REQ-BIB-002 ; src/cljc/auto_opti/maths.cljc (docstring du namespace)"
+    :: "Écrire une fois en cljc et obtenir les mêmes résultats, autant que les nombres des plateformes le permettent :
+        une interface simple optimise dans le navigateur, sans second code à écrire"
     "auto-opti doit rendre, pour chaque fonction d'un espace de noms cljc et les mêmes arguments, le même résultat en
      Clojure et en ClojureScript, lois tirées avec le générateur portable comprises."
     priority must
@@ -1702,7 +1703,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority should
 
   REQ-NFR-004 "clj et cljs réservés aux générateurs rapides" : ubiquitous
-    source "socle:REQ-BIB-001 ; docs/codox/design_decisions.md (décision 2)"
+    source "socle:REQ-BIB-001"
     :: "Seule une technologie propre à une plateforme justifie de quitter le cljc"
     "auto-opti doit réserver les espaces de noms clj et cljs aux générateurs rapides propres à une plateforme."
     priority must
@@ -1756,16 +1757,21 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
     priority could
 
   REQ-NFR-011 "Maps de paramètres et registres" : ubiquitous
-    source "Constraint: Chaîne configurée par maps de paramètres et registres ; docs/codox/design_decisions.md (décision 1) ; CLAUDE.md"
-    :: "La flexibilité prime sur la vitesse brute : changer de modèle, de méthode ou de critère par paramètres"
+    source "Constraint: Chaîne configurée par maps de paramètres et registres ; CLAUDE.md"
+    :: "La flexibilité prime sur la vitesse brute : changer de modèle, de méthode ou de critère par paramètres est
+        ce que l'on cherche en conception. Une map reste ouverte à d'autres clés, se vérifie, se produit depuis une interface
+        ou un apprentissage, et se précalcule en une fonction rapide ; un registre offre les cas courants et reçoit ceux de
+        l'utilisateur"
     "auto-opti doit configurer chaque brique (générateur, loi, comparateur, évaluation, représentation) par une map de
      paramètres aux clés qualifiées par auto-opti et un registre que l'utilisateur peut remplacer."
     priority must
 
   REQ-NFR-012 "Indépendance technologique" : ubiquitous
-    source "Constraint: Bibliothèque d'optimisation dédiée, flexibilité avant vitesse ; CLAUDE.md ; docs/codox/design_decisions.md (décision 0)"
+    source "Constraint: Bibliothèque d'optimisation dédiée, flexibilité avant vitesse ; CLAUDE.md"
     :: "Le noyau portable (cljc) fournit des briques agnostiques ; le rendu vit dans la couche Rendu web (cljs) du
-        même projet. Vérifiée hors test : relecture de deps.edn"
+        même projet. Une technologie plus spécialisée, ou un langage comme le C, ferait gagner du temps de calcul, le plus
+        souvent sans utilité : pouvoir ajuster les méthodes et les modèles compte davantage, et une partie peut toujours être
+        optimisée plus tard. Le travail en plus est le prix accepté. Vérifiée hors test : relecture de deps.edn"
     "Le noyau portable d'auto-opti doit ne dépendre d'aucune technologie de rendu ni d'aucun solveur ; la couche Rendu
      web (cljs), elle, assure le dessin et peut dépendre du socle."
     priority must
@@ -1833,9 +1839,11 @@ requirements "Exigences non fonctionnelles" scoped-to AutoOpti {
 
   REQ-NFR-019 "Valider à la construction, jamais à l'usage" : ubiquitous
     depends-on REQ-NFR-011, REQ-NFR-018
-    source "Constraint: Valider à la construction, jamais à l'usage ; docs/codox/design_decisions.md (décision 3) ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/unit/cljc/auto_opti/eval_test.cljc:eval-map-test"
+    source "Constraint: Valider à la construction, jamais à l'usage ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/unit/cljc/auto_opti/eval_test.cljc:eval-map-test"
     :: "Une brique est appelée des millions de fois avec la même configuration : la vérifier à chaque appel coûte, et
-        double la règle. Vaut pour les évaluations, les évaluations de critère, les comparateurs et toute brique d'un registre"
+        double la règle. Vaut pour les évaluations, les évaluations de critère, les comparateurs et toute brique d'un registre.
+        La fonction de validation décrit l'erreur champ par champ, ce que la brique ne peut pas faire. Appeler une brique
+        sans passer par sa construction est au risque de l'appelant : un mauvais paramètre peut lever une exception"
     "auto-opti doit vérifier la configuration d'une brique une seule fois, à sa construction, par sa fonction de
      validation dédiée ; la brique construite doit ne pas la revérifier."
     priority must

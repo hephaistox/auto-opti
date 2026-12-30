@@ -23,7 +23,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
   // récursive (FEAT-010, FEAT-014 ; à construire).
   subdomain Optimisation core :: "Optimiser une solution par des métaheuristiques (descentes déterministes et stochastiques, recuit simulé, kangourou) et par exploration de paramètres, en enchaînant les briques via la Transformation récursive"
   // NOTE: classification to confirm — ce sont les paquets prng, proba-dist et sample ; la reproductibilité JVM/JS est
-  // une exigence propre (décision 2 de docs/codox/design_decisions.md).
+  // une exigence propre (REQ-NFR-001, REQ-NFR-002).
   subdomain AleaReproductible supporting :: "Tirer des nombres pseudo-aléatoires, des lois de probabilité et des statistiques descriptives, de façon reproductible à partir d'une graine"
   // NOTE: classification to confirm — c'est le paquet tb-var.
   subdomain MesuresDansLeTemps supporting :: "Mesurer une grandeur par tranche de temps, avec agrégation des tranches"

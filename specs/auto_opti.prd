@@ -2,7 +2,7 @@
 // Les fonctionnalités qui décrivent l'existant ont le statut delivered ; un commentaire « À construire », avec son
 // issue, précède les histoires qui n'ont pas encore de code. Ce qui vient d'une source la cite ; ce qui est proposé, sans source,
 // porte la mention « proposé » pour la relecture (#14).
-// Sources : code et tests, guides du projet (docs/codox, dont design_decisions.md), tasks.org,
+// Sources : code et tests, guides du projet (docs/codox), tasks.org,
 // wiki hephaistox (home.org, design/Automaton-conception-fr.md, design/Automaton-licences-fr.md, design/adr.org),
 // socle commun (dépôt hephaistox/socle, socle_commun.sysreq), issues #12 et #25 à #38 avec leurs décisions du 2026-12-08,
 // rétro-spécification de l'issue #12 (auto_opti.sysreq ; écarts devenus des issues GitHub, label « écart »).
@@ -26,11 +26,11 @@ product "auto-opti" {
                reproductible, parallélisable et rejouable (conception d'Automaton, Objet). auto-sim (simulation) et
                auto-js tirent des aléas, modélisent des durées et des grandeurs dans le temps, et comparent
                des solutions ; une application peut optimiser côté serveur comme dans le navigateur."
-    complication "Ces besoins sont spécifiques à l'optimisation (décision 0) : un générateur aux tirages identiques en
+    complication "Ces besoins sont spécifiques à l'optimisation : un générateur aux tirages identiques en
                   Clojure et en ClojureScript est rare (docs/codox/prng.md), une loi tirée hors du générateur du modèle
                   rend une expérience impossible à rejouer (#56), et une chaîne codée en dur interdit de
-                  changer de modèle, de méthode ou de critère — ce qui est justement recherché en conception
-                  (décision 1). Réécrites dans chaque projet, ces briques divergent et la reproductibilité se perd."
+                  changer de modèle, de méthode ou de critère — ce qui est justement recherché en conception.
+                  Réécrites dans chaque projet, ces briques divergent et la reproductibilité se perd."
     question "Comment offrir à tous les projets Automaton des briques d'optimisation et de simulation reproductibles,
               portables entre JVM et JavaScript et configurables par paramètres, qu'un développeur — ou une skill —
               assemble en une chaîne d'optimisation sans dépendre d'aucune technologie ?"
@@ -41,9 +41,9 @@ product "auto-opti" {
     "Fournir un moteur de simulation (ordonnanceur d'événements, ressources, sémaphores) — cela relève d'auto-sim"
     "Générer des scénarios ou résoudre des programmes linéaires — projets Automaton à part (hephaistox/hephaistox#57 et #58)"
     "Le job shop, ni comme famille de problèmes ni comme validation (reproduire les résultats de la thèse) — il relève du dépôt auto-js (décision du 2026-12-08, #25)"
-    "Faire dépendre le noyau portable (cljc) d'une technologie de rendu ou d'un solveur — il fournit des briques agnostiques que l'utilisateur assemble ; le rendu, lui, vit dans la couche Rendu web (cljs) du même projet (décision 0, précisée le 2026-12-11)"
+    "Faire dépendre le noyau portable (cljc) d'une technologie de rendu ou d'un solveur — il fournit des briques agnostiques que l'utilisateur assemble ; le rendu, lui, vit dans la couche Rendu web (cljs) du même projet (contrainte « Bibliothèque d'optimisation dédiée, flexibilité avant vitesse », précisée le 2026-12-11)"
     "Fournir un hasard sûr pour la cryptographie (clés, jetons, sels, nonces) — les générateurs sont prévisibles par construction (tasks.org, tâche 11)"
-    "Chercher la vitesse brute au prix de la flexibilité — la vitesse est optionnelle, par des générateurs propres à une plateforme (décision 0)"
+    "Chercher la vitesse brute au prix de la flexibilité — la vitesse est optionnelle, par des générateurs propres à une plateforme (contrainte « Bibliothèque d'optimisation dédiée, flexibilité avant vitesse »)"
   }
 
   // ---------------------------------------------------------------------------
@@ -84,7 +84,7 @@ product "auto-opti" {
       "Un résultat impossible à reproduire d'une exécution, d'une machine ou d'un ordre d'exécution à l'autre"
     }
     context "Projet d'assemblage court, en cljc ; exécution sur la JVM, éventuellement dans le navigateur pour une
-             interface simple (décision 2) ; la skill génératrice est une cible de la conception (proposé)"
+             interface simple ; la skill génératrice est une cible de la conception (proposé)"
     weight primary
   }
 
@@ -1121,7 +1121,6 @@ product "auto-opti" {
   // Registre des décisions — contraintes
   // ---------------------------------------------------------------------------
 
-  // Source : docs/codox/design_decisions.md, décision 0 « Optimization DSL »
   // avis : accord 2026-12-27 1bc738b286f7
   constraint "Bibliothèque d'optimisation dédiée, flexibilité avant vitesse" {
     statement "Les besoins propres à l'optimisation sont rassemblés dans une bibliothèque dédiée, auto-opti, dont les
@@ -1155,7 +1154,6 @@ product "auto-opti" {
     constrains "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-010", "FEAT-012", "FEAT-014", "FEAT-015"
   }
 
-  // Source : docs/codox/design_decisions.md, décision 1 « Optimization flexibility »
   // avis : accord 2026-12-27 23dc6446a1de
   constraint "Chaîne configurée par maps de paramètres et registres" {
     statement "Chaque brique (générateur, loi, comparateur, évaluation, représentation) est configurée par une map de
@@ -1165,7 +1163,7 @@ product "auto-opti" {
     constrains "FEAT-001", "FEAT-002", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-010"
   }
 
-  // Source : décision du mainteneur du 2026-12-19 ; docs/codox/design_decisions.md, décision 3
+  // Source : décision du mainteneur du 2026-12-19
   // avis : accord 2026-12-27 7e1d1489690d
   constraint "Valider à la construction, jamais à l'usage" {
     statement "La configuration d'une brique (évaluation, évaluation de critère, comparateur, générateur, loi…) est

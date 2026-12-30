@@ -22,7 +22,7 @@ This example uses the `:montecarlo-pi` evaluation to estimate π with the Monte-
 
 ## Usage
 
-`eval-map` checks the parameters once and returns a function that evaluates a representation into a solution. When the evaluation is unknown or its parameters are refused, `eval-map` returns `nil` and logs a warning; `valid-eval` returns the detailed reason, `nil` when everything is valid. The evaluation itself checks nothing (see [decision 3](design_decisions.html)).
+`eval-map` checks the parameters once and returns a function that evaluates a representation into a solution. When the evaluation is unknown or its parameters are refused, `eval-map` returns `nil` and logs a warning; `valid-eval` returns the detailed reason, `nil` when everything is valid. The evaluation itself checks nothing, as it may be called millions of times with the same parameters: called without `eval-map`, a wrong parameter may throw.
 
 Check the `::opti/doc` of each registry entry to read a full explanation.
 

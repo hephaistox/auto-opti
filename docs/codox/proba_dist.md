@@ -21,7 +21,7 @@ This returns a uniform distribution law in `[10;20[`, the default law, drawn wit
 
 ## Why another distribution law
 
-First to leverage the PRNG we built. And also to obey the [decision 0](design_decisions.html).
+First to leverage the PRNG we built. And also to gather in one library the bricks optimization needs, made to work together.
 
 ## Usage
 

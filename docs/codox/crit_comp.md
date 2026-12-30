@@ -8,7 +8,7 @@ For instance, the best solution could be the one with the lowest end time (often
 
 The main reasons are:
 
-- [Decision 1](design_decisions.html) makes the optimization chain flexible, it implies being able to switch easily from one criteria to another with a parameter map,
+- The optimization chain is flexible: it implies being able to switch easily from one criteria to another with a parameter map,
 - Most comparisons are standard and their implementation should be available off the shelf cpu-time optimized and be battle-tested.
 
 ## Quickstart
