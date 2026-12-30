@@ -499,8 +499,8 @@ product "auto-opti" {
       US-011 "En tant qu'assembleur, je veux brancher mes évaluations dans un registre,
               afin de valider une fois les paramètres puis d'évaluer de nombreuses représentations." {
         acceptance-criteria {
-          AC-011-01 "Chaque évaluation du registre porte sa documentation, le type de représentation consommée, la validation de ses paramètres et sa fonction ; l'utilisateur fournit son registre"
-          AC-011-02 "Une évaluation demandée par son nom, avec ses paramètres, une fonction de suivi et un modèle, rend une fonction qui transforme une représentation en solution"
+          AC-011-01 "Chaque évaluation du registre porte sa documentation, le type de représentation consommée, le type de solution produite, la validation de ses paramètres et sa fonction ; l'utilisateur fournit son registre"
+          AC-011-02 "Une évaluation demandée par son nom, avec ses paramètres, une fonction de suivi et un modèle, rend une fonction qui transforme une représentation, avec un contexte facultatif, en solution"
           AC-011-03 "Une évaluation inconnue ou des paramètres refusés ne construisent rien et rendent nil, en journalisant un avertissement (règle générale) ; une fonction de validation dédiée rend, à la demande, le refus décrit champ par champ — ce qui permet de vérifier un assemblage avant de l'exécuter, notamment pour la skill d'optimisation"
           AC-011-04 "auto-opti ne fournit que des évaluations d'exemple"
           AC-011-05 "Une évaluation peut être longue ou sans fin (p. ex. une simulation) : la fonction de suivi reçoit les résultats intermédiaires à chaque itération et peut demander l'arrêt — seul moyen de récupérer un résultat d'une évaluation sans fin"
@@ -511,18 +511,17 @@ product "auto-opti" {
       US-012 "En tant qu'assembleur, je veux un exemple d'évaluation qui tourne,
               afin de comprendre le contrat d'une évaluation." {
         acceptance-criteria {
-          AC-012-01 "L'exemple Monte-Carlo estime π à partir d'une représentation qui porte une graine"
+          AC-012-01 "L'exemple Monte-Carlo estime π à partir d'une graine, sans représentation : il n'y a rien à choisir"
           AC-012-02 "Construit avec un modèle Monte-Carlo invalide, l'exemple ne construit rien et rend nil + un avertissement ; une fonction de validation dédiée rend le refus décrit, champ par champ"
           AC-012-03 "Une fonction de suivi reçoit l'estimation courante à chaque itération"
           AC-012-04 "Le point d'une graine (uniforme dans le carré, sa distance au centre, dans le disque ou non) et l'estimateur 4·k/n sont des fonctions pures, seule implémentation de l'estimation de π : l'exemple et le démonstrateur π d'auto-sim s'appuient dessus, sans perte de vitesse mesurée (#101)"
         }
       }
-      // À construire (#27)
       US-013 "En tant qu'assembleur, je veux une évaluation déterministe à adresse fixée et
               enchaînable, afin de la rejouer et de comparer des solutions sur les mêmes tirages." {
         acceptance-criteria {
-          AC-013-01 "Une évaluation reçoit l'instance indexée, la représentation et une adresse ; deux appels identiques rendent la même solution"
-          AC-013-02 "Deux évaluations s'enchaînent quand le type produit par l'une est celui que consomme l'autre"
+          AC-013-01 "Une évaluation reçoit l'instance indexée, la représentation et, si elle tire des aléas, un contexte qui porte sa graine, dérivée de son adresse ; deux appels identiques rendent la même solution, et deux représentations évaluées avec la même graine partagent leurs tirages"
+          AC-013-02 "Deux évaluations s'enchaînent quand le type produit par l'une est celui que consomme l'autre ; sinon rien n'est construit, et le refus nomme les deux types"
         }
       }
       // À construire (#28)
@@ -549,7 +548,7 @@ product "auto-opti" {
     stories {
       US-015 "En tant qu'assembleur, je veux vérifier une représentation avant de l'évaluer." {
         acceptance-criteria {
-          AC-015-01 "Chaque type de représentation est associé à un schéma, dont le type graine"
+          AC-015-01 "Chaque type de représentation est associé à un schéma, dont le type vide, pour une évaluation sans rien à choisir"
           AC-015-02 "Une représentation conforme est acceptée ; sinon les erreurs sont rendues, lisibles"
           AC-015-03 "Un type de représentation inconnu rend une erreur qui le nomme"
         }
@@ -964,7 +963,7 @@ product "auto-opti" {
   // Parcours
   // ---------------------------------------------------------------------------
 
-  // Proposés : parcours visés une fois l'annuaire typé (#29), l'évaluation (#27), l'évaluation de critère (#30) et la
+  // Proposés : parcours visés une fois l'annuaire typé (#29), l'évaluation de critère (#30) et la
   // descente (#26) construits. Deux points d'entrée — partir des plannings d'un client, ou d'une description d'usine —
   // débouchent tous deux sur un troisième parcours commun, « Générer et optimiser des solutions », qui exploite la
   // récursivité de la Transformation (FEAT-014).

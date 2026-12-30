@@ -764,7 +764,7 @@ requirements "Évaluations" scoped-to Evaluations {
     source "AC-011-01 ; src/cljc/auto_opti/eval.cljc:registry, registry-schema ; test: test/unit/cljc/auto_opti/eval_test.cljc"
     :: "L'utilisateur branche ses propres évaluations sans modifier la bibliothèque"
     "auto-opti doit offrir un registre d'évaluations que l'utilisateur peut remplacer, dont chaque entrée porte une
-     documentation, le type de représentation consommée, une validation des paramètres et la fonction d'évaluation."
+     documentation, le type de représentation consommée, le type de solution produite, une validation des paramètres et la fonction d'évaluation."
     priority must
 
   REQ-EVA-002 "Évaluation prête à l'emploi" : event-driven
@@ -772,7 +772,7 @@ requirements "Évaluations" scoped-to Evaluations {
     source "AC-011-02 ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/unit/cljc/auto_opti/eval_test.cljc:eval-map-test"
     :: "Valider une fois les paramètres, puis évaluer de nombreuses représentations"
     "Quand un utilisateur demande une évaluation par son nom, avec ses paramètres, une fonction de suivi et un modèle,
-     auto-opti doit valider les paramètres et rendre une fonction qui transforme une représentation en solution."
+     auto-opti doit valider les paramètres et rendre une fonction qui transforme une représentation, avec un contexte facultatif, en solution."
     priority must
 
   REQ-EVA-003 "Évaluation inconnue" : unwanted
@@ -801,8 +801,8 @@ requirements "Évaluations" scoped-to Evaluations {
 
   REQ-EVA-006 "Estimation de π par Monte-Carlo" : event-driven
     source "AC-012-01 ; src/cljc/auto_opti/eval/montecarlo.cljc:eval ; test: test/unit/cljc/auto_opti/eval/montecarlo_test.cljc"
-    :: "Évaluation d'exemple dont la représentation est une graine"
-    "Quand l'évaluation montecarlo-pi reçoit un rayon, un nombre d'itérations et une représentation qui porte une
+    :: "Évaluation d'exemple sans rien à choisir : sa représentation est vide"
+    "Quand l'évaluation montecarlo-pi reçoit un rayon, un nombre d'itérations et une
      graine, auto-opti doit tirer autant de points uniformes dans le carré [-rayon ; rayon]² que d'itérations, et rendre
      4 fois la part de ces points situés dans le disque de même rayon."
     priority must
@@ -835,22 +835,27 @@ requirements "Évaluations" scoped-to Evaluations {
      avec le nombre de points dans le disque, le numéro d'itération, l'estimation courante et le nombre d'itérations."
     priority should
 
-  // À construire : contrat d'évaluation (issue #27) et exemple de démonstration (issue #28).
+  // À construire : exemple de démonstration (issue #28) et support du suivi (REQ-EVA-013).
 
   REQ-EVA-009 "Évaluation déterministe à graine fixée" : event-driven
     depends-on REQ-GRA-001
-    source "AC-013-01 ; issue #27"
-    :: "À construire (issue #27) : l'évaluation reçoit une graine — la dérivation par adresse relève de l'expérimentation — et reste rejouable et comparable entre solutions"
-    "Quand une évaluation reçoit une instance indexée, une représentation et une graine, auto-opti doit rendre la même
-     solution pour deux appels de même représentation et de même graine."
+    source "AC-013-01 ; issue #27 ; src/cljc/auto_opti/eval.cljc:eval-map ; test: test/unit/cljc/auto_opti/eval_test.cljc:seed-test"
+    :: "L'évaluation reçoit une graine — la dérivation par adresse relève de l'expérimentation — et reste rejouable et
+        comparable entre solutions. La graine est dans le contexte, une map ouverte à côté de la représentation, jamais dans
+        celle-ci : un optimiseur chercherait les tirages chanceux au lieu de la meilleure solution. Le contexte est
+        facultatif : une évaluation sans aléa n'a pas de graine, une autre peut en lire plusieurs. L'instance indexée est le modèle, donné à la construction"
+    "Quand une évaluation reçoit une instance indexée, une représentation et, si elle tire des aléas, un contexte qui porte sa
+     graine, auto-opti doit rendre la même solution pour deux appels de même représentation et de même contexte."
     priority should
 
   REQ-EVA-010 "Enchaînement d'évaluations" : event-driven
-    depends-on REQ-REP-005
-    source "AC-013-02 ; issue #27 ; hephaistox.wiki/design/Automaton-conception-fr.md (Chaîne de transformation)"
-    :: "À construire (issue #27) : plusieurs évaluations s'enchaînent si leurs types se raccordent"
+    depends-on REQ-EVA-009
+    source "AC-013-02 ; issue #27 ; src/cljc/auto_opti/eval.cljc:eval-chain, valid-eval-chain ; test:
+            test/unit/cljc/auto_opti/eval_test.cljc:eval-chain-test ; hephaistox.wiki/design/Automaton-conception-fr.md (Chaîne de transformation)"
+    :: "La solution d'une étape est la représentation de la suivante. Chaque étape a sa graine : ses tirages ne dépendent
+        pas du nombre de tirages des autres. Les types sont comparés par leur nom ; leur annuaire est à construire (issue #29)"
     "Quand le type produit par une évaluation est celui que consomme une autre, auto-opti doit permettre de les
-     enchaîner."
+     enchaîner en une seule ; sinon, il doit ne rien construire et nommer les deux types."
     priority could
 
   REQ-EVA-011 "Exemple de démonstration" : ubiquitous
@@ -863,8 +868,9 @@ requirements "Évaluations" scoped-to Evaluations {
 
   REQ-EVA-012 "Évaluation longue ou sans fin" : event-driven
     depends-on REQ-EVA-002
-    source "AC-011-05 ; issue #27"
-    :: "Une simulation peut être longue, voire sans fin ; on exploite ses résultats intermédiaires par le suivi"
+    source "AC-011-05 ; issue #27 ; src/cljc/auto_opti/eval/montecarlo.cljc:eval ; test:
+            test/unit/cljc/auto_opti/eval/montecarlo_test.cljc:eval-test"
+    :: "La fonction de suivi demande l'arrêt en rendant faux. Une simulation peut être longue, voire sans fin ; on exploite ses résultats intermédiaires par le suivi"
     "Quand une évaluation est longue ou sans fin, auto-opti doit livrer ses résultats intermédiaires à la fonction de
      suivi (donnée à la construction) à chaque itération, et permettre à celle-ci de demander l'arrêt — seul moyen de
      récupérer un résultat d'une évaluation sans fin."
@@ -891,7 +897,7 @@ requirements "Représentations et annuaire typé" scoped-to Representations {
     source "AC-015-01 ; src/cljc/auto_opti/rep.cljc:registry ; test: test/unit/cljc/auto_opti/rep_test.cljc"
     :: "Une évaluation déclare le type de représentation qu'elle consomme"
     "auto-opti doit associer chaque type de représentation au schéma Malli que doit respecter une représentation de ce
-     type, dont le type :seed, une map qui porte un uuid sous :seed."
+     type, dont le type :none, une représentation vide."
     priority must
 
   REQ-REP-002 "Représentation vérifiée" : event-driven

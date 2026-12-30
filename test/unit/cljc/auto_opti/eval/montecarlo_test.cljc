@@ -1,5 +1,6 @@
 (ns auto-opti.eval.montecarlo-test
   (:require
+   [auto-opti                 :as-alias opti]
    [auto-opti.eval.montecarlo :as sut]
    [auto-opti.maths           :as opt-maths]
    #?(:clj [clojure.test :refer [deftest is]]
@@ -12,7 +13,8 @@
                     nil
                     {:radius 100
                      :iterations 100000}
-                    {:seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fe"})
+                    nil
+                    {::opti/seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fe"})
           close-to-pi)
       "Evaluation finds close to 3")
   (is (= {:nb-in 77
@@ -24,7 +26,8 @@
                      (fn [iterator-params] (reset! x iterator-params))
                      {:radius 100
                       :iterations 100}
-                     {:seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fd"})
+                     nil
+                     {::opti/seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fd"})
            @x))
       "iterator call")
   (is (= 3.08
@@ -32,20 +35,34 @@
                    nil
                    {:radius 100
                     :iterations 100}
-                   {:seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fd"}))
+                   nil
+                   {::opti/seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fd"}))
       "The estimate is 4 times the share of the drawn points in the circle, here 4 * 77 / 100")
+  (let [estimate-of (fn [iterator-fn iterations]
+                      (sut/eval {}
+                                iterator-fn
+                                {:radius 100
+                                 :iterations iterations}
+                                nil
+                                {::opti/seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fd"}))]
+    (is (= (estimate-of nil 100) (estimate-of #(< (:it %) 100) 1000000))
+        "Stopped by the iterator function, it returns the estimate so far")
+    (is (= (estimate-of nil 100) (estimate-of (constantly nil) 100))
+        "Only `false` stops it, not `nil`"))
   (is (nil? (sut/eval {}
                       nil
                       {:radius 100
                        :iterations 0}
-                      {}))
+                      nil
+                      {::opti/seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fd"}))
       "No draw, no estimate")
   (is (number? (sut/eval {}
                          nil
                          {:radius 1
                           :iterations 10}
-                         {:seed nil}))
-      "seed can be skipped"))
+                         nil
+                         nil))
+      "Without a seed, the default one, with a warning"))
 
 (deftest valid-pars-test
   (is (= {:model {:error {:radius ["should be an integer"]

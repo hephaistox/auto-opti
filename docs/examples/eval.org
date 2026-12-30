@@ -1,14 +1,14 @@
 #+title: auto-opti.eval + auto-opti.rep — runnable example
 
 An *evaluation* turns a /model/ (problem parameters) plus a /representation/ (a
-candidate solution) into a numeric solution. Each =auto-opti.eval/registry= entry
+candidate solution) into a solution, in an optional /context/ holding the seed of its random draws. Each =auto-opti.eval/registry= entry
 declares, via =::opti/rep-type=, the kind of representation it consumes.
 =auto-opti.rep/valid-rep= checks a representation value against that rep-type, and
 =auto-opti.eval/eval-map= validates the model and builds the evaluation.
 
 The built-in =:montecarlo-pi= evaluation approximates pi by sampling points in a
-square and counting those inside the inscribed circle; its =:rep-type= is =:seed=,
-i.e. a representation shaped like ={:seed #uuid "..."}=.
+square and counting those inside the inscribed circle; its =:rep-type= is =:none=,
+i.e. its representation is =nil=, as there is nothing to choose to estimate pi.
 
 This =.org= is the runnable source: =bb examples= executes the block below.
 
@@ -19,21 +19,22 @@ This =.org= is the runnable source: =bb examples= executes the block below.
 (require '[auto-opti.rep :as opt-rep])
 
 (let [entry     (get opt-eval/registry :montecarlo-pi)
-      rep-type  (:auto-opti/rep-type entry)               ; => :seed
+      rep-type  (:auto-opti/rep-type entry)               ; => :none
       model     {:radius 100 :iterations 100000}
-      a-rep     {:seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fe"}
+      a-rep     nil
+      context   {:auto-opti/seed #uuid "6db832f7-c10a-414a-b08b-eb5ef1d9b4fe"}
       evaluate  (opt-eval/eval-map :montecarlo-pi nil nil model)]
   (println "=== auto-opti.eval + auto-opti.rep ===")
   (println "rep-type           :" rep-type)
   (println "valid-rep (ok)     :" (opt-rep/valid-rep rep-type a-rep))
-  (println "valid-rep (bad)    :" (opt-rep/valid-rep rep-type {:seed "not-a-uuid"}))
+  (println "valid-rep (bad)    :" (opt-rep/valid-rep rep-type [1 2]))
   (when (nil? (opt-rep/valid-rep rep-type a-rep))
-    (println "pi approximation   :" (evaluate a-rep))))
+    (println "pi approximation   :" (evaluate a-rep context))))
 #+end_src
 
 #+RESULTS:
 : === auto-opti.eval + auto-opti.rep ===
-: rep-type           : :seed
+: rep-type           : :none
 : valid-rep (ok)     : nil
-: valid-rep (bad)    : {:rep {:error {:seed [should be a uuid]}, :schema [:map [:seed :uuid]], :data {:seed not-a-uuid}}}
+: valid-rep (bad)    : {:rep {:error [should be nil], :schema :nil, :data [1 2]}}
 : pi approximation   : 3.14264

@@ -14,17 +14,16 @@
       "The registry validates against its own schema.")
   (is (every? keyword? (keys sut/registry)) "Rep-type names are keywords."))
 
-(deftest valid-rep-seed-test
-  (testing "a well-formed :seed representation is valid"
-    (is (nil? (sut/valid-rep :seed {:seed a-uuid}))))
-  (testing "a representation missing :seed or with a non-uuid :seed is rejected"
-    (is (some? (sut/valid-rep :seed {})) "missing :seed")
-    (is (some? (sut/valid-rep :seed {:seed "not-a-uuid"})) ":seed is a string")
-    (is (some? (sut/valid-rep :seed {:seed 42})) ":seed is a number")
-    (is (contains? (sut/valid-rep :seed {}) :rep) "errors are returned under :rep"))
+(deftest valid-rep-test
+  (testing "An evaluation with nothing to choose has no representation"
+    (is (nil? (sut/valid-rep :none nil)))
+    (is (contains? (sut/valid-rep :none {:seed a-uuid}) :rep) "errors are returned under :rep"))
   (testing "an unknown rep-type reports :not-found"
-    (let [res (sut/valid-rep :does-not-exist {:seed a-uuid})]
+    (let [res (sut/valid-rep :does-not-exist nil)]
       (is (= :not-found (:error res)))
       (is (= :does-not-exist (:rep-type res)))))
   (testing "an explicit registry can be passed"
-    (is (nil? (sut/valid-rep {:seed [:map [:seed :uuid]]} :seed {:seed a-uuid})))))
+    (let [registry {:stock [:map [:stock :int]]}]
+      (is (nil? (sut/valid-rep registry :stock {:stock 3})))
+      (is (some? (sut/valid-rep registry :stock {})) "missing :stock")
+      (is (some? (sut/valid-rep registry :stock {:stock "3"})) ":stock is a string"))))

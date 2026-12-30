@@ -685,10 +685,12 @@
                               (close? (* distance distance) (+ (* x x) (* y y)))
                               (= in? (< distance radius))))))
 
-(defspec req-rep-001-002-seed-representation-test
+(defspec req-rep-001-002-representation-test
          200
-         (prop/for-all [seed (gen/one-of [gen/uuid gen/string gen/small-integer (gen/return nil)])]
-                       (= (uuid? seed) (nil? (opt-rep/valid-rep :seed {:seed seed})))))
+         (prop/for-all
+          [stock (gen/one-of [gen/uuid gen/string gen/small-integer (gen/return nil)])]
+          (= (int? stock)
+             (nil? (opt-rep/valid-rep {:stock [:map [:stock :int]]} :stock {:stock stock})))))
 
 ;; ********************************************************************************
 ;; Time based variables

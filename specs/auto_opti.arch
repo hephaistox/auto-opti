@@ -20,8 +20,8 @@
 // Hors périmètre, décidé : vraies évaluations, simulation (auto-sim), générateur de scénarios, programmation linéaire.
 // Non modélisés, dans auto-opti (décidé) : artefact d'expérience (REQ-EXE-009 à 012).
 // Exigences d'auto_opti.sysreq qu'aucun élément ne porte :
-// - à construire, sans composant modélisé : évaluation de critère (REQ-CRI-011 à 014), évaluations enchaînées, longues
-//   ou de démonstration (REQ-EVA-009 à 013), annuaire typé (REQ-REP-004 à 008), optimiseurs (REQ-OPT-002 à 010),
+// - à construire, sans composant modélisé : évaluation de critère (REQ-CRI-011 à 014), évaluation de
+//   démonstration et support du suivi (REQ-EVA-011, REQ-EVA-013), annuaire typé (REQ-REP-004 à 008), optimiseurs (REQ-OPT-002 à 010),
 //   versions normale et debug, traces
 //   (REQ-EXE-007, REQ-EXE-008) ;
 // - non modélisées, dans auto-opti (décidé, ci-dessus) : REQ-EXE-003, REQ-EXE-009 à 012 ;
@@ -157,6 +157,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       2: required Nom typeDeRepresentation // :auto-opti/rep-type
       3: required Fonction validerParametres // :auto-opti/valid-pars, contrat ContratDEvaluation.validerParametres
       4: required Fonction evaluer         // :auto-opti/eval-fn, contrat ContratDEvaluation.evaluer
+      5: required Nom typeDeSolution       // :auto-opti/sol-type
     }
 
     // source: src/cljc/auto_opti/crit_comp.cljc (registry-schema, map fermée)
@@ -192,8 +193,8 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
 
     // source: src/cljc/auto_opti/eval.cljc (eval-map)
     union ResultatDeConstruction :: "Ce que rend eval-map" {
-      1: Fonction evaluation               // eval-fn partiellement appliquée, attend la représentation
-      2: map<Nom, ValeurEdn> erreurs       // erreurs de valid-pars, ou {:error :not-found :kw …}
+      1: Fonction evaluation               // eval-fn partiellement appliquée, attend la représentation et un contexte facultatif
+      2: map<Nom, ValeurEdn> erreurs       // erreurs de valid-pars, ou {:error :not-found :kw …} ; par étape pour une chaîne
     }
 
     // source: src/cljc/auto_opti/prng.cljc (->uuid)
@@ -365,10 +366,12 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
 
     // source: src/cljc/auto_opti/eval.cljc
     interface Evaluations :: "auto-opti.eval : registre d'évaluations et construction d'une évaluation prête à recevoir une représentation"
-        satisfies [REQ-EVA-001, REQ-EVA-002, REQ-EVA-003, REQ-EVA-004, REQ-EVA-005] {
+        satisfies [REQ-EVA-001, REQ-EVA-002, REQ-EVA-003, REQ-EVA-004, REQ-EVA-005, REQ-EVA-009, REQ-EVA-010] {
       safe registre() returns map<Nom, EntreeDEvaluation> :: "registry : :montecarlo-pi seulement, pour test et démonstration"
       safe construire(1: required Nom nom, 2: optional map<Nom, EntreeDEvaluation> registre, 3: required ValeurEdn parametres, 4: required Fonction iterateur, 5: required ValeurEdn modele) returns ResultatDeConstruction
         :: "eval-map"
+      safe enchainer(1: optional map<Nom, EntreeDEvaluation> registre, 2: required list<ValeurEdn> etapes) returns ResultatDeConstruction
+        :: "eval-chain : la solution d'une étape est la représentation de la suivante, une graine par étape ; valid-eval-chain rend le refus"
     }
 
     // source: src/cljc/auto_opti/problems/montecarlo.cljc
@@ -383,22 +386,22 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // source: src/cljc/auto_opti/eval/montecarlo.cljc (eval, valid-pars)
     interface ContratDEvaluation :: "Contrat d'une entrée du registre des évaluations"
         satisfies [REQ-EVA-006, REQ-EVA-007] {
-      evaluer(1: required ValeurEdn parametres, 2: required Fonction iterateur, 3: required ValeurEdn modele, 4: required ValeurEdn representation) returns ValeurEdn
-        :: "eval-fn [params iterator-fn model rep] : transforme une représentation en solution"
+      evaluer(1: required ValeurEdn parametres, 2: required Fonction iterateur, 3: required ValeurEdn modele, 4: optional ValeurEdn representation, 5: optional map<Nom, ValeurEdn> contexte) returns ValeurEdn
+        :: "eval-fn [params iterator-fn model rep context] : transforme une représentation en solution"
       safe validerParametres(1: required ValeurEdn parametres, 2: required Fonction iterateur, 3: required ValeurEdn modele) returns map<Nom, ValeurEdn>
         :: "valid-pars [params iterator-fn model] : nil si valide"
     }
 
     // source: src/cljc/auto_opti/eval/montecarlo.cljc (appel de iterator-fn)
     interface ContratDIterateur :: "Contrat de iterator-fn, fourni par l'appelant de l'évaluation"
-        satisfies [REQ-EVA-008] {
-      oneway notifier(1: required EtatDIteration etat) returns void
+        satisfies [REQ-EVA-008, REQ-EVA-012] {
+      notifier(1: required EtatDIteration etat) returns boolean :: "faux, et seulement faux, arrête l'évaluation"
     }
 
     // source: src/cljc/auto_opti/rep.cljc
     interface TypesDeRepresentation :: "auto-opti.rep : registre des types de représentation vers leur schéma Malli"
         satisfies [REQ-REP-001, REQ-REP-002, REQ-REP-003] {
-      safe registre() returns map<Nom, Schema> :: "registry : :seed seulement"
+      safe registre() returns map<Nom, Schema> :: "registry : :none seulement"
       safe verifier(1: required Nom typeDeRepresentation, 2: required ValeurEdn representation, 3: optional map<Nom, Schema> registre) returns map<Nom, ValeurEdn>
         :: "valid-rep : nil si valide, {:rep erreurs} ou {:error :not-found}"
     }

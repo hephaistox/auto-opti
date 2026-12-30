@@ -4,7 +4,10 @@
   An evaluation (see `auto-opti.eval`) declares the `::opti/rep-type` it consumes.
   This namespace maps each rep-type keyword to the Malli schema a representation
   of that type must satisfy, and offers `valid-rep` to check a representation
-  value against its rep-type."
+  value against its rep-type.
+
+  A representation never holds the seed of its evaluation, given in the context: an optimizer would look for the luckiest
+  draws instead of the best solution."
   (:require
    [auto-core.schema :as opt-schema]
    [auto-opti        :as-alias opti]))
@@ -14,9 +17,8 @@
 (def registry
   "Registry of representation types to the Malli schema validating their value.
 
-  * `:seed` - a map holding a `:seed` key with a uuid value, e.g.
-    `{:seed #uuid \"54b9758a-906f-4ec9-b1eb-1efef7f67e3b\"}`."
-  {:seed [:map [:seed :uuid]]})
+  * `:none` - `nil`, for an evaluation where there is nothing to choose."
+  {:none :nil})
 
 (def registry-schema
   "Malli schema for a representation registry: a rep-type keyword to a (Malli) schema."

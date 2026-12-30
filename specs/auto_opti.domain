@@ -532,12 +532,12 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         exposes AnnuaireDesComparaisons.construire
       }
 
-      spi interface FonctionDeSuivi :: "Rappel fourni à une évaluation, appelé à chaque itération pour livrer un résultat intermédiaire ; indispensable aux évaluations longues ou sans fin [à construire]" {
+      spi interface FonctionDeSuivi :: "Rappel fourni à une évaluation, appelé à chaque itération pour livrer un résultat intermédiaire ; indispensable aux évaluations longues ou sans fin [iterator-fn]" {
         describes SuiviDeLAppelant
         suivre(iteration: int, solutionIntermediaire: Solution) : boolean :: "Reçoit la solution courante ; faux demande l'arrêt (utile pour une évaluation sans fin)"
       }
 
-      infrastructure service SuiviDeLAppelant :: "La fonction de suivi écrite par l'appelant (affichage, journal, critère d'arrêt) ; hors d'auto-opti, passée à la construction de l'évaluation [à construire]" {
+      infrastructure service SuiviDeLAppelant :: "La fonction de suivi écrite par l'appelant (affichage, journal, critère d'arrêt) ; hors d'auto-opti, passée à la construction de l'évaluation [iterator-fn]" {
         described-by FonctionDeSuivi
         operations {
           suivre(iteration: int, solutionIntermediaire: Solution) : boolean
@@ -550,7 +550,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
 
       // source: src/cljc/auto_opti/rep.cljc (registry)
       enum TypeDeRepresentation :: "Types de représentation de l'annuaire par défaut [::opti/rep-type]" {
-        seed :: "Une graine seule : map { :seed uuid }"
+        none :: "Rien à choisir : une représentation vide [nil]"
       }
 
       // source: src/cljc/auto_opti/eval.cljc (registry)
@@ -620,14 +620,14 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/rep.cljc
-      value Representation :: "Ce que l'optimiseur cherche : une donnée de l'utilisateur (un vecteur, une graine…), hors d'auto-opti, qui la transporte sans la lire ; seul son TypeDeRepresentation est connu, et son schéma Malli la valide [rep]" {
+      value Representation :: "Ce que l'optimiseur cherche : une donnée de l'utilisateur (un vecteur, une permutation…), hors d'auto-opti, qui la transporte sans la lire ; seul son TypeDeRepresentation est connu, et son schéma Malli la valide [rep]" {
         fields { }
         // Le type n'est PAS dans l'instance : c'est la transformation qui connaît le type de chaque élément
         // (représentation, solution, critères, évaluations) et sur lequel repose toute la généricité. Stocker
         // le type dans chaque représentation serait un coût mémoire et CPU inutile à grande échelle (stocker
         // des millions de résultats, c'est répéter un million de fois « c'est un vecteur »).
         // Le registre des types (rep.cljc) associe un type à son schéma Malli ; aujourd'hui le seul type est
-        // :seed, soit { :seed uuid } — et valid-rep reçoit déjà le type à côté de la représentation.
+        // :none, la représentation vide — et valid-rep reçoit déjà le type à côté de la représentation.
         // NOTE: façons de produire une représentation (une représentation n'est qu'un input, d'où plusieurs
         // méthodes — à construire) :
         //   1. fournie directement par l'utilisateur ;
@@ -679,18 +679,25 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         fields { }
       }
 
+      value ContexteDEvaluation :: "Conditions d'une évaluation, que l'optimiseur ne choisit pas, à la différence de la représentation : une map ouverte, où l'évaluation lit ce dont elle a besoin" {
+        fields {
+          graine : uuid optional :: "D'où viennent tous les tirages ; absente d'une évaluation sans aléa [::opti/seed]"
+        }
+      }
+
       value Evaluation :: "Transformation d'une représentation en solution ; entrée de l'annuaire des évaluations" {
         fields {
           nom : NomDEvaluation required
           documentation : string required :: "[::opti/doc]"
           typeDeRepresentation : TypeDeRepresentation required :: "Type de représentation consommé [::opti/rep-type]"
+          typeDeSolution : string required :: "Type de solution produit, comparé au type consommé par l'étape suivante d'une chaîne [::opti/sol-type]"
           supporteSuivi : boolean required :: "Métadonnée de la technologie : vrai si l'évaluation peut appeler la fonction de suivi et être arrêtée en cours ; faux pour des technologies non interruptibles (p. ex. certains solveurs de programmation linéaire)"
         }
         operations {
           validerParametres(parametres: ParametresDEvaluation, modele: ModeleDuProbleme) : RapportDeValidation :: "[::opti/valid-pars]" {
             safe
           }
-          evaluer(representation: Representation) : Solution :: "Évalue une représentation, en appelant à chaque itération la fonction de suivi donnée à la construction, si elle l'a été (résultats intermédiaires, arrêt d'une évaluation sans fin) [::opti/eval-fn]" {
+          evaluer(representation: Representation, contexte: ContexteDEvaluation) : Solution :: "Évalue une représentation dans un contexte, vide pour une évaluation sans aléa, en appelant à chaque itération la fonction de suivi donnée à la construction, si elle l'a été (résultats intermédiaires, arrêt d'une évaluation sans fin) [::opti/eval-fn]" {
             safe
             // La compatibilité de type n'est pas vérifiable sur l'instance : la représentation ne porte pas son
             // type. C'est la chaîne/transformation qui garantit que la représentation reçue est du type consommé
@@ -699,8 +706,8 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             // non interruptibles, p. ex. programmation linéaire).
           }
         }
-        // NOTE: le type de solution produit n'est pas déclaré (annuaire typé complet à construire, #29) ; le contrat
-        // d'évaluation avec adresse est à construire (#27).
+        // NOTE: les types ne sont que des noms, sans schéma pour les solutions (annuaire typé complet à construire, #29).
+        // La graine dérive de l'adresse de la réplication, hors de l'évaluation [auto-opti.seed/at-address].
       }
 
       // source: src/cljc/auto_opti/crit_comp.cljc (:hierarchise, ::opti/order)
