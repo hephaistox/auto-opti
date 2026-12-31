@@ -410,7 +410,8 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     interface VariablesTemporelles :: "auto-opti.tb-var : variables par tranche de temps, immuables"
         satisfies [REQ-VTB-001, REQ-VTB-002, REQ-VTB-004, REQ-VTB-005, REQ-VTB-006, REQ-VTB-007, REQ-VTB-008,
             REQ-VTB-009, REQ-VTB-013, REQ-VTB-014, REQ-VTB-015, REQ-VTB-016, REQ-VTB-017, REQ-VTB-018, REQ-VTB-019,
-            REQ-VTB-020, REQ-VTB-021, REQ-VTB-022, REQ-VTB-023, REQ-VTB-024, REQ-VTB-025] {
+            REQ-VTB-020, REQ-VTB-021, REQ-VTB-022, REQ-VTB-023, REQ-VTB-024, REQ-VTB-025, REQ-VTB-027, REQ-VTB-028,
+            REQ-VTB-029, REQ-VTB-030, REQ-VTB-031, REQ-VTB-032] {
       safe additiveParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-additive-deltas"
       safe additiveContigue(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-additive-contiguous"
       safe derniereParDeltas(1: optional ValeurEdn valeurParDefaut) returns VariableTemporelle :: "tb-var-latest-deltas"
@@ -430,15 +431,25 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       safe versTranches(1: required Agregateur agregateur, 2: required Tranche trancheAgregee) returns list<Tranche> :: "to-bucket, intervalle [début; fin["
       safe versTranchesAgregees(1: required Agregateur agregateur, 2: required list<Tranche> tranches) returns list<Tranche> :: "to-bucket-aggregates"
       safe agregee(1: required Agregateur agregateur, 2: required VariableTemporelle variable) returns VariableTemporelle :: "tb-var-aggregated"
+      safe surPeriode(1: required VariableTemporelle variable, 2: optional Tranche debut, 3: optional Tranche fin) returns VariableTemporelle :: "tb-var-filtered, période [début; fin["
+      safe validerPeriode(1: optional Tranche debut, 2: optional Tranche fin) returns map<Nom, ValeurEdn> :: "validate-period : nil si valide"
+      safe moyenne(1: required VariableTemporelle variable, 2: required Tranche debut, 3: required Tranche fin) returns double :: "mean : nil sans valeur"
+      safe duree(1: required VariableTemporelle variable, 2: required Tranche debut, 3: required Tranche fin) returns long :: "duration : nombre de tranches qui ont une valeur"
+      safe total(1: required VariableTemporelle variable, 2: required Tranche debut, 3: required Tranche fin) returns ValeurEdn :: "total : nil pour une variable agrégée"
+      safe sejours(1: required VariableTemporelle variable, 2: required Tranche debut, 3: required Tranche fin) returns list<ValeurEdn> :: "stays : :key, :from, :to ; nil sauf pour une variable à dernière valeur"
     }
 
-    // source: src/cljc/auto_opti/tb_var/protocol.cljc (defprotocol TimeBased)
-    interface ProtocoleDeVariableTemporelle :: "Protocole TimeBased, à implémenter pour une nouvelle sémantique de variable"
+    // source: src/cljc/auto_opti/tb_var/protocol.cljc (defprotocol TimeBased, OverPeriod)
+    interface ProtocoleDeVariableTemporelle :: "Protocoles TimeBased et OverPeriod, à implémenter pour une nouvelle sémantique de variable"
         satisfies [REQ-VTB-003] {
       safe valeurParDefaut(1: required VariableTemporelle variable) returns ValeurEdn :: "default"
       safe mesure(1: required VariableTemporelle variable, 2: required Tranche tranche) returns ValeurEdn :: "get-measure"
       safe mesures(1: required VariableTemporelle variable, 2: required list<Tranche> tranches) returns list<ValeurEdn> :: "get-measures"
       safe mesurer(1: required VariableTemporelle variable, 2: required Tranche tranche, 3: required ValeurEdn donnee) returns VariableTemporelle :: "measure"
+      safe sejours(1: required VariableTemporelle variable, 2: required Tranche debut, 3: required Tranche fin) returns list<ValeurEdn> :: "stays"
+      safe decalage(1: required VariableTemporelle variable, 2: required Tranche debut) returns ValeurEdn :: "offset : ce qu'un cumul doit aux mesures d'avant la période, nil s'il n'y a rien à retirer"
+      safe total(1: required VariableTemporelle variable, 2: required Tranche debut, 3: required Tranche fin) returns ValeurEdn :: "total"
+      safe sommeDesValeurs(1: required VariableTemporelle variable, 2: required Tranche debut, 3: required Tranche fin) returns list<ValeurEdn> :: "values-sum : somme des valeurs et nombre de tranches qui en ont une"
     }
 
     // source: test/unit/cljc/auto_opti/prng/impl/test_suites.cljc

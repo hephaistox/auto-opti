@@ -619,6 +619,17 @@ product "auto-opti" {
           AC-055-02 "Mesurée contre le cumul à la main sur une variable à dernière valeur (500 000 tranches, clj et cljs), elle n'est adoptée que si elle n'est pas plus lente"
         }
       }
+      US-056 "En tant que développeur d'une simulation, je veux lire une variable temporelle sur une période,
+              afin d'écarter la mise en route et d'en tirer des indicateurs." {
+        acceptance-criteria {
+          AC-056-01 "Une variable se restreint à une période, début inclus et fin exclue, une borne absente ne limitant rien : elle n'a pas de valeur hors de la période, et la variable d'origine ne change pas"
+          AC-056-02 "Un niveau, au début de la période, garde la dernière valeur mesurée avant elle"
+          AC-056-03 "Un cumul repart au début de la période ; agrégé, il repart au début de la tranche agrégée où elle commence"
+          AC-056-04 "La moyenne, la durée et le total se lisent sur une période, un niveau comptant tant qu'il dure ; le total d'une variable agrégée n'est pas connu"
+          AC-056-05 "Les séjours des éléments d'une variable à dernière valeur, p. ex. les pièces d'une file, se lisent avec leur début et leur fin, s'ils ont commencé et fini dans la période"
+          AC-056-06 "Une période vide ou aux bornes invalides ne construit rien et rend nil + un avertissement (règle générale) ; une fonction de validation dédiée rend le refus décrit"
+        }
+      }
       // À construire (#41)
       US-032 "En tant que développeur, je veux faire correspondre des dates calendaires et des
               numéros de tranche, afin de décrire une simulation avec des dates réelles tout en gardant un temps interne

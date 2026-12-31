@@ -980,10 +980,11 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     priority must
 
   REQ-VTB-003 "Contrat d'une variable temporelle" : ubiquitous
-    source "AC-018-02 ; src/cljc/auto_opti/tb_var/protocol.cljc:TimeBased"
+    source "AC-018-02 ; src/cljc/auto_opti/tb_var/protocol.cljc:TimeBased, OverPeriod"
     :: "D'autres variantes peuvent être ajoutées par l'utilisateur"
     "auto-opti doit définir le contrat d'une variable temporelle par quatre opérations : rendre la valeur par défaut,
-     lire une tranche, lire plusieurs tranches et enregistrer une mesure."
+     lire une tranche, lire plusieurs tranches et enregistrer une mesure ; et sa lecture sur une période par quatre autres :
+     les séjours, ce qu'un cumul doit à ce qui précède la période, le total, et la somme des valeurs avec leur nombre."
     priority should
 
   REQ-VTB-004 "Variable additive" : event-driven
@@ -1181,6 +1182,69 @@ requirements "Variables temporelles" scoped-to VariablesTemporelles {
     "Quand une valeur est mesurée à une tranche d'une variable cumulée, auto-opti doit l'ajouter à la valeur de cette
      tranche et de toutes les suivantes, une tranche sans mesure prenant le total de la dernière tranche mesurée avant
      elle, et la valeur par défaut, 0 par défaut, s'il n'y en a pas."
+    priority must
+
+  REQ-VTB-027 "Variable vue sur une période" : event-driven
+    depends-on REQ-VTB-002, REQ-VTB-003
+    source "AC-056-01 ; src/cljc/auto_opti/tb_var.cljc:tb-var-filtered ; test: test/unit/cljc/auto_opti/tb_var/impl/var_filtered_test.cljc"
+    :: "Écarter la mise en route d'une simulation, ou comparer plusieurs périodes, sans mesurer deux fois. Une mesure faite
+        dans la variable vue sur une période est gardée même hors d'elle"
+    "Quand un utilisateur restreint une variable temporelle à une période, de sa première tranche incluse à sa dernière
+     exclue, auto-opti doit rendre une variable de mêmes valeurs dans la période et sans valeur au-dehors, sans modifier la
+     variable d'origine, une borne absente ne limitant rien."
+    priority must
+
+  REQ-VTB-028 "Niveau au début de la période" : state-driven
+    depends-on REQ-VTB-006, REQ-VTB-027
+    source "AC-056-02 ; src/cljc/auto_opti/tb_var/impl/var_filtered.cljc ; test: test/unit/cljc/auto_opti/tb_var/impl/var_filtered_test.cljc:level-test"
+    :: "Un stock ou une file ne se vide pas parce qu'on commence à le regarder"
+    "Tant qu'aucune mesure n'est faite dans la période, auto-opti doit y rendre, pour une variable à dernière valeur, la
+     dernière valeur mesurée avant elle."
+    priority must
+
+  REQ-VTB-029 "Cumul repris au début de la période" : event-driven
+    depends-on REQ-VTB-023, REQ-VTB-027
+    source "AC-056-03 ; src/cljc/auto_opti/tb_var/protocol.cljc:OverPeriod, tb_var/impl/var_aggregated.cljc ; test:
+            test/unit/cljc/auto_opti/tb_var/impl/var_filtered_test.cljc:running-total-test, aggregated-running-total-test"
+    :: "Compter ce qui est fait dans la période seulement. Les mesures d'une tranche agrégée ne se distinguent plus : le
+        cumul repart alors du début de celle où commence la période, ou de la suivante si la période commence hors de tout
+        agrégat"
+    "Quand un utilisateur restreint une variable cumulée à une période, auto-opti doit reprendre le cumul à la valeur par
+     défaut au début de la période, ou, si elle est agrégée, au début de la tranche agrégée où la période commence."
+    priority must
+
+  REQ-VTB-030 "Période refusée" : unwanted
+    depends-on REQ-VTB-027
+    source "AC-056-06 ; Constraint: Valider à la construction, jamais à l'usage ; src/cljc/auto_opti/tb_var.cljc:validate-period ;
+            test: test/unit/cljc/auto_opti/tb_var/impl/var_filtered_test.cljc:refused-test"
+    :: "Une période vide rendrait une variable sans aucune valeur, loin de l'erreur"
+    "Si une borne de la période n'est ni absente ni un entier naturel, si la fin ne suit pas le début, ou si la variable est
+     absente, alors auto-opti doit ne pas construire la variable, rendre nil et journaliser un avertissement ; une
+     validation dédiée doit rendre, à la demande, le refus de la période."
+    priority must
+
+  REQ-VTB-031 "Moyenne, durée et total sur une période" : event-driven
+    depends-on REQ-VTB-003
+    source "AC-056-04 ; src/cljc/auto_opti/tb_var.cljc:mean, duration, total ; test: test/unit/cljc/auto_opti/tb_var/impl/var_filtered_test.cljc:readings-test,
+            readings-are-computed-bucket-by-bucket-test"
+    :: "Un niveau compte tant qu'il dure : 3 pièces en stock pendant 4 jours font 12. Le total d'une variable agrégée n'est
+        pas connu, il est rendu nil"
+    "Quand un utilisateur demande la moyenne, la durée ou le total d'une variable temporelle numérique sur une période,
+     auto-opti doit rendre la moyenne des valeurs de chaque tranche, le nombre de tranches qui ont une valeur, et la somme
+     de ce qui y est mesuré pour une variable additive ou cumulée, des valeurs de chaque tranche pour une variable à
+     dernière valeur ; les tranches sans valeur sont ignorées, et sans aucune valeur la moyenne et le total d'une variable à
+     dernière valeur sont nil."
+    priority must
+
+  REQ-VTB-032 "Séjours sur une période" : event-driven
+    depends-on REQ-VTB-006
+    source "AC-056-05 ; src/cljc/auto_opti/tb_var.cljc:stays ; test: test/unit/cljc/auto_opti/tb_var/impl/var_filtered_test.cljc:stays-test,
+            stays-are-computed-bucket-by-bucket-test"
+    :: "Le temps d'attente de chaque entité dans une file. Un séjour coupé par la période fausserait la durée : il est
+        ignoré. Une entrée et une sortie à la même tranche ne se voient pas, la tranche ne gardant que sa dernière valeur"
+    "Quand un utilisateur demande les séjours d'une variable à dernière valeur dont les valeurs sont des collections,
+     auto-opti doit rendre, pour chaque élément, les tranches de début et de fin de chacun de ses séjours commencés et finis
+     dans la période, le premier commencé étant le premier fini ; pour les autres variables, il doit rendre nil."
     priority must
 }
 

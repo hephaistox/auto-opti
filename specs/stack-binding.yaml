@@ -23,7 +23,7 @@ conventions:
     Evaluateur: auto-opti.eval, auto-opti.eval.montecarlo, auto-opti.problems.montecarlo
     Representations: auto-opti.rep
     PortDExecution: auto-opti.execution, auto-opti.execution.protocol, auto-opti.execution.impl.local, auto-opti.execution.impl.remote, auto-opti.execution.impl.http, auto-opti.execution.impl.supervised, auto-opti.execution.impl.task, auto-opti.execution.ring
-    VariablesParSeau: auto-opti.tb-var, auto-opti.tb-var.protocol, auto-opti.tb-var.impl.var-additive, auto-opti.tb-var.impl.var-latest, auto-opti.tb-var.impl.var-cumulative, auto-opti.tb-var.impl.var-aggregated, auto-opti.tb-var.impl.aggregate, auto-opti.tb-var.impl.aggregates, auto-opti.tb-var.impl.aggregator, auto-opti.tb-var.impl.aggregator-item, auto-opti.tb-var.impl.storage-strategy, auto-opti.tb-var.impl.storage-strategy.deltas, auto-opti.tb-var.impl.storage-strategy.contiguous, auto-opti.tb-var.impl.storage-strategy.appended
+    VariablesParSeau: auto-opti.tb-var, auto-opti.tb-var.protocol, auto-opti.tb-var.impl.var-additive, auto-opti.tb-var.impl.var-latest, auto-opti.tb-var.impl.var-cumulative, auto-opti.tb-var.impl.var-aggregated, auto-opti.tb-var.impl.var-filtered, auto-opti.tb-var.impl.aggregate, auto-opti.tb-var.impl.aggregates, auto-opti.tb-var.impl.aggregator, auto-opti.tb-var.impl.aggregator-item, auto-opti.tb-var.impl.storage-strategy, auto-opti.tb-var.impl.storage-strategy.deltas, auto-opti.tb-var.impl.storage-strategy.contiguous, auto-opti.tb-var.impl.storage-strategy.appended
     SuitesDeTestsDesGenerateurs: auto-opti.prng.impl.test-suites
     GenerateursJvm: auto-opti.prng.impl.xoroshiro128-jvm, auto-opti.prng.impl.xoshiro256-jvm, auto-opti.prng.impl.xoro-common-jvm
     GenerateurJs: auto-opti.prng.impl.xoroshiro128-js
@@ -46,7 +46,7 @@ conventions:
     ContratDIterateur: "iterator-fn (fn [{:nb-in :it :intermediate-criteria :iterations}])"
     TypesDeRepresentation: "auto-opti.rep/valid-rep ; registre registry"
     VariablesTemporelles: "fonctions publiques d'auto-opti.tb-var"
-    ProtocoleDeVariableTemporelle: "defprotocol auto-opti.tb-var.protocol/TimeBased (default, get-measure, get-measures, measure)"
+    ProtocoleDeVariableTemporelle: "defprotocol auto-opti.tb-var.protocol/TimeBased (default, get-measure, get-measures, measure) et OverPeriod (stays, offset, total, values-sum)"
     SuitesDeQualite: "fonctions d'auto-opti.prng.impl.test-suites (clojure.test), sous test/unit/cljc"
   # Protocole interne, non modélisé comme interface (détail de niveau 4)
   protocolesInternes:
@@ -72,7 +72,7 @@ types:
   Graine: uuid
   Generateur: defrecord implémentant PRNG
   Loi: defrecord implémentant Distribution
-  VariableTemporelle: defrecord implémentant TimeBased
+  VariableTemporelle: defrecord implémentant TimeBased et OverPeriod
   interface: fonctions publiques d'un espace de noms, ou defprotocol
 
 protocols:

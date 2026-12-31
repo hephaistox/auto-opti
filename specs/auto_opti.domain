@@ -878,6 +878,15 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         fields { }
       }
 
+      // source: src/cljc/auto_opti/tb_var.cljc (stays)
+      value Sejour :: "Présence d'un élément dans une variable dont les valeurs sont des collections, p. ex. une pièce dans une file" {
+        fields {
+          element : string required :: "[:key]"
+          debut : int required :: "Tranche à partir de laquelle il est là [:from]"
+          fin : int required :: "Tranche à partir de laquelle il n'y est plus [:to]"
+        }
+      }
+
       value VariableTemporelle :: "Valeur mesurée par tranche de temps ; une mesure renvoie une nouvelle variable [protocole TimeBased]" {
         fields {
           semantique : SemantiqueTemporelle required
@@ -900,6 +909,23 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             safe
             // NOTE: sur une variable agrégée, celle de la variable interne.
           }
+          surPeriode(debut: int, fin: int) : VariableTemporelle :: "La variable vue sur les tranches [debut; fin[, sans valeur au-dehors ; une borne absente ne limite rien [tb-var-filtered]" {
+            safe
+            // NOTE: un niveau garde au début la valeur mesurée avant ; un cumul y repart de la valeur par défaut, ou, s'il
+            // est agrégé, au début de la tranche agrégée où commence la période.
+          }
+          moyenne(debut: int, fin: int) : decimal :: "Moyenne des valeurs de chaque tranche : un niveau compte tant qu'il dure [mean]" {
+            safe
+          }
+          duree(debut: int, fin: int) : int :: "Nombre de tranches qui ont une valeur [duration]" {
+            safe
+          }
+          total(debut: int, fin: int) : decimal :: "Somme de ce qui est mesuré (additive, cumulée) ou des valeurs de chaque tranche (dernière valeur) ; rien pour une variable agrégée [total]" {
+            safe
+          }
+          sejours(debut: int, fin: int) : list<Sejour> :: "(dernière valeur) Séjours commencés et finis dans la période [stays]" {
+            safe
+          }
         }
         invariants {
           agregeeAvecAgregateur :: "Une variable agrégée a un agrégateur" {
@@ -913,7 +939,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
       }
 
       // source: src/cljc/auto_opti/tb_var.cljc
-      domain service FabriqueDeVariablesTemporelles :: "Constructeurs des variables temporelles [tb-var-additive-deltas, tb-var-additive-contiguous, tb-var-latest-deltas, tb-var-latest-contiguous, tb-var-latest-appended, tb-var-cumulative-deltas, tb-var-cumulative-contiguous, tb-var-cumulative-appended, tb-var-aggregated, aggregator]" {
+      domain service FabriqueDeVariablesTemporelles :: "Constructeurs des variables temporelles [tb-var-additive-deltas, tb-var-additive-contiguous, tb-var-latest-deltas, tb-var-latest-contiguous, tb-var-latest-appended, tb-var-cumulative-deltas, tb-var-cumulative-contiguous, tb-var-cumulative-appended, tb-var-aggregated, tb-var-filtered, aggregator]" {
         operations {
           creer(semantique: SemantiqueTemporelle, stockage: StrategieDeStockage, valeurParDefaut: Mesure) : VariableTemporelle :: "Le stockage contigu s'agrandit au fil des mesures, sans allocation préalable" {
             safe
