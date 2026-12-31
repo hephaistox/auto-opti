@@ -4,7 +4,28 @@ The `crit-eval` turns solutions into a criterion, it stands for criteria evaluat
 
 ## Quickstart
 
-Use `crit-eval-fn` to create the function turning the solutions of the replications into a criterion. `:crit-fn` tells the criterion of one solution, the solution itself by default:
+Name each criterion, and tell how to summarize it over the replications. `crit-eval-fn` creates the function turning their solutions into the named criteria:
+```clojure
+(require '[auto-opti.crit-eval :as opti-crit-eval]
+         '[auto-opti :as-alias opti])
+
+(def criteria
+  (opti-crit-eval/crit-eval-fn
+   #::opti{:crit-eval-name :components
+           :components {:makespan #::opti{:crit-eval-name :mean}
+                        :late-jobs #::opti{:crit-eval-name :max}}}))
+
+(criteria [{:makespan 10 :late-jobs 0}
+           {:makespan 12 :late-jobs 3}
+           {:makespan 14 :late-jobs 1}])
+;; ==> {:makespan 12 :late-jobs 3}
+```
+
+The names are the ones `crit-comp` compares, as the `:crit-name` of `:hierarchise`.
+
+### A single criterion
+
+With only one criterion, no name is needed: the result is a number. `:crit-fn` tells the criterion of one solution, the solution itself by default:
 ```clojure
 (require '[auto-opti.crit-eval :as opti-crit-eval]
          '[auto-opti :as-alias opti])
@@ -18,6 +39,25 @@ Use `crit-eval-fn` to create the function turning the solutions of the replicati
 ```
 
 A single solution is given in a vector too: `(criterion [solution])`.
+
+### Names other than the ones of the solution
+
+`:crit-fn` also names the criteria, when the solution does not hold them as they are, or when one of its values gives several criteria:
+```clojure
+(require '[auto-opti.crit-eval :as opti-crit-eval]
+         '[auto-opti :as-alias opti])
+
+(def makespan-criteria
+  (opti-crit-eval/crit-eval-fn
+   #::opti{:crit-eval-name :components
+           :crit-fn (fn [{:keys [makespan]}] {:usual-makespan makespan
+                                              :worst-makespan makespan})
+           :components {:usual-makespan #::opti{:crit-eval-name :mean}
+                        :worst-makespan #::opti{:crit-eval-name :max}}}))
+
+(makespan-criteria [{:makespan 10} {:makespan 12} {:makespan 14}])
+;; ==> {:usual-makespan 12 :worst-makespan 14}
+```
 
 ## Usage
 
