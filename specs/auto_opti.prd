@@ -448,7 +448,7 @@ product "auto-opti" {
               afin de garder la meilleure solution." {
         acceptance-criteria {
           AC-009-01 "Le comparateur est choisi par son nom dans un registre ; il qualifie le premier critère de meilleur, pire, égal ou non comparable"
-          AC-009-02 "Les comparateurs « plus petit » et « plus grand » jugent un critère absent non comparable"
+          AC-009-02 "Les comparateurs « plus petit », « plus grand » et somme pondérée jugent un critère absent non comparable"
           AC-009-03 "Les comparateurs hiérarchique, somme pondérée (la plus petite somme est la meilleure) et strict (dominance de Pareto) comparent des critères à plusieurs composantes"
           AC-009-04 "Chaque comparateur du registre porte sa documentation et le schéma de ses paramètres ; l'utilisateur fournit son registre ; un nom absent ne construit rien et renvoie nil, sans exception, en journalisant un avertissement (règle générale)"
         }

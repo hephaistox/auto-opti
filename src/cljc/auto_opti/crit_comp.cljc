@@ -39,18 +39,21 @@
                             (when crit-comp-fn
                               (let [res (crit-comp-fn (get crit1 crit-name) (get crit2 crit-name))]
                                 (if (and (seq rorder) (= :equal res)) (recur rorder) res)))))))}
-   :weighted-sum {:doc "Weighted sum of criteria."
-                  :params-schema [:map [::opti/weights [:map-of :keyword [:maybe number?]]]]
-                  :f (fn [{::opti/keys [weights]}]
-                       (let [weights
-                             (into {} (remove (fn [[_ v]] (or (nil? v) (zero? v)))) weights)]
-                         (fn [crit1 crit2]
-                           (let [c (compare (opt-weighted-sum/weighted-sum weights crit1)
-                                            (opt-weighted-sum/weighted-sum weights crit2))]
-                             (cond
-                               (zero? c) :equal
-                               (pos? c) :worse
-                               (neg? c) :better)))))}
+   :weighted-sum
+   {:doc "Weighted sum of criteria. Not comparable, `:nc`, when a weighted criterion is missing."
+    :params-schema [:map [::opti/weights [:map-of :keyword [:maybe number?]]]]
+    :f (fn [{::opti/keys [weights]}]
+         (let [weights (into {} (remove (fn [[_ v]] (or (nil? v) (zero? v)))) weights)
+               complete? (fn [crit] (every? #(some? (get crit %)) (keys weights)))]
+           (fn [crit1 crit2]
+             (if (and (complete? crit1) (complete? crit2))
+               (let [c (compare (opt-weighted-sum/weighted-sum weights crit1)
+                                (opt-weighted-sum/weighted-sum weights crit2))]
+                 (cond
+                   (zero? c) :equal
+                   (pos? c) :worse
+                   (neg? c) :better))
+               :nc))))}
    :smaller {:doc "The smaller criteria is the smaller one according to `compare` function."
              :params-schema :map
              :f (fn [_]

@@ -164,6 +164,7 @@ Note that:
 
 - If you'd like the higher weighted sum to be better, simply change weights by their opposite: (`{:a 10 :b 20}` is replaced with `{:a -10 :b -20}`).
 - Missing weights are defaulted to `0`, the corresponding criteria is then skipped.
+- When a weighted criterion is missing or `nil`, the comparison returns `:nc`: a solution without cost is not the cheapest.
 - All weights with `nil` or `0` values are consuming cpu when function is built, not when it's comparing two criteria.
 
 ### Strict

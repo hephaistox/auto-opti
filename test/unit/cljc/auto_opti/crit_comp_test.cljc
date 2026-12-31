@@ -111,6 +111,21 @@
                         {:a 3
                          :b 3}))
         "weights makes crit2 better")
+    (testing "Without one of the weighted criteria, not comparable, rather than counted as 0"
+      (doseq [missing [nil
+                       {}
+                       {:a 1}
+                       {:a 1
+                        :b nil}]
+              :let [compare-by-weights (partial direct-eval
+                                                #::opti{:weights {:a 10
+                                                                  :b 100}
+                                                        :crit-comp-name :weighted-sum})
+                    complete {:a 12
+                              :b 2}]]
+        (is (= [:nc :nc]
+               [(compare-by-weights missing complete) (compare-by-weights complete missing)])
+            missing)))
     (testing "Missing weight are ignored"
       (is (= :equal
              (direct-eval #::opti{:weights {:a -10}

@@ -672,10 +672,11 @@ requirements "Comparaison de critères" scoped-to Criteres {
     priority must
 
   REQ-CRI-005 "Critère absent" : unwanted
-    depends-on REQ-CRI-003, REQ-CRI-004
-    source "AC-009-02 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :smaller, :bigger"
-    :: "Une solution sans critère n'est ni meilleure ni pire"
-    "Si l'un des deux critères est absent, alors auto-opti doit rendre :nc pour les comparateurs :smaller et :bigger."
+    depends-on REQ-CRI-003, REQ-CRI-004, REQ-CRI-007
+    source "AC-009-02 ; src/cljc/auto_opti/crit_comp.cljc:default-registry :smaller, :bigger, :weighted-sum ; test: test/unit/cljc/auto_opti/crit_comp_test.cljc"
+    :: "Une solution sans critère n'est ni meilleure ni pire : compté 0 dans une somme, il ferait gagner une solution ratée"
+    "Si l'un des deux critères est absent, ou, pour :weighted-sum, une de ses composantes de poids non nul, alors auto-opti
+     doit rendre :nc pour les comparateurs :smaller, :bigger et :weighted-sum."
     priority should
 
   REQ-CRI-006 "Comparaison hiérarchique" : ubiquitous

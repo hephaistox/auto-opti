@@ -633,11 +633,14 @@
            gen-crit
            crit2
            gen-crit]
-          (let [total (fn [crit] (sum (map (fn [[k w]] (* (or w 0) (get crit k 0))) weights)))]
-            (= (get {-1 :better
-                     0 :equal
-                     1 :worse}
-                    (compare (total crit1) (total crit2)))
+          (let [weighted (keep (fn [[k w]] (when (pos? (or w 0)) k)) weights)
+                total (fn [crit] (sum (map (fn [k] (* (get weights k) (get crit k))) weighted)))]
+            (= (if (every? #(and (contains? crit1 %) (contains? crit2 %)) weighted)
+                 (get {-1 :better
+                       0 :equal
+                       1 :worse}
+                      (compare (total crit1) (total crit2)))
+                 :nc)
                ((opt-crit-comp/crit-comp-fn #::opti{:crit-comp-name :weighted-sum
                                                     :weights weights})
                 crit1
