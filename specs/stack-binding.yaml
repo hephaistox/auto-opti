@@ -20,6 +20,7 @@ conventions:
     Echantillons: auto-opti.sample
     Mathematiques: auto-opti.maths, auto-opti.maths.gamma, auto-opti.maths.weighted-sum
     ComparateurDeCriteres: auto-opti.crit-comp
+    EvaluateurDeCriteres: auto-opti.crit-eval
     Evaluateur: auto-opti.eval, auto-opti.eval.montecarlo, auto-opti.problems.montecarlo
     Representations: auto-opti.rep
     PortDExecution: auto-opti.execution, auto-opti.execution.protocol, auto-opti.execution.impl.local, auto-opti.execution.impl.remote, auto-opti.execution.impl.http, auto-opti.execution.impl.supervised, auto-opti.execution.impl.task, auto-opti.execution.ring
@@ -39,6 +40,7 @@ conventions:
     Statistiques: "fonctions publiques d'auto-opti.sample"
     FonctionsMathematiques: "fonctions et constantes d'auto-opti.maths, maths.gamma, maths.weighted-sum"
     ComparaisonDeCriteres: "auto-opti.crit-comp/crit-comp-fn ; registre default-registry"
+    EvaluationDeCritere: "auto-opti.crit-eval/crit-eval-fn, valid-crit-eval, by-component ; registre default-registry"
     ContratDeComparaison: "(fn [crit1 crit2]) -> :equal | :better | :worse | :nc"
     Evaluations: "auto-opti.eval/eval-map, eval-chain ; registre registry"
     EstimationDePi: "fonctions publiques d'auto-opti.problems.montecarlo (dart, draw-dart, draw-in?, estimate)"

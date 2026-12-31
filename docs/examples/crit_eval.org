@@ -1,0 +1,26 @@
+#+title: auto-opti.crit-eval — runnable example
+
+Two solutions are replicated, then summarized into one criterion each, that
+=auto-opti.crit-comp= compares. The measure decides which one is the best.
+
+This =.org= is the runnable source: =bb examples= executes the block below.
+
+#+begin_src clojure :results output :exports both
+(require '[auto-opti.crit-comp :as crit-comp]
+         '[auto-opti.crit-eval :as crit-eval])
+
+(let [steady [{:makespan 20} {:makespan 20} {:makespan 20}]
+      risky [{:makespan 10} {:makespan 10} {:makespan 31}]
+      smaller (crit-comp/crit-comp-fn #:auto-opti{:crit-comp-name :smaller})]
+  (println "=== auto-opti.crit-eval ===")
+  (doseq [measure [:mean :max]]
+    (let [criterion (crit-eval/crit-eval-fn
+                     #:auto-opti{:crit-eval-name measure :crit-fn :makespan})]
+      (println measure ":" (criterion steady) "vs" (criterion risky)
+               "->" (smaller (criterion steady) (criterion risky))))))
+#+end_src
+
+#+RESULTS:
+: === auto-opti.crit-eval ===
+: :mean : 20 vs 17 -> :worse
+: :max : 20 vs 31 -> :better

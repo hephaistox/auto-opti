@@ -22,6 +22,10 @@ Calculate statistics on a sample
 
 Compare two criteria to have informations on underneath solution performance.
 
+### [Criteria evaluation](crit_eval.html)
+
+Summarize the solutions of several replications into one criterion
+
 ### [Evaluation](eval.html)
 
 Evaluate a representation to obtain a solution

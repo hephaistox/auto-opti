@@ -395,6 +395,7 @@ product "auto-opti" {
           AC-007-02 "Médiane et milieu de l'étendue se calculent ; le milieu de l'étendue ignore les nil"
           AC-007-03 "Les fréquences se comptent par intervalle de largeur donnée, repéré par sa borne basse"
           AC-007-04 "La fonction d'erreur s'approche à 1,5·10^-7 près"
+          AC-007-05 "Un quantile d'une part donnée, p. ex. 90 %, se calcule, interpolé entre deux valeurs voisines"
         }
       }
       // Pour auto-sim US-042 (#98, #99)
@@ -460,7 +461,7 @@ product "auto-opti" {
           AC-031-02 "Le rangement par fronts successifs de non-domination est disponible"
         }
       }
-      // À construire (#30)
+      // À construire (#30) : AC-010-05
       US-010 "En tant qu'assembleur, je veux transformer les solutions de N réplications en un
               critère, afin de comparer des solutions stochastiques sur une mesure choisie." {
         acceptance-criteria {
@@ -469,6 +470,8 @@ product "auto-opti" {
           AC-010-03 "L'évaluation de critère est un registre, avec un contrat typé qui transforme une ou plusieurs solutions en critère"
           AC-010-04 "Les réplications peuvent aussi produire un critère « distribution » qui porte les cinq mesures d'échantillon (moyenne, écart-type, minimum, maximum, quantiles — via FEAT-003), pour mesurer la robustesse d'une solution ; le même mécanisme réplique une simulation comme une optimisation, en variant la graine et le cas échéant les données d'entrée"
           AC-010-05 "L'évaluation de critère peut aussi produire un critère « encadré » (optionnel) : la meilleure valeur trouvée, une borne connue, et l'écart (gap) entre les deux ; la borne provient d'une méthode qui en fournit une (relaxation, plus court chemin, méthode exacte ou bornée). Il se compare comme les autres critères et aide à décider quand arrêter, y compris au bout d'une chaîne longue"
+          AC-010-06 "Une réplication sans solution ou sans critère ne donne aucun critère, plutôt que de flatter une solution qui échoue parfois"
+          AC-010-07 "Une mesure inconnue ou aux paramètres refusés ne construit rien et rend nil + un avertissement (règle générale) ; une fonction de validation dédiée rend le refus décrit"
         }
       }
       // À construire (#47)
@@ -974,7 +977,7 @@ product "auto-opti" {
   // Parcours
   // ---------------------------------------------------------------------------
 
-  // Proposés : parcours visés une fois l'annuaire typé (#29), l'évaluation de critère (#30) et la
+  // Proposés : parcours visés une fois l'annuaire typé (#29) et la
   // descente (#26) construits. Deux points d'entrée — partir des plannings d'un client, ou d'une description d'usine —
   // débouchent tous deux sur un troisième parcours commun, « Générer et optimiser des solutions », qui exploite la
   // récursivité de la Transformation (FEAT-014).

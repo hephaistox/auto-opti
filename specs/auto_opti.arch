@@ -20,7 +20,7 @@
 // Hors périmètre, décidé : vraies évaluations, simulation (auto-sim), générateur de scénarios, programmation linéaire.
 // Non modélisés, dans auto-opti (décidé) : artefact d'expérience (REQ-EXE-009 à 012).
 // Exigences d'auto_opti.sysreq qu'aucun élément ne porte :
-// - à construire, sans composant modélisé : évaluation de critère (REQ-CRI-011 à 014), évaluation de
+// - à construire, sans composant modélisé : critère encadré (REQ-CRI-014), évaluation de
 //   démonstration et support du suivi (REQ-EVA-011, REQ-EVA-013), annuaire typé (REQ-REP-004 à 008), optimiseurs (REQ-OPT-002 à 010),
 //   versions normale et debug, traces
 //   (REQ-EXE-007, REQ-EXE-008) ;
@@ -176,6 +176,23 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
       5: optional list<Nom> nomsDesCriteres // :auto-opti/crit-names (comparaison stricte)
     }
 
+    // source: src/cljc/auto_opti/crit_eval.cljc (registry-schema, map fermée)
+    struct EntreeDEvaluationDeCritere :: "Valeur du registre des évaluations de critère" {
+      1: required string doc
+      2: required Schema schemaDesParametres
+      3: required Fonction fabrique        // :f, reçoit les paramètres et rend la mesure (critères → critère)
+    }
+
+    // source: src/cljc/auto_opti/crit_eval.cljc (crit-eval-fn)
+    struct ParametresDEvaluationDeCritere {
+      1: required Nom nomDeLaMesure        // :auto-opti/crit-eval-name : :mean, :quantile, :max, :min, :distribution, :components
+      2: optional map<Nom, Fonction> registre
+      3: optional Fonction critereDUneSolution // :auto-opti/crit-fn, la solution elle-même par défaut
+      4: optional double part              // :auto-opti/quantile
+      5: optional map<Nom, double> parts   // :auto-opti/quantiles (distribution)
+      6: optional map<Nom, ValeurEdn> composantes // :auto-opti/components, paramètres de la mesure de chacune
+    }
+
     // source: src/cljc/auto_opti/eval/montecarlo.cljc (argument de iterator-fn)
     struct EtatDIteration :: "Ce que l'évaluation montecarlo-pi passe à iterator-fn à chaque itération" {
       1: required long nbIn
@@ -321,11 +338,12 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     // source: src/cljc/auto_opti/sample.cljc
     interface Statistiques :: "auto-opti.sample : statistiques sur une collection"
         satisfies [REQ-ECH-001, REQ-ECH-002, REQ-ECH-003, REQ-ECH-004, REQ-ECH-005, REQ-ECH-006, REQ-ECH-007,
-            REQ-ECH-008, REQ-ECH-009, REQ-ECH-010, REQ-ECH-011, REQ-ECH-012] {
+            REQ-ECH-008, REQ-ECH-009, REQ-ECH-010, REQ-ECH-011, REQ-ECH-012, REQ-ECH-013] {
       safe moyenne(1: required list<double> echantillon) returns double :: "average"
       safe variance(1: required list<double> echantillon) returns double
       safe ecartType(1: required list<double> echantillon) returns double :: "standard-deviation"
       safe mediane(1: required list<double> echantillon) returns double
+      safe quantile(1: required list<double> echantillon, 2: required double part) returns double :: "quantile : interpolé, nil pour une collection vide"
       safe milieu(1: required list<double> echantillon) returns double :: "midrange"
       safe effectif(1: required list<double> echantillon) returns long :: "n"
       safe erf(1: required double x) returns double
@@ -356,6 +374,15 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         satisfies [REQ-CRI-001, REQ-CRI-009, REQ-CRI-010, REQ-CRI-015] {
       safe registre() returns map<Nom, EntreeDeComparaison> :: "default-registry : :hierarchise, :weighted-sum, :smaller, :bigger, :strict"
       safe comparateur(1: required ParametresDeComparaison parametres) returns Fonction :: "crit-comp-fn ; nil si le nom est absent"
+    }
+
+    // source: src/cljc/auto_opti/crit_eval.cljc
+    interface EvaluationDeCritere :: "auto-opti.crit-eval : résume les solutions de plusieurs réplications en un critère"
+        satisfies [REQ-CRI-011, REQ-CRI-012, REQ-CRI-013, REQ-CRI-016, REQ-CRI-017, REQ-CRI-018] {
+      safe registre() returns map<Nom, EntreeDEvaluationDeCritere> :: "default-registry"
+      safe validerParametres(1: required ParametresDEvaluationDeCritere parametres) returns map<Nom, ValeurEdn> :: "valid-crit-eval : nil si valide"
+      safe evaluationDeCritere(1: required ParametresDEvaluationDeCritere parametres) returns Fonction :: "crit-eval-fn : (fn [solutions]) → critère ; nil si refusée"
+      safe parComposante(1: required Fonction mesure, 2: required list<ValeurEdn> criteres) returns ValeurEdn :: "by-component"
     }
 
     // source: src/cljc/auto_opti/crit_comp.cljc (fonctions rendues par :f)
@@ -560,6 +587,12 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
         provides ComparaisonDeCriteres
         provides ContratDeComparaison
         requires FonctionsMathematiques
+      }
+      // source: src/cljc/auto_opti/crit_eval.cljc
+      component EvaluateurDeCriteres :: "Registre de mesures : moyenne, quantile, pire cas, distribution, une mesure par composante" {
+        provides EvaluationDeCritere
+        requires Statistiques
+        requires ValidationDesDonnees
       }
       // source: src/cljc/auto_opti/eval.cljc, eval/montecarlo.cljc, problems/montecarlo.cljc
       component Evaluateur :: "Registre d'évaluations ; seule entrée : montecarlo-pi, de démonstration, sur les fléchettes d'auto-opti.problems.montecarlo" {

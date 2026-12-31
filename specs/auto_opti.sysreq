@@ -530,6 +530,14 @@ requirements "Échantillons" scoped-to Echantillons {
      partir de k succès sur n essais, auto-opti doit rendre, en temps constant, la moyenne facteur × k / n et les bornes
      de son intervalle de confiance, égales à celles de l'agrégat des n valeurs, nil pour un seul essai."
     priority must
+
+  REQ-ECH-013 "Quantile d'échantillon" : event-driven
+    source "AC-007-05 ; #30 ; src/cljc/auto_opti/sample.cljc:quantile ; test: test/unit/cljc/auto_opti/sample_test.cljc:quantile-test"
+    :: "Juger une solution sur ses mauvais cas, sans dépendre du seul pire tirage"
+    "Quand un utilisateur demande le quantile q, entre 0 et 1, d'une collection de nombres, auto-opti doit rendre la valeur
+     au rang q × (n - 1) de la collection triée, interpolée entre deux valeurs voisines, donc la médiane pour 0,5, et nil
+     pour une collection vide."
+    priority should
 }
 
 // -----------------------------------------------------------------------------
@@ -719,29 +727,59 @@ requirements "Comparaison de critères" scoped-to Criteres {
      demande, les erreurs champ par champ."
     priority should
 
-  // À construire : évaluation de critère (issue #30).
-
   REQ-CRI-011 "Agrégation des réplications" : event-driven
-    source "AC-010-01 ; issue #30 ; hephaistox.wiki/design/Automaton-conception-fr.md (Chaîne de transformation)"
-    :: "À construire (issue #30) : comparer des solutions stochastiques sur une mesure choisie"
+    depends-on REQ-ECH-001, REQ-ECH-013
+    source "AC-010-01 ; #30 ; src/cljc/auto_opti/crit_eval.cljc:crit-eval-fn, default-registry ; test: test/unit/cljc/auto_opti/crit_eval_test.cljc:measures-test, compared-test"
+    :: "Comparer des solutions stochastiques sur une mesure choisie : le pire cas est le plus grand critère quand le plus
+        petit est le meilleur, le plus petit sinon"
     "Quand un utilisateur évalue le critère des solutions de N réplications, auto-opti doit rendre un critère agrégé par
      la moyenne, un quantile (dont celui à 90 %) ou le pire cas, que les comparateurs savent comparer."
     priority should
 
   REQ-CRI-012 "Critère vectoriel agrégé par composante" : event-driven
     depends-on REQ-CRI-011
-    source "AC-010-02 ; issue #30"
-    :: "À construire (issue #30) : rester compatible avec les comparateurs hiérarchique et pondéré"
-    "Quand les solutions répliquées portent un critère vectoriel, auto-opti doit agréger chaque composante séparément."
+    source "AC-010-02 ; #30 ; src/cljc/auto_opti/crit_eval.cljc:by-component, :components ; test: test/unit/cljc/auto_opti/crit_eval_test.cljc:vector-criterion-test"
+    :: "Rester compatible avec les comparateurs hiérarchique et pondéré ; le pire cas d'un coût et celui d'un nombre de
+        clients servis ne sont pas du même côté"
+    "Quand les solutions répliquées portent un critère vectoriel, auto-opti doit agréger chaque composante séparément, par
+     la même mesure ou par une mesure propre à chacune."
     priority should
 
   REQ-CRI-013 "Registre d'évaluations de critère" : ubiquitous
     depends-on REQ-CRI-011
-    source "AC-010-03 ; issue #30"
-    :: "À construire (issue #30) : brique de la chaîne, configurée comme les autres"
+    source "AC-010-03 ; #30 ; src/cljc/auto_opti/crit_eval.cljc:registry-schema, default-registry ; test: test/unit/cljc/auto_opti/crit_eval_test.cljc:default-registry-test, user-registry-test"
+    :: "Brique de la chaîne, configurée comme les autres"
     "auto-opti doit offrir l'évaluation de critère sous forme d'un registre, avec un contrat typé qui transforme une ou
      plusieurs solutions en critère."
     priority could
+
+  REQ-CRI-016 "Réplication sans critère" : unwanted
+    depends-on REQ-CRI-011, REQ-CRI-012
+    source "AC-010-06 ; #30 ; src/cljc/auto_opti/crit_eval.cljc:crit-eval-fn, by-component ; test: test/unit/cljc/auto_opti/crit_eval_test.cljc:missing-criterion-test"
+    :: "Écarter une réplication qui a échoué flatterait une solution qui échoue parfois"
+    "Si une des réplications n'a pas de solution ou pas de critère, ou s'il n'y a aucune réplication, alors auto-opti doit
+     rendre un critère nil, et, si seule une composante manque, cette composante nil."
+    priority should
+
+  REQ-CRI-017 "Critère « distribution »" : event-driven
+    depends-on REQ-CRI-011, REQ-ECH-011, REQ-ECH-013
+    source "AC-010-04 ; #30 ; src/cljc/auto_opti/crit_eval.cljc:default-registry :distribution ; test: test/unit/cljc/auto_opti/crit_eval_test.cljc:measures-test, compared-test"
+    :: "Mesurer la robustesse d'une solution, pas seulement son niveau"
+    "Quand un utilisateur demande le critère « distribution » de réplications, auto-opti doit rendre, chacun sous son nom,
+     leur moyenne, leur écart-type d'échantillon, leur minimum, leur maximum et les quantiles demandés, la médiane et
+     celui à 90 % par défaut."
+    priority should
+
+  REQ-CRI-018 "Paramètres d'évaluation de critère refusés" : unwanted
+    depends-on REQ-CRI-013, REQ-NFR-019
+    source "AC-010-07 ; Constraint: Valider à la construction, jamais à l'usage ; #30 ; src/cljc/auto_opti/crit_eval.cljc:valid-crit-eval, crit-eval-fn ; test: test/unit/cljc/auto_opti/crit_eval_test.cljc:refused-test"
+    :: "Même convention que les comparateurs (REQ-CRI-010, REQ-CRI-015)"
+    "Si la mesure nommée est absente du registre, ou si ses paramètres ne respectent pas son schéma, alors auto-opti doit ne
+     rien construire, rendre nil et journaliser un avertissement ; une fonction de validation dédiée doit rendre, à la
+     demande, les erreurs, composante par composante."
+    priority should
+
+  // À construire (#30).
 
   REQ-CRI-014 "Critère encadré" : event-driven
     depends-on REQ-CRI-011

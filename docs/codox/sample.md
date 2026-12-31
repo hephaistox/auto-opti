@@ -28,6 +28,16 @@ Many different functions are available to characterize the sample:
 ;; => [704/15 717.3511111111115 26.78341111791236 46 49.5 45]
 ```
 
+### Quantiles
+
+`quantile` returns the value below which a share of the sample lies, interpolated between two elements:
+```clojure
+(require '[auto-opti.sample :as opti-sample])
+
+(opti-sample/quantile [32 73 30 41 58 39 55 24 63 81 62] 0.9)
+;; => 73.0
+```
+
 ### Frequencies
 
 `freq` create a sample by observing the data and group them in sampling intervals.

@@ -40,6 +40,19 @@
         i (bit-shift-right n 1)]
     (when (pos? n) (if (odd? n) (nth sorted i) (average [(nth sorted (dec i)) (nth sorted i)])))))
 
+(defn quantile
+  "Returns the quantile `q`, between `0` and `1`, of the collection `coll`: the value below which the share `q` of its
+  elements lies, `0.9` for the 90% quantile. Between two elements, the value is interpolated, so that `0.5` is the
+  [[median]], `0` the minimum and `1` the maximum. `nil` for an empty collection."
+  [coll q]
+  (let [sorted (vec (sort coll))
+        last-rank (dec (count sorted))]
+    (when-not (neg? last-rank)
+      (let [rank (* (double q) last-rank)
+            i (int rank)
+            low (nth sorted i)]
+        (if (= i last-rank) (double low) (+ low (* (- rank i) (- (nth sorted (inc i)) low))))))))
+
 (defn midrange
   "Find the midrange of the collection `coll`."
   [coll]

@@ -10,8 +10,8 @@
 // Les identifiants Specy sont en ASCII ; les textes et commentaires sont en français.
 // Hors périmètre (décisions prises) : les vraies évaluations, la simulation, le générateur de scénarios, la
 // programmation linéaire, le job shop et les gammes.
-// Concepts prévus sans code, mentionnés seulement : annuaire typé complet (#29), évaluation de
-// critère (#30), réplication.
+// Concepts prévus sans code, mentionnés seulement : annuaire typé complet (#29), critère
+// encadré (#30), réplication.
 
 organization Hephaistox :: "Briques d'expérimentation en optimisation et en simulation (famille Automaton)" {
 
@@ -521,7 +521,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
     // #########################################################################
     // Chaîne d'optimisation
     // #########################################################################
-    module ChaineDOptimisation :: "Représentation → évaluation → solution → critère, et comparaison des critères [auto-opti.rep, auto-opti.eval, auto-opti.crit-comp]" {
+    module ChaineDOptimisation :: "Représentation → évaluation → solution → critère, et comparaison des critères [auto-opti.rep, auto-opti.eval, auto-opti.crit-eval, auto-opti.crit-comp]" {
       exposes { ConstruireLaChaine }
       depends on { Alea }
 
@@ -565,6 +565,16 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         hierarchise :: "Critères multiples examinés dans un ordre total, le suivant départage les égalités"
         weightedSum :: "Somme pondérée des critères, la plus petite est meilleure [:weighted-sum]"
         strict :: "Meilleur seulement s'il n'est pire sur aucun critère (ordre partiel)"
+      }
+
+      // source: src/cljc/auto_opti/crit_eval.cljc (default-registry)
+      enum NomDeMesure :: "Mesures de l'annuaire par défaut, qui résument les critères des réplications [::opti/crit-eval-name]" {
+        mean :: "Moyenne"
+        quantile :: "Quantile d'une part donnée"
+        max :: "Le plus grand : pire cas quand le plus petit critère est meilleur"
+        min :: "Le plus petit : pire cas quand le plus grand critère est meilleur"
+        distribution :: "Toutes les mesures, chacune sous son nom"
+        components :: "Une mesure propre à chaque composante"
       }
 
       // source: src/cljc/auto_opti/crit_comp.cljc
@@ -670,8 +680,7 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         // est OUVERT : smaller, bigger, hierarchise, weightedSum, strict ne sont que les comparateurs par défaut,
         // de simples outils. La comparabilité est un contrat que les domaines métier, voire les applications,
         // implémentent avec leurs propres comparateurs.
-        // NOTE: évaluation de critère (solution → critère, agrégation des réplications) — à construire (#30) ;
-        // l'exemple de bout en bout la code à la main.
+        // NOTE: EvaluationDeCritere le tire des solutions des réplications.
       }
 
       // source: src/cljc/auto_opti/eval.cljc (registry, registry-schema)
@@ -748,6 +757,31 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
         }
       }
 
+      // source: src/cljc/auto_opti/crit_eval.cljc (crit-eval-fn)
+      value EvaluationDeCritere :: "Fonction qui résume les solutions des réplications en un critère, construite à partir d'une map de paramètres [crit-eval-fn]" {
+        fields {
+          nom : NomDeMesure required :: "[::opti/crit-eval-name]"
+          part : decimal optional :: "(quantile) entre 0 et 1 [::opti/quantile]"
+          parts : map<string, decimal> optional :: "(distribution) quantiles nommés, médiane et 90 % par défaut [::opti/quantiles]"
+          composantes : map<string, EvaluationDeCritere> optional :: "(components) [::opti/components]"
+        }
+        operations {
+          evaluer(solutions: list<Solution>) : Critere :: "Le critère des réplications, composante par composante ; rien si l'une n'en a pas" {
+            safe
+          }
+        }
+        invariants {
+          quantileAvecPart :: "Un quantile a une part" {
+            if nom = quantile { part is defined }
+            enforcement rejection
+          }
+          composantesMesurees :: "Une mesure par composante nomme ses composantes" {
+            if nom = components { composantes is defined }
+            enforcement rejection
+          }
+        }
+      }
+
       // =======================================================================
       // Services du domaine
       // =======================================================================
@@ -780,7 +814,19 @@ organization Hephaistox :: "Briques d'expérimentation en optimisation et en sim
             } rejects "Modèle invalide : rayon et itérations entiers attendus"
             // NOTE: tire ses points avec une loi uniform sur [-rayon; rayon[, construite par AnnuaireDesLois avec la graine
             // reçue en paramètre ; tire iterations points, de deux uniformes chacun. Ces itérations sont des
-            // tirages dans une même évaluation, pas des réplications (la réplication est à construire, #30).
+            // tirages dans une même évaluation, pas des réplications (la réplication est à construire).
+          }
+        }
+      }
+
+      // source: src/cljc/auto_opti/crit_eval.cljc
+      domain service AnnuaireDesEvaluationsDeCritere :: "Annuaire des mesures, à enrichir par l'utilisateur [auto-opti.crit-eval/default-registry]" {
+        operations {
+          construire(parametres: EvaluationDeCritere) : EvaluationDeCritere :: "Rien si elle est refusée [crit-eval-fn]" {
+            safe
+          }
+          valider(parametres: EvaluationDeCritere) : RapportDeValidation :: "[valid-crit-eval]" {
+            safe
           }
         }
       }

@@ -426,6 +426,14 @@
                          (/ (+ (nth ordered (quot (dec n) 2)) (nth ordered (quot n 2))) 2.0))
                  (close? (opt-sample/midrange coll) (/ (+ lo hi) 2.0))))))
 
+(defspec req-ech-013-quantile-of-a-sample-test
+         200
+         (prop/for-all [coll gen-numbers q gen-probability q2 gen-probability]
+                       (let [value (opt-sample/quantile coll q)]
+                         (and (<= (- (apply min coll) 1e-9) value (+ (apply max coll) 1e-9))
+                              (close? (opt-sample/median coll) (opt-sample/quantile coll 0.5))
+                              (or (< q2 q) (<= (- value 1e-9) (opt-sample/quantile coll q2)))))))
+
 (defspec req-ech-006-frequencies-count-each-value-once-test
          200
          (prop/for-all [coll (gen/vector (gen/choose 0 1000)) width (gen/choose 1 50)]

@@ -50,6 +50,19 @@
   (testing "Singleton has a zero stdev" (is (zero? (sut/standard-deviation [4]))))
   (testing "Simple example" (is (= 2.0 (sut/standard-deviation [2 4 4 4 5 5 7 9])))))
 
+(deftest quantile-test
+  (testing "An element at the rank is returned, whatever the order of the collection."
+    (is (= 9.0 (sut/quantile [0 10 1 9 2 8 3 7 4 6 5] 0.9))))
+  (testing "Between two elements, the value is interpolated."
+    (is (opt-maths/approx= 9.1 (sut/quantile (range 1 11) 0.9) 1e-9))
+    (is (= 15.0 (sut/quantile [1 10 20 1000] 0.5))))
+  (testing "The bounds are the minimum and the maximum."
+    (is (= [1.0 14.0] ((juxt #(sut/quantile % 0) #(sut/quantile % 1)) [14 1 7]))))
+  (testing "A single element is all the quantiles." (is (= 14.0 (sut/quantile [14] 0.9))))
+  (testing "Empty set returns nil"
+    (is (nil? (sut/quantile nil 0.9)))
+    (is (nil? (sut/quantile [] 0.9)))))
+
 (deftest median-test
   (testing "Median of an odd number of doubles is the one in the middle."
     (is (= 14 (sut/median [1 10 14 17 2000]))))
