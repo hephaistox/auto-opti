@@ -42,14 +42,14 @@ The specifications live in =specs/= (=auto_opti.prd=, =.sysreq=, =.domain=, =.ar
 | =bb clj-test=          | Clojure tests (=all= to run them all)                                                     |
 | =bb cljs-node-test=    | ClojureScript tests on Node.js                                                            |
 | =bb cljs-browser-test= | ClojureScript tests in a real browser, by hand: the chain runs them on Node.js only       |
-| =bb examples=          | Run =docs/examples/*.org= and check their output                                          |
+| =bb examples=          | Run =docs/examples/*.org=, =README.org= excepted: what each block prints must be the =#+RESULTS:= after it |
 | =bb portfolio=         | Features whose result can be seen, each in its states, in the browser                     |
-| =bb portfolio-check=   | Every page of the portfolio in Chrome, with its accessibility audit                       |
+| =bb portfolio-check=   | Every page of the portfolio in Chrome, nothing missing nor impossible to draw, with its accessibility audit, light and dark, computer and phone |
 | =bb gha=               | Every test, exactly what the CI runs                                                      |
 | =bb format=            | Format the sources with zprint                                                            |
 | =bb lint=              | Lint =src=, =test= and the portfolio with clj-kondo                                       |
 | =bb repl=              | Clojure and ClojureScript REPL (nREPL port 7003)                                          |
-| =bb deps=              | Upgrade the auto-build pin and the Clojure dependencies                                   |
+| =bb deps=              | Upgrade the auto-build pin, the Clojure dependencies and tools published for 7 days, at once with =--security=, shadow-cljs npm on its jar |
 | =bb vulns=             | Fail on a dependency with a known critical or high vulnerability                          |
 | =bb deps-check=        | Pins, conformity registry to the socle (=specs/socle.edn=)                                |
 | =bb deps-used=         | Fail on a delivered dependency the code does not use                                      |
