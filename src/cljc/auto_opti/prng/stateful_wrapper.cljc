@@ -13,7 +13,8 @@
     (jump [this] (do (swap! stateless-prng opt-prng-stateless/jump) this))
     (uuid-seed [_] (opt-prng-stateless/uuid-seed @stateless-prng))
     (reset [this] (do (reset! stateless-prng original-prng) this))
-    (copy [this] (assoc this :stateless-prng (atom @stateless-prng)))
+    ;; Built, not `assoc`: called on a record, it gets slower in JavaScript for every map of the caller
+    (copy [_] (PrngStatefulImpl. (atom @stateless-prng) original-prng))
     (rnd-int [_ a b]
       (-> (swap-vals! stateless-prng opt-prng-stateless/next)
           first
