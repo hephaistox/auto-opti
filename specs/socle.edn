@@ -282,7 +282,7 @@
     "fd, seul outil que la chaîne télécharge comme fichier : FD_SHA256 de .github/tool-versions.env, contrôlé par sha256sum -c dans commit_validation.yml et dependencies.yml ; npm ci contrôle les empreintes de package-lock.json"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-30"
            :lu "8454ed6263f1"}
     :raison
     "Chaque outil que la chaîne télécharge comme fichier est comparé par sha256sum -c à son empreinte, fixée dans .github/tool-versions.env, avant d'être installé"
@@ -316,7 +316,7 @@
     "Relecture du 2026-12-24 de src/ : journal, validation et recherche dans une map triée viennent d'auto-core (auto-core.log, auto-core.schema, auto-core.data.map), seule bibliothèque de l'organisation dont auto-opti dépend"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-28"
+           :le "2026-12-29"
            :lu "4a3fb5e726cf"}
     :raison
     "Une fonction qui relève d'une bibliothèque de l'organisation est prise dans cette bibliothèque, au besoin complétée pour le projet ; le projet ne dépend que de projets placés avant lui"
@@ -443,7 +443,7 @@
     "specs/socle.edn adopte socle_bibliotheque.sysreq : la branche d'intégration est main, où arrive un commit vérifié sur sa branche ; bb prod en fait une version (release.yml)"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
+           :le "2026-12-29"
            :lu "5ae656e233bd"}
     :raison
     "Bibliothèque ou outil : livrer, c'est amener un commit vérifié sur main, sa branche d'intégration ; il s'essaie sur sa branche"
@@ -537,9 +537,12 @@
     :statut :tenue
     :preuve
     "Règle écrite pour toute l'organisation dans les consignes du monorepo, suivie dans chaque projet ; main est la branche par défaut du dépôt, celle dont GitHub lit ce mot-clé"
+    :le "2026-12-29"
+    :avis {:verdict :accord
+           :le "2026-12-30"
+           :lu "944db0d48dbb"}
     :raison
     "Le commit qui termine une issue la nomme par « Closes », et sa livraison sur la branche d'intégration la ferme"
-    :le "2026-12-29"
     :lu "9b9999c12720"}
    "REQ-EXP-002"
    {:titre "Licence des ressources livrées"
@@ -667,8 +670,8 @@
    {:titre "Parcours de livraison commun"
     :statut :tenue
     :preuve
-    "Relecture du 2026-12-24, face à la page « Du commit local à la production », section Bibliothèques : bb.edn (local, bp = format, lint, test, gha, deps-check, vulns, la avec {:kind :library}, prod), commit_validation.yml qui ne lance que bb gha, release.yml pour une version, règle « Main » du dépôt ; bb propagate se lance hors du dépôt, à la racine du monorepo ; comparé de nouveau le 2026-12-29 aux règles de la page : mêmes commandes et mêmes contrôles sur GitHub"
-    :le "2026-12-29"
+    "Relecture du 2026-12-24, face à la page « Du commit local à la production », section Bibliothèques : bb.edn (local, bp = format, lint, test, gha, deps-check, vulns, la avec {:kind :library}, prod), commit_validation.yml qui ne lance que bb gha, release.yml pour une version, règle « Main » du dépôt ; bb propagate se lance hors du dépôt, à la racine du monorepo ; comparé de nouveau le 2026-12-30 aux règles de la page : mêmes commandes et mêmes contrôles sur GitHub, les changements portent sur les sites statiques, la propagation et les renvois"
+    :le "2026-12-30"
     :lu "6dca66f26a08"
     :avis {:verdict :accord
            :le "2026-12-29"
@@ -676,7 +679,7 @@
     :document
     {:url
      "https://raw.githubusercontent.com/hephaistox/monorepo/main/docs/codox/livraison-exigences.md"
-     :lu "93b97ffaaf7a"}
+     :lu "86ceb1da4661"}
     :raison
     "Le projet suit les étapes que la page décrit pour sa nature, avec les commandes communes d'auto-build"}
    "REQ-MAJ-001"
@@ -686,7 +689,7 @@
     ".github/workflows/dependencies.yml : bb deps (épinglages internes au dernier commit de main, antq, shadow-cljs, .github/tool-versions.env) ; .github/dependabot.yml pour npm et les étapes tierces"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-28"
+           :le "2026-12-29"
            :lu "139a950915d7"}
     :raison
     "La chaîne lance bb deps, qui passe chaque dépendance et chaque outil à sa dernière version admise, et les dépendances internes au dernier commit de leur main ; Dependabot fait de même pour npm et les étapes tierces"
