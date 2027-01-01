@@ -79,7 +79,7 @@
     :le "2026-12-26"
     :avis {:verdict :accord
            :le "2027-01-01"
-           :lu "0b5dca107fb6"}
+           :lu "57f5eee84448"}
     :raison
     "La publication est refusée tant qu'il reste une branche en trop, une pull request, une issue « bloquant » ou un workflow en échec"
     :lu "045032e0e573"}
@@ -670,8 +670,8 @@
    {:titre "Parcours de livraison commun"
     :statut :tenue
     :preuve
-    "Relecture du 2026-12-24, face à la page « Du commit local à la production », section Bibliothèques : bb.edn (local, bp = format, lint, test, gha, deps-check, vulns, la avec {:kind :library}, prod), commit_validation.yml qui ne lance que bb gha, release.yml pour une version, règle « Main » du dépôt ; bb propagate se lance hors du dépôt, à la racine du monorepo ; comparé de nouveau le 2026-12-30 aux règles de la page : mêmes commandes et mêmes contrôles sur GitHub, les changements portent sur les sites statiques, la propagation et les renvois"
-    :le "2026-12-30"
+    "Relecture du 2026-12-24, face à la page « Du commit local à la production », section Bibliothèques : bb.edn (local, bp = format, lint, test, gha, deps-check, vulns, la avec {:kind :library}, prod), commit_validation.yml qui ne lance que bb gha, release.yml pour une version, règle « Main » du dépôt ; bb propagate se lance hors du dépôt, à la racine du monorepo ; comparé de nouveau le 2027-01-01 aux règles de la page : mêmes commandes et mêmes contrôles sur GitHub, l'auto-build épinglé attend les workflows en cours avant une version et montre les issues du travail livré, et release.yml lit les consommateurs privés avec CONSUMERS_TOKEN"
+    :le "2027-01-01"
     :lu "6dca66f26a08"
     :avis {:verdict :accord
            :le "2026-12-29"
@@ -679,7 +679,7 @@
     :document
     {:url
      "https://raw.githubusercontent.com/hephaistox/monorepo/main/docs/codox/livraison-exigences.md"
-     :lu "86ceb1da4661"}
+     :lu "c52219838b51"}
     :raison
     "Le projet suit les étapes que la page décrit pour sa nature, avec les commandes communes d'auto-build"}
    "REQ-MAJ-001"
