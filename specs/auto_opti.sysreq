@@ -782,6 +782,7 @@ requirements "Comparaison de critères" scoped-to Criteres {
 
   // À construire (#140).
 
+  // avis : accord 2027-01-01 f59a051ed55b
   REQ-CRI-014 "Critère encadré" : event-driven
     depends-on REQ-CRI-011
     source "AC-010-05 ; issue #140"

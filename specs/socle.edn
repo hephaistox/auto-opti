@@ -78,8 +78,8 @@
     "release.yml : bb deploy lit branches, pull requests, label « bloquant » et derniers workflows avant une version (test repo-state-test/version-findings-test d'auto-build) ; le label existe dans le dépôt"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-26"
-           :lu "57f5eee84448"}
+           :le "2027-01-01"
+           :lu "0b5dca107fb6"}
     :raison
     "La publication est refusée tant qu'il reste une branche en trop, une pull request, une issue « bloquant » ou un workflow en échec"
     :lu "045032e0e573"}
@@ -316,7 +316,7 @@
     "Relecture du 2026-12-24 de src/ : journal, validation et recherche dans une map triée viennent d'auto-core (auto-core.log, auto-core.schema, auto-core.data.map), seule bibliothèque de l'organisation dont auto-opti dépend"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-29"
+           :le "2027-01-01"
            :lu "4a3fb5e726cf"}
     :raison
     "Une fonction qui relève d'une bibliothèque de l'organisation est prise dans cette bibliothèque, au besoin complétée pour le projet ; le projet ne dépend que de projets placés avant lui"
@@ -339,7 +339,7 @@
     ".github/workflows/commit_validation.yml, à chaque push : bb gha (formatage, lint, tests clj et cljs, exemples de la documentation), quels que soient les fichiers touchés"
     :le "2026-12-26"
     :avis {:verdict :accord
-           :le "2026-12-27"
+           :le "2027-01-01"
            :lu "6bcd9bbadfea"}
     :raison
     "À chaque envoi sur une branche de travail, quels que soient les fichiers touchés, commit_validation.yml ne lance que bb gha, la même tâche que sur le poste : formatage, lint et tests automatisés ; aucun test long n'en est sorti"
@@ -431,7 +431,7 @@
     "Règle « Main » du dépôt GitHub, relue le 2026-12-27, active, sans exception : ni suppression ni réécriture, contrôles « clojure (tests) » et « clojure (examples) » exigés"
     :le "2026-12-27"
     :avis {:verdict :accord
-           :le "2026-12-29"
+           :le "2027-01-01"
            :lu "f0795abeb1a1"}
     :raison
     "Livré dès l'arrivée sur main : GitHub y refuse la suppression, la réécriture de l'historique et un commit que la chaîne n'a pas vérifié, administrateurs compris"

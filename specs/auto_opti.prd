@@ -434,6 +434,7 @@ product "auto-opti" {
     }
   }
 
+  // avis : accord 2027-01-01 82edbe14e079
   feature FEAT-005 "Critères : comparaison et évaluation" {
     summary "Comparer deux critères avec un comparateur choisi par paramètres (plus petit, plus grand, hiérarchique,
              somme pondérée, Pareto strict), et transformer les solutions de plusieurs réplications en un critère"
