@@ -461,7 +461,7 @@ product "auto-opti" {
           AC-031-02 "Le rangement par fronts successifs de non-domination est disponible"
         }
       }
-      // À construire (#30) : AC-010-05
+      // À construire (#140) : AC-010-05
       US-010 "En tant qu'assembleur, je veux transformer les solutions de N réplications en un
               critère, afin de comparer des solutions stochastiques sur une mesure choisie." {
         acceptance-criteria {

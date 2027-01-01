@@ -11,7 +11,7 @@
 // Hors périmètre (décisions prises) : les vraies évaluations, la simulation, le générateur de scénarios, la
 // programmation linéaire, le job shop et les gammes.
 // Concepts prévus sans code, mentionnés seulement : annuaire typé complet (#29), critère
-// encadré (#30), réplication.
+// encadré (#140), réplication.
 
 organization Hephaistox :: "Briques d'expérimentation en optimisation et en simulation (famille Automaton)" {
 
