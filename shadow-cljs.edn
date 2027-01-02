@@ -6,7 +6,4 @@
                   :ns-regexp "-test$"
                   :output-to "target/ltest.js"
                   :target :node-test}}
- :deps {:aliases [:cljs-deps]}
- :dev-http {9603 ["target/browser-test"]}
- :http {:port 9503}
- :nrepl {:port 7103}}
+ :deps {:aliases [:cljs-deps]}}

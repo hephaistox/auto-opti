@@ -48,7 +48,7 @@ The specifications live in =specs/= (=auto_opti.prd=, =.sysreq=, =.domain=, =.ar
 | =bb gha=               | Every test, exactly what the CI runs                                                      |
 | =bb format=            | Format the sources with zprint                                                            |
 | =bb lint=              | Lint =src=, =test= and the portfolio with clj-kondo                                       |
-| =bb repl=              | Clojure and ClojureScript REPL (nREPL port 7003)                                          |
+| =bb repl=              | Clojure and ClojureScript REPL (nREPL, its port is in .nrepl-port)                        |
 | =bb deps=              | Upgrade the auto-build pin, the Clojure dependencies and tools published for 7 days, at once with =--security=, shadow-cljs npm on its jar |
 | =bb vulns=             | Fail on a dependency with a known critical or high vulnerability                          |
 | =bb deps-check=        | Pins, conformity registry to the socle (=specs/socle.edn=)                                |

@@ -43,9 +43,9 @@ and they lean on libraries and number-crunching that babashka does not support, 
 
 1. Start the project's nREPL (JVM, full classpath):
    #+begin_src shell
-   bb repl     # nREPL on port 7003
+   bb repl     # nREPL on a free port, written in .nrepl-port
    #+end_src
-2. In Emacs, connect CIDER to it: =M-x cider-connect-clj= → =localhost= / =7003=
+2. In Emacs, connect CIDER to it: =M-x cider-connect-clj= → =localhost= / the port in =.nrepl-port=
    (or =M-x cider-jack-in= from a project buffer).
 3. Make sure org-babel uses the CIDER backend:
    #+begin_src emacs-lisp
