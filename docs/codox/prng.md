@@ -298,7 +298,7 @@ For this, you need to create your generator first, it should implement the `auto
 (defrecord My-PRNG []
   opt-prng-stateful/PRNG
   (from-seed [_] (throw (ex-info "Not implemented." {})))
-  (copy [this] this)
+  (copy [_] (throw (ex-info "Not implemented." {})))
   (jump [this] this)
   (reset [_]
     (throw

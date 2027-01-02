@@ -10,6 +10,17 @@
 (deftest built-in-test
   (testing "Is built-in a stateful prng?" (opt-prng-stateful-test/test-non-repeatable (sut/make))))
 
+(deftest refused-test
+  ;; It has no seed: whatever supposes one is refused (REQ-PRN-024)
+  (doseq [f [opt-prng-stateful/copy
+             opt-prng-stateful/from-seed
+             opt-prng-stateful/reset
+             opt-prng-stateful/uuid-seed]]
+    (is (thrown-with-msg? #?(:clj clojure.lang.ExceptionInfo
+                             :cljs ExceptionInfo)
+                          #"Not implemented"
+                          (f (sut/make))))))
+
 (deftest range-test
   (let [prng (sut/make)]
     (is (every? #(and (int? %) (<= 10 % 19))

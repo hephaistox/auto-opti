@@ -103,8 +103,8 @@
 
 (defn copy
   "Returns a new prng in the state of `this`, drawing the same values from now on, independently: the draws of one do
-  not advance the other, e.g. to keep a state to start again from. The `:built-in` one returns itself, and a stateless
-  one, a value, is returned as is, see `stateless-prng-registry`."
+  not advance the other, e.g. to keep a state to start again from. The `:built-in` one, which has no state to copy, throws,
+  and a stateless one, a value, is returned as is, see `stateless-prng-registry`."
   [this]
   (if (satisfies? opt-prng-stateful/PRNG this) (opt-prng-stateful/copy this) this))
 

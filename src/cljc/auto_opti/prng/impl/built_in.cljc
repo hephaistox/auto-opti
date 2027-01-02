@@ -8,7 +8,8 @@
   opt-prng-stateful/PRNG
     (from-seed [_] (throw (ex-info "Not implemented." {})))
     (jump [this] this)
-    (copy [this] this)
+    (copy [_]
+      (throw (ex-info "Not implemented: it has no state to copy. Leverage another prng" {})))
     (reset [_]
       (throw
        (ex-info
