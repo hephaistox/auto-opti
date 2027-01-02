@@ -121,8 +121,15 @@
                   [:state :stop :result])))
       (is (= 404 (first (answer handlers :state {})))))))
 
+(deftest retention-refused-test
+  (doseq [retention-ms [-1 nil "3600000"]]
+    (is (nil? (sut/handlers (opt-exec/local registry) retention-ms)))
+    (is (seq (get-in (sut/validate-retention-ms retention-ms) [:retention-ms :error]))
+        "What was expected is told"))
+  (is (nil? (sut/validate-retention-ms sut/default-retention-ms))))
+
 (deftest retention-test
-  (let [handlers (sut/handlers (opt-exec/local registry) -1)
+  (let [handlers (sut/handlers (opt-exec/local registry) 0)
         id (launch handlers :square 3)]
     (is (= 200 (first (result-once-over handlers id))))
     ;; The end of a task is noted just after its state changes: another launch may be needed to see it.

@@ -76,10 +76,21 @@
                  :prng)
       "An invalid seed is reported")
   (is (= {:error :out-of-domain
-          :dstb-name :poisson}
-         (sut/valid-distribution #::opti{:dstb-name :poisson
-                                         :lambda -1}))
-      "Parameters out of the domain are reported"))
+          :dstb-name :poisson
+          :params {::opti/lambda ["should be larger than 0"]}}
+         (-> (sut/valid-distribution #::opti{:dstb-name :poisson
+                                             :lambda -1})
+             (update :params :error)))
+      "Parameters out of the domain are reported, with what was expected")
+  (is (= {::opti/b ["should be larger than :auto-opti/a"]}
+         (-> (sut/valid-distribution #::opti{:a 3
+                                             :b 2})
+             (get-in [:params :error])))
+      "So are two bounds in the wrong order")
+  (is (= {:error :out-of-domain
+          :dstb-name :uniform}
+         (sut/valid-distribution #::opti{:registry {:uniform (constantly nil)}}))
+      "The domain of a distribution of the user is not known"))
 
 (deftest distribution-refused-test
   (is (nil? (sut/distribution #::opti{:dstb-name :unknown})) "An unknown name builds nothing")
@@ -151,5 +162,5 @@
     (is (nil? (sut/distribution params)) params)
     (is (= {:error :out-of-domain
             :dstb-name (::opti/dstb-name params)}
-           (sut/valid-distribution params))
+           (dissoc (sut/valid-distribution params) :params))
         params)))

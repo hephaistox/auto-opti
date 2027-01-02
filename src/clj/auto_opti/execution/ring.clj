@@ -10,6 +10,7 @@
   keywords nor uuids gives them as strings in the data of the tasks: turning them back is up to the application."
   (:require
    [auto-core.log       :as core-log]
+   [auto-core.schema    :as core-schema]
    [auto-opti           :as-alias opti]
    [auto-opti.execution :as opt-exec]))
 
@@ -57,6 +58,12 @@
         (remove (fn [[_ {:keys [ended-at]}]] (and ended-at (< (+ ended-at retention-ms) now))))
         tasks))
 
+(defn validate-retention-ms
+  "Returns `nil` when `retention-ms` can be the one of the [[handlers]], the errors otherwise: it is a number, from `0`."
+  [retention-ms]
+  (when-let [errors (core-schema/validate-data-humanize [:and number? [:>= 0]] retention-ms)]
+    {:retention-ms errors}))
+
 (defn handlers
   "The Ring handlers of the four verbs on `executor`, a map to be routed by the application:
 
@@ -74,33 +81,40 @@
   A task is forgotten `retention-ms` after its end, [[default-retention-ms]] by default, at the next launch.
 
   The `executor` is an `auto-opti.execution/local`: with a `blocking` one, the answer to a launch would wait for the end
-  of the task."
+  of the task.
+
+  Returns nil and logs a warning when `retention-ms` is refused, see [[validate-retention-ms]]."
   ([executor] (handlers executor default-retention-ms))
   ([executor retention-ms]
-   (let [tasks (atom {})
-         on-task (fn [f]
-                   (fn [request]
-                     (if-let [task (get-in @tasks [(task-id request) :task])]
-                       (response 200 (f task))
-                       (response 404 {:error :task-not-found}))))]
-     {:launch (fn [request]
-                (let [{::opti/keys [task-name task-data]} (body-of request)]
-                  (if-let [task-name (as-task-name task-name)]
-                    (let [id (str (random-uuid))
-                          now #(System/currentTimeMillis)]
-                      (swap! tasks forget-old (now) retention-ms)
-                      (->> {::opti/on-failure (partial log-failure id)
-                            ::opti/on-end (fn [_] (swap! tasks assoc-in [id :ended-at] (now)))}
-                           (opt-exec/launch executor task-name task-data)
-                           (swap! tasks assoc-in [id :task]))
-                      (response 202 {::opti/task-id id}))
-                    (response 400
-                              {:error :no-task-name
-                               :expected
-                               "{:auto-opti/task-name :a-name :auto-opti/task-data data}"}))))
-      :state (on-task #(public-state (opt-exec/state executor %)))
-      :stop (on-task #(public-state (opt-exec/stop executor %)))
-      :result (on-task #(let [state (opt-exec/state executor %)]
-                          (cond-> (public-state state)
-                            (= :finished (::opti/status state))
-                            (assoc ::opti/result (opt-exec/result executor %)))))})))
+   (if-let [error (validate-retention-ms retention-ms)]
+     (do (core-log/warn-data
+          error
+          "handlers not built, see `auto-opti.execution.ring/validate-retention-ms`")
+         nil)
+     (let [tasks (atom {})
+           on-task (fn [f]
+                     (fn [request]
+                       (if-let [task (get-in @tasks [(task-id request) :task])]
+                         (response 200 (f task))
+                         (response 404 {:error :task-not-found}))))]
+       {:launch (fn [request]
+                  (let [{::opti/keys [task-name task-data]} (body-of request)]
+                    (if-let [task-name (as-task-name task-name)]
+                      (let [id (str (random-uuid))
+                            now #(System/currentTimeMillis)]
+                        (swap! tasks forget-old (now) retention-ms)
+                        (->> {::opti/on-failure (partial log-failure id)
+                              ::opti/on-end (fn [_] (swap! tasks assoc-in [id :ended-at] (now)))}
+                             (opt-exec/launch executor task-name task-data)
+                             (swap! tasks assoc-in [id :task]))
+                        (response 202 {::opti/task-id id}))
+                      (response 400
+                                {:error :no-task-name
+                                 :expected
+                                 "{:auto-opti/task-name :a-name :auto-opti/task-data data}"}))))
+        :state (on-task #(public-state (opt-exec/state executor %)))
+        :stop (on-task #(public-state (opt-exec/stop executor %)))
+        :result (on-task #(let [state (opt-exec/state executor %)]
+                            (cond-> (public-state state)
+                              (= :finished (::opti/status state))
+                              (assoc ::opti/result (opt-exec/result executor %)))))}))))

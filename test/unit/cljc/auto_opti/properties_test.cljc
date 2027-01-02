@@ -228,8 +228,9 @@
 (def gen-valid-params (gen/bind (gen/elements (keys domains)) #(gen-params % nil)))
 
 (def gen-invalid-params
+  "The parameters of a distribution and the name of the one out of its domain."
   (gen/bind (gen/elements (for [[dstb-name params] domains param (keys params)] [dstb-name param]))
-            (fn [[dstb-name param]] (gen-params dstb-name param))))
+            (fn [[dstb-name param]] (gen/tuple (gen-params dstb-name param) (gen/return param)))))
 
 (def ^:private vector-draws
   "The distributions whose draw is a vector."
@@ -244,10 +245,15 @@
          ;; cauchyEchelle, chiSquaredK, fPositive, gammaPositive, logNormalEchelle, multinomialN, paretoPositive,
          ;; poissonLambda, tV, uniformBornes, weibullPositive, normaleEchelle, exponentiellePositive
          500
-         (prop/for-all [params gen-invalid-params]
-                       (= {:error :out-of-domain
-                           :dstb-name (::opti/dstb-name params)}
-                          (opt-dstb/valid-distribution params))))
+         ;; The parameter refused is told, and no other, but for two bounds, refused together by the greatest
+         (prop/for-all [[params refused] gen-invalid-params]
+                       (let [problem (opt-dstb/valid-distribution params)
+                             told (set (keys (get-in problem [:params :error])))]
+                         (and (= {:error :out-of-domain
+                                  :dstb-name (::opti/dstb-name params)}
+                                 (dissoc problem :params))
+                              (or (= #{refused} told)
+                                  (and (number? (refused params)) (= #{::opti/b} told)))))))
 
 (defspec req-loi-008-019-draws-between-minimum-and-maximum-test
          300

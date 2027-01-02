@@ -43,9 +43,13 @@
       (when (pos? total-weight)
         (if (>= p 1.0) (first (last categories)) (pick-category (* p total-weight) categories)))))
 
+(defn valid-categories?
+  "Whether the weight of each of the `categories` is a number `>= 0`."
+  [categories]
+  (every? #(and (number? %) (>= % 0)) (map second categories)))
+
 (defn make
   "Generates a distribution drawing each category with a probability proportional to its weight, `ℝ >= 0`."
   [prng categories]
-  (let [weights (map second categories)]
-    (when (every? #(and (number? %) (>= % 0)) weights)
-      (->Category prng categories (apply + weights)))))
+  (when (valid-categories? categories)
+    (->Category prng categories (apply + (map second categories)))))

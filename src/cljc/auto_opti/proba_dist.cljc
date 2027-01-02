@@ -6,6 +6,7 @@
    [auto-opti                                  :as-alias opti]
    [auto-opti.prng                             :as opt-prng]
    [auto-opti.proba-dist.distribution-protocol :as opt-distribution-prot]
+   [auto-opti.proba-dist.impl.domain           :as opt-domain]
    [auto-opti.proba-dist.impl.factory          :as opt-distribution-factory]
    [auto-opti.proba-dist.impl.normal           :as opt-normal]
    [auto-opti.proba-dist.registry              :as opt-random-registry]))
@@ -17,8 +18,9 @@
 
   Returns `nil` when valid; otherwise a map describing the problem: `{:error :not-found :dstb-name dstb-name}` when
   the name is absent from the registry, `{:prng <problem>}` when no `prng` is given and `prng-name` and `seed` don't
-  build one (see `auto-opti.prng/valid-prng`), or `{:error :out-of-domain :dstb-name dstb-name}` when the parameters
-  are out of the domain of the distribution."
+  build one (see `auto-opti.prng/valid-prng`), or `{:error :out-of-domain :dstb-name dstb-name :params <errors>}` when the
+  parameters are out of the domain of the distribution, the errors parameter by parameter: what was expected of each one
+  refused. A distribution added to the registry has no `:params`, its domain not being known."
   [{::opti/keys [registry dstb-name prng seed prng-name]
     :as params}]
   (let [registry (or registry distribution-registry)
@@ -33,8 +35,11 @@
                                             dstb-name
                                             (or prng (opt-prng/prng prng-params))
                                             params))
-      {:error :out-of-domain
-       :dstb-name dstb-name})))
+      (let [known? (identical? (get registry dstb-name) (get distribution-registry dstb-name))
+            problems (when known? (opt-domain/problems dstb-name params))]
+        (cond-> {:error :out-of-domain
+                 :dstb-name dstb-name}
+          problems (assoc :params problems))))))
 
 (defn distribution
   "Returns a `distribution` created with the following parameters:

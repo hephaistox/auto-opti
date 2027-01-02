@@ -228,7 +228,10 @@
     (let [kixi-object (kixi-distribution/chi-squared {:k k})]
       (->Kixi kixi-object prng (kixi-law kixi-object 0 opt-maths/infinity)))))
 
-(defn- valid-alphas? [alphas] (and (every? #(and (number? %) (>= % 0)) alphas) (some pos? alphas)))
+(defn valid-alphas?
+  "Whether `alphas` are numbers `>= 0`, one of them at least `> 0`."
+  [alphas]
+  (and (every? #(and (number? %) (>= % 0)) alphas) (some pos? alphas)))
 
 (defn make-dirichlet
   "Returns a Dirichlet distribution. Its draws are vectors: no bound, cumulative probability nor quantile, `nil`. `{:alphas [ℝ >= 0, ...]}`, one of them at least > 0."
@@ -270,12 +273,16 @@
                                                            :scale scale})]
       (->Kixi kixi-object prng (kixi-law kixi-object 0 opt-maths/infinity)))))
 
+(defn valid-probs?
+  "Whether `probs` are probabilities whose sum is 1, up to `1e-9`."
+  [probs]
+  (and (every? #(and (number? %) (<= 0 % 1)) probs)
+       (opt-maths/approx= 1e-9 1.0 (reduce + 0.0 probs))))
+
 (defn make-multinomial
   "Returns a multinomial distribution. Its draws are vectors: no bound, cumulative probability nor quantile, `nil`. `{:n ∈ ℕ > 0, :probs [ℝ >= 0, ...]}` Probabilities should be >= 0 and sum to 1, up to `1e-9`."
   [prng n probs]
-  (when (and (pos-int? n)
-             (every? #(and (number? %) (<= 0 % 1)) probs)
-             (opt-maths/approx= 1e-9 1.0 (reduce + 0.0 probs)))
+  (when (and (pos-int? n) (valid-probs? probs))
     (->Kixi (kixi.stats.distribution/multinomial {:n n
                                                   :probs probs})
             prng
