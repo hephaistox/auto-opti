@@ -4,6 +4,7 @@
   (:require
    [auto-opti                       :as-alias opti]
    [auto-opti.crit-comp             :as opt-crit-comp]
+   [auto-opti.crit-eval             :as opt-crit-eval]
    [auto-opti.maths                 :as opt-maths]
    [auto-opti.maths.gamma           :as opt-gamma]
    [auto-opti.maths.weighted-sum    :as opt-weighted-sum]
@@ -686,6 +687,52 @@
                                [{::opti/crit-comp-name crit-comp-name}
                                 {::opti/crit-comp-name crit-comp-name
                                  param invalid}])))
+
+;; ********************************************************************************
+;; Evaluation of the criteria
+;; ********************************************************************************
+
+(defn- quantile-evaluation
+  [share]
+  #::opti{:crit-eval-name :quantile
+          :quantile share})
+
+(defspec req-cri-018-quantile-avec-part-test
+         ;; Invariant quantileAvecPart
+         100
+         (prop/for-all
+          [share
+           (gen-double 0.0 1.0)
+           invalid
+           (gen/one-of
+            [(gen-double 1.001 1e3) (gen-double -1e3 -0.001) (gen/elements [nil "0.5" :median])])]
+          (and (fn? (opt-crit-eval/crit-eval-fn (quantile-evaluation share)))
+               (every? #(and (nil? (opt-crit-eval/crit-eval-fn %))
+                             (= [::opti/quantile]
+                                (keys (get-in (opt-crit-eval/valid-crit-eval %) [:params :error]))))
+                       [{::opti/crit-eval-name :quantile} (quantile-evaluation invalid)]))))
+
+(defn- components-evaluation
+  [components]
+  #::opti{:crit-eval-name :components
+          :components components})
+
+(defspec req-cri-018-composantes-mesurees-test
+         ;; Invariant composantesMesurees
+         100
+         (prop/for-all
+          [components
+           (gen/map gen/keyword
+                    (gen/one-of [(gen/elements [#::opti{:crit-eval-name :mean}
+                                                #::opti{:crit-eval-name :max}])
+                                 (gen/fmap quantile-evaluation (gen-double 0.0 1.0))]))
+           invalid
+           (gen/elements [nil 1 "a" :a [:a]])]
+          (and (fn? (opt-crit-eval/crit-eval-fn (components-evaluation components)))
+               (every? #(and (nil? (opt-crit-eval/crit-eval-fn %))
+                             (= [::opti/components]
+                                (keys (get-in (opt-crit-eval/valid-crit-eval %) [:params :error]))))
+                       [{::opti/crit-eval-name :components} (components-evaluation invalid)]))))
 
 ;; ********************************************************************************
 ;; Evaluation and representations
