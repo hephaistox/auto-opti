@@ -42,7 +42,9 @@
     :preuve
     "Relecture du 2026-12-29 de src/ : aucun atome ni var modifiable global ; chaque atome appartient à un objet rendu à l'appelant : générateur (prng/stateful_wrapper.cljc), tâche (execution/impl), handlers HTTP (execution/ring.clj) ; seul le client HTTP du JDK est partagé, sans donnée d'un projet (execution/impl/http.cljc)"
     :le "2026-12-29"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "5b019a52e778"}
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "5b019a52e778"}
     :raison "La bibliothèque ne garde aucun état : le projet le fournit et le conserve"
     :lu "a3fe9197038d"}
    "REQ-BIB-005"
@@ -157,7 +159,9 @@
     :statut :derogation
     :par "REQ-PRN-024"
     :le "2026-12-24"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "c0d7c1fc565e"}
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "c0d7c1fc565e"}
     :raison
     "Le générateur built-in, que l'utilisateur doit nommer, tire avec celui de la plateforme, qui n'a pas de graine ; tout autre tirage de src/ reçoit sa graine, uuid, de l'appelant. Les mêmes tirages sur la JVM et en JavaScript ne valent que pour xoroshiro128, le générateur par défaut (test prng-test) : les générateurs rapides, fastest compris, que l'utilisateur doit nommer, sont propres à leur plateforme (REQ-PRN-010)"
     :lu "a8c08baae95e"}
@@ -299,7 +303,9 @@
     :preuve
     "`bb prod` lance le workflow Release et le suit ; `bb deploy` et `bb docs` refusent de publier hors de la chaîne (auto-build:REQ-PUB-010, auto-build:REQ-DOC-012)"
     :le "2027-01-01"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "55fbcb94bf61"}
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "55fbcb94bf61"}
     :raison
     "Déployer, publier une version et publier la documentation se font dans la chaîne ; une commande du poste ne fait que le demander et en suivre le résultat"
     :lu "878a3d637123"}
@@ -343,10 +349,13 @@
     :statut :tenue
     :preuve
     "Relecture du 2027-01-02 des :require de src/ : lois, générateurs, critères, évaluations et variables (src/cljc/auto_opti) ne dépendent que de Clojure, de bibliothèques de calcul et, d'auto-core, du journal, des schémas et des maps ; le réseau n'est que dans execution/impl/http.cljc et execution/ring.clj, derrière le port execution/protocol.cljc, et aucun autre espace de noms ne les appelle qu'execution.cljc"
+    :le "2027-01-02"
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "ef064ef3c5c5"}
     :raison
     "Le code du domaine ne dépend ni d'une base de données, ni du réseau, ni de l'affichage ; le reste du projet reprend ses noms, ses règles et ses refus"
-    :le "2027-01-02"
-    :lu "f4f412529a93" :avis {:verdict :accord, :le "2027-01-02", :lu "ef064ef3c5c5"}}
+    :lu "f4f412529a93"}
    "REQ-DPT-001"
    {:titre "Chaque changement vérifié"
     :statut :tenue
@@ -574,32 +583,39 @@
    "REQ-DPT-021"
    {:titre "Serveurs d'un poste propres à chaque clone"
     :statut :tenue
-    :le "2027-01-02"
-    :lu "391ceae17506"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "519ac1ce3e2f"}
     :preuve
     "Les commandes passent par auto-build.tasks.programs (auto-build:REQ-DEV-019), qui garde le port habituel, ou en prend un libre s'il est pris, et affiche l'adresse : bb.edn (cljs-browser-test, portfolio-check) ; bb repl prend un port libre"
+    :le "2027-01-02"
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "519ac1ce3e2f"}
     :raison
-    "Chaque clone a ses propres serveurs et bases de données : données gardées dans le clone et refaites depuis le dépôt, ports qu'aucun autre clone n'occupe"}
+    "Chaque clone a ses propres serveurs et bases de données : données gardées dans le clone et refaites depuis le dépôt, ports qu'aucun autre clone n'occupe"
+    :lu "391ceae17506"}
    "REQ-DPT-022"
    {:titre "Rien ne tourne après la commande"
     :statut :tenue
-    :le "2027-01-02"
-    :lu "f3875362f693"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "16d8f4864a76"}
     :preuve
     "auto-build.tasks.programs (auto-build:REQ-DEV-019) arrête les programmes lancés, commande interrompue comprise, et au lancement suivant ceux qu'un arrêt brutal a laissés : bb.edn (cljs-browser-test, portfolio-check, repl) ; tools/audit.mjs arrête son Chrome à l'interruption (auto-core, test/javascript/audit-tests.mjs)"
+    :le "2027-01-02"
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "16d8f4864a76"}
     :raison
-    "Une commande finie, interrompue ou en échec ne laisse tourner aucun programme qu'elle a lancé ; après un arrêt brutal, le lancement suivant arrête ce qui reste"}
+    "Une commande finie, interrompue ou en échec ne laisse tourner aucun programme qu'elle a lancé ; après un arrêt brutal, le lancement suivant arrête ce qui reste"
+    :lu "f3875362f693"}
    "REQ-DPT-023"
    {:titre "Raison compréhensible seule"
     :statut :tenue
     :preuve
     "Relecture du 2027-01-02 : les raisons écrites ou modifiées dans specs/socle.edn depuis l'arrivée de la règle ; les autres, déjà acceptées, ne sont pas à réécrire"
+    :le "2027-01-02"
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "cba1de59efae"}
     :raison
     "Chaque raison écrite ou modifiée dans le registre est une phrase complète, avec des exemples concrets, qui dit ce que fait le projet et le relie à l'exigence : le mainteneur peut en juger sans ouvrir le code"
-    :le "2027-01-02"
-    :lu "766ac6f01586" :avis {:verdict :accord, :le "2027-01-02", :lu "cba1de59efae"}}
+    :lu "766ac6f01586"}
    "REQ-EXP-002"
    {:titre "Licence des ressources livrées"
     :statut :tenue
@@ -744,7 +760,9 @@
     :preuve
     ".github/workflows/dependencies.yml : bb deps (épinglages internes au dernier commit de main, antq, shadow-cljs, .github/tool-versions.env) ; .github/dependabot.yml pour npm et les étapes tierces"
     :le "2026-12-26"
-    :avis {:verdict :accord, :le "2027-01-02", :lu "139a950915d7"}
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "139a950915d7"}
     :raison
     "La chaîne lance bb deps, qui passe chaque dépendance et chaque outil à sa dernière version admise, et les dépendances internes au dernier commit de leur main ; Dependabot fait de même pour npm et les étapes tierces"
     :lu "5a3e419f741d"}
@@ -895,7 +913,9 @@
    "REQ-SEC-025"
    {:titre "Réglages d'un poste gardés hors du clone"
     :statut :sans-objet
-    :avis {:verdict :accord, :le "2027-01-02", :lu "f3f79ea04902"}
+    :avis {:verdict :accord
+           :le "2027-01-02"
+           :lu "f3f79ea04902"}
     :raison
     "Le projet ne lit sur un poste aucun secret, ni aucun réglage gardé dans un fichier ignoré par git"
     :le "2027-01-01"
