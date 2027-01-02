@@ -51,8 +51,8 @@
    {:titre "Validation à la construction"
     :statut :tenue
     :preuve
-    "tb_var.cljc : une valeur par défaut qui n'est pas un nombre ne construit aucune variable additive ou cumulée, et validate-default-value dit pourquoi (test tb-var-test/default-value-refused-test) ; les autres objets construits valident leurs paramètres (REQ-NFR-019), relecture du 2026-12-23 de src/"
-    :le "2026-12-24"
+    "Une loi refusée dit le paramètre et ce qui était attendu (valid-distribution, test proba-dist-test/valid-distribution-test, et chaque loi dans properties_test.cljc) ; la durée de conservation des handlers Ring aussi (test execution.ring-test/retention-refused-test), et la valeur par défaut d'une variable (test tb-var-test/default-value-refused-test) ; les autres objets construits valident leurs paramètres (REQ-NFR-019), relecture du 2026-12-23 de src/"
+    :le "2027-01-02"
     :avis {:verdict :accord
            :le "2026-12-26"
            :lu "f99f3cced6d7"}
@@ -163,7 +163,7 @@
            :le "2026-12-26"
            :lu "c53256e96cdd"}
     :raison
-    "Le générateur built-in, que l'utilisateur doit nommer, tire avec celui de la plateforme, qui n'a pas de graine ; tout autre tirage de src/ reçoit sa graine, uuid, de l'appelant, avec les mêmes tirages sur la JVM et en JavaScript pour xoroshiro128, le générateur par défaut (test prng-test ; relecture du 2026-12-24)"
+    "Le générateur built-in, que l'utilisateur doit nommer, tire avec celui de la plateforme, qui n'a pas de graine ; tout autre tirage de src/ reçoit sa graine, uuid, de l'appelant. Les mêmes tirages sur la JVM et en JavaScript ne valent que pour xoroshiro128, le générateur par défaut (test prng-test) : les générateurs rapides, fastest compris, que l'utilisateur doit nommer, sont propres à leur plateforme (REQ-PRN-010)"
     :lu "a8c08baae95e"}
    "REQ-BIB-016"
    {:titre "Consommateurs internes déclarés"
@@ -219,8 +219,8 @@
    {:titre "Contenu livré contrôlé"
     :statut :tenue
     :preuve
-    ".github/workflows/release.yml : job vulnerabilities (bb vulns, failles du jour) exigé avant le job release, puis étape « No unused dependency delivered » (bb deps-used)"
-    :le "2026-12-26"
+    "Avant d'arriver sur main, chaque commit passe « Commit validation », dont bb deps-used, et « Vulnerabilities », dont bb vulns : bb la et .github/scripts/integrate.sh attendent les deux"
+    :le "2027-01-02"
     :avis {:verdict :accord
            :le "2026-12-28"
            :lu "8d095db45102"}
@@ -344,6 +344,15 @@
     "Aucune fonction écrite ici ne relève d'auto-core, seule bibliothèque de l'organisation dont auto-opti dépend (relecture de src/ du 2026-12-24) : pas de version locale à suivre"
     :raison "Aucune fonction écrite sur place ne relève d'une bibliothèque placée avant le projet"
     :lu "638070d39d9a"}
+   "REQ-COD-004"
+   {:titre "Domaine métier indépendant de la technique"
+    :statut :tenue
+    :preuve
+    "Relecture du 2027-01-02 des :require de src/ : lois, générateurs, critères, évaluations et variables (src/cljc/auto_opti) ne dépendent que de Clojure, de bibliothèques de calcul et, d'auto-core, du journal, des schémas et des maps ; le réseau n'est que dans execution/impl/http.cljc et execution/ring.clj, derrière le port execution/protocol.cljc, et aucun autre espace de noms ne les appelle qu'execution.cljc"
+    :raison
+    "Le code du domaine ne dépend ni d'une base de données, ni du réseau, ni de l'affichage ; le reste du projet reprend ses noms, ses règles et ses refus"
+    :le "2027-01-02"
+    :lu "f4f412529a93"}
    "REQ-DPT-001"
    {:titre "Chaque changement vérifié"
     :statut :tenue
@@ -428,8 +437,8 @@
    {:titre "Badges en tête du README"
     :statut :tenue
     :preuve
-    "README.org, relu le 2026-12-23 : badges de Commit validation, Dependencies up to date, Vulnerabilities, Dependencies et Release, puis wiki, discussions et documentation"
-    :le "2026-12-23"
+    "README.org, relu le 2027-01-02 : badges de Commit validation, Dependencies up to date, Vulnerabilities, Dependencies, Documentation et Release, puis wiki, discussions et documentation"
+    :le "2027-01-02"
     :avis {:verdict :accord
            :le "2026-12-26"
            :lu "578569c150fc"}
@@ -642,8 +651,8 @@
    {:titre "Pas de dépendance inutile livrée"
     :statut :tenue
     :preuve
-    "bb deps-used, dans bb gha tests et release.yml (réussi le 2026-12-23) ; dans deps.edn, outils et bibliothèques de test ne sont que dans les alias"
-    :le "2026-12-26"
+    "bb deps-used, dans bb gha, à chaque push ; dans deps.edn, outils et bibliothèques de test ne sont que dans les alias"
+    :le "2027-01-02"
     :avis {:verdict :accord
            :le "2026-12-28"
            :lu "0389c1854c76"}
@@ -880,8 +889,8 @@
    {:titre "Pas de dépendance vulnérable livrée"
     :statut :tenue
     :preuve
-    ".github/workflows/release.yml exige le job vulnerabilities : bb vulns échoue sur une dépendance livrée de gravité critique ou haute ; aucune le 2026-12-24. auto-opti ne livre aucun fichier compilé"
-    :le "2026-12-26"
+    ".github/workflows/vulnerabilities.yml, à chaque push et chaque matin : bb vulns échoue sur une dépendance livrée de gravité critique ou haute, et bb la ne livre pas un commit où il échoue. auto-opti ne livre aucun fichier compilé"
+    :le "2027-01-02"
     :avis {:verdict :accord
            :le "2026-12-28"
            :lu "7053a6562ce2"}
@@ -902,8 +911,8 @@
    {:titre "Tests par propriété pour ce qui vaut pour toute entrée"
     :statut :tenue
     :preuve
-    "test/unit/cljc/auto_opti/properties_test.cljc, sur la JVM et sous Node.js : les 26 invariants d'auto_opti.domain, les exigences valant pour toute entrée et les allers-retours (graine, erfc, tranches agrégées)"
-    :le "2026-12-23"
+    "test/unit/cljc/auto_opti/properties_test.cljc, sur la JVM et sous Node.js : les 28 invariants d'auto_opti.domain, les exigences valant pour toute entrée et les allers-retours (graine, erfc, tranches agrégées)"
+    :le "2027-01-02"
     :avis {:verdict :accord
            :le "2026-12-28"
            :lu "07c77469a639"}

@@ -221,7 +221,7 @@ architecture AutoOptiArchitecture :: "Briques communes d'optimisation discrète 
     }
 
     // source: src/cljc/auto_opti/prng/impl/built_in.cljc
-    exception NonImplemente :: "ex-info du générateur :built-in pour from-seed, reset et uuid-seed" {
+    exception NonImplemente :: "ex-info du générateur :built-in pour copy, from-seed, reset et uuid-seed" {
       1: required string message
     }
 
